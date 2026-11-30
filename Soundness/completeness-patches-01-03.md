@@ -1,6 +1,6 @@
 # Review of unification completeness patches 01–03
 
-Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 were byte-for-byte unchanged upstream. The local copy of patch 03 adds explanatory comments; its code changes match upstream. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three local patches apply to that baseline without rejected hunks. Tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`; the installed baseline was not modified.
+Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 were byte-for-byte unchanged upstream. The local copies of patches 02 and 03 add explanatory comments; their code changes match upstream. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three local patches apply to that baseline without rejected hunks. The initial tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`. The installed copy was updated later as recorded below.
 
 These patches repair specific false negatives. They do not claim an unbounded complete decision procedure for higher-order unification: search is bounded, and the repository's completeness theorem has explicit hypotheses and a search bound.
 
@@ -18,7 +18,7 @@ These patches repair specific false negatives. They do not claim an unbounded co
 
 [Patch 02](patches-01-03/02-unify-rigid-occurs.patch)
 
-**Visible change.** In `unify.ML`, `rigid_occurs_term` classified an application headed by the variable being solved as `Rigid` without inspecting its arguments. It now does so only if every argument has a rigid head after head normalization, using `Pattern.rigid_head` from 01. Otherwise it classifies the occurrence as nonrigid and continues search. Unapplied self-occurrences are still rigid.
+**Visible change.** The local patch also updates the surrounding comment to describe the new rigid-head test. In `unify.ML`, `rigid_occurs_term` classified an application headed by the variable being solved as `Rigid` without inspecting its arguments. It now does so only if every argument has a rigid head after head normalization, using `Pattern.rigid_head` from 01. Otherwise it classifies the occurrence as nonrigid and continues search. Unapplied self-occurrences are still rigid.
 
 **Witness.** `λy. ?v y =?= λy. y (?v (λz. d))` is solved by `?v := λy. y d`: then `?v (λz. d) = d`. The occurrence being rejected is applied to `λz. d`, an abstraction that discards its argument. The repository's `rule refl` regression exercises this case.
 
@@ -44,4 +44,11 @@ These patches repair specific false negatives. They do not claim an unbounded co
 - The `Completeness_Regression/` session completes all three `rule refl` proofs with 01–03 added.
 - The test does not rebuild the repository's full formal model or its differential test corpus. The upstream model contains `Pattern_Occurs`, `Unify_Flexflex_Complete`, and `Unify_Complete` results relevant to the arguments above. Source applicability and the three regressions have been checked locally; the wider claims are attributed to that model.
 
-Before installing these patches in a permanent Isabelle copy, preserve the current baseline and run at least the repository's `Pure_Pattern` and `Pure_Unify` differential tests. The main practical risk is extra search or residual flex-flex constraints in cases that the old code pruned. Patch 03's eta-contraction is meant to limit the latter.
+## Combined Isabelle2026 patch and Isabelle2025-2 installation
+
+The [combined 01–03 patch](isabelle2026-completeness-01-02-03.patch) was generated against the Isabelle2026 `pattern.ML` and `unify.ML` sources. It applies cleanly to pristine Isabelle2026, and after the existing 04/05/07/08 patch on a copy of the Isabelle2026 release. Its code changes are the same as the three individual upstream patches; patches 02 and 03 have local comment clarifications.
+
+On 2026-11-30, the 01–03 changes were applied to `/Applications/Isabelle2025-2-patched.app`, which already contained 04/05/07/08. The preceding `pattern.ML` and `unify.ML` are saved under `/private/tmp/Isabelle2025-2-patched-pre-01-03/`. Applying the three individual patches to copies of those saved files produces byte-for-byte the installed sources. A reverse dry run of the 04/05/07/08 patch still succeeds, confirming those changes remain present. The installed copy passed `Pure`, `HOL`, and `Completeness_Regression` builds.
+
+The upstream differential test corpus, including `Pure_Pattern` and `Pure_Unify`, remains to be run. The main practical risk is extra search or residual flex-flex constraints in cases that the old code pruned. Patch 03's eta-contraction is meant to limit the latter.
+
