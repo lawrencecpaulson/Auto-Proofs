@@ -69,5 +69,17 @@ On 2026-11-30, a fresh `QUICK_AND_DIRTY=1` build with the installed 01/02/03 and
 | Invariant_Checks | 10m11s |
 | Layer0 | 24m25s |
 
-A preexisting `Hypercall_Soundness` build database recorded 1,118.677 seconds (18m39s); its log modification time was 2026-11-24 12:50 GMT. That earlier run predates the 01/02/03 installation and was not a controlled timing comparison. The NICE theories were not edited for these tests, so their source admission count did not change. A controlled `Component_Soundness` comparison across patch variants is planned next.
+A preexisting `Hypercall_Soundness` build database recorded 1,118.677 seconds (18m39s); its log modification time was 2026-11-24 12:50 GMT. That earlier run predates the 01/02/03 installation and was not a controlled timing comparison. The NICE theories were not edited for these tests, so their source admission count did not change. A controlled `Component_Soundness` comparison across patch variants is recorded below.
 
+## Component_Soundness patch-variant timing check
+
+Four sequential fresh builds on 2026-11-30 used the same NICE checkout, `QUICK_AND_DIRTY=1`, `threads=4`, and `isabelle build -b -f -o quick_and_dirty -d . Component_Soundness`. Each variant rebuilt Pure, HOL, AutoCorrode, MRS, Data_Model, and Hardware_Abstraction_Layer before Component_Soundness. All builds passed. Disposable copies of the original Isabelle2025-2 app supplied the intermediate patch sets; the combined installation was run last, leaving the shared session heaps on that patch stack.
+
+| Isabelle2025-2 source | Component_Soundness elapsed | Component_Soundness CPU | Whole fresh build elapsed |
+| --- | ---: | ---: | ---: |
+| Unpatched | 8m19s | 29m08s | 26m50s |
+| 04/05/07/08 only | 8m17s | 29m08s | 26m34s |
+| 01/02/03 only | 8m06s | 28m31s | 26m40s |
+| 01/02/03 + 04/05/07/08 | 8m01s | 28m05s | 26m00s |
+
+The logs are `/private/tmp/component-soundness-benchmark-{unpatched,first-set,01-03-only,combined}.log`. The full-stack run earlier the same day took 8m30s for Component_Soundness, 29 seconds longer than its repeat. The spread among these four variants is 18 seconds. These measurements give no evidence of a substantial patch-induced slowdown in Component_Soundness; they are single runs, so the small differences should not be treated as performance effects. The larger 18m39s versus 25m51s comparison concerns **Hypercall_Soundness**, which this variant experiment did not retest.
