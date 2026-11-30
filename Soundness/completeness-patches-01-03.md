@@ -52,3 +52,22 @@ On 2026-11-30, the 01–03 changes were applied to `/Applications/Isabelle2025-2
 
 The upstream differential test corpus, including `Pure_Pattern` and `Pure_Unify`, remains to be run. The main practical risk is extra search or residual flex-flex constraints in cases that the old code pruned. Patch 03's eta-contraction is meant to limit the latter.
 
+## NICE separate-session build on the installed 2025-2 patch stack
+
+On 2026-11-30, a fresh `QUICK_AND_DIRTY=1` build with the installed 01/02/03 and 04/05/07/08 patches passed all ten selected NICE sessions: `MRS`, `Data_Model`, `Abstract_Machine`, `Hardware_Abstraction_Layer`, `Component_Soundness`, `Hypercall_Transitions`, `Hypercall_Soundness`, `Hypercall_Security`, `Invariant_Checks`, and `Layer0`. The command selected `Abstract_Machine Hypercall_Transitions Hypercall_Security Hypercall_Soundness Invariant_Checks Layer0` with `isabelle build -b -f -o quick_and_dirty -d .`; Isabelle freshly rebuilt their prerequisites, including the other four named proof sessions. `NICE_All` was excluded. A subsequent build selecting all ten names without `-f` completed without rebuilding a session. The fresh build took 1h35m21s overall, including Pure, HOL, and AutoCorrode. The log is `/private/tmp/isabelle2025-2-completeness-nice-separate.log`.
+
+| Session | Fresh elapsed time |
+| --- | ---: |
+| MRS | 2m56s |
+| Data_Model | 2m44s |
+| Abstract_Machine | 2m34s |
+| Hardware_Abstraction_Layer | 6m00s |
+| Component_Soundness | 8m30s |
+| Hypercall_Transitions | 3m00s |
+| Hypercall_Soundness | 25m51s |
+| Hypercall_Security | 1m57s |
+| Invariant_Checks | 10m11s |
+| Layer0 | 24m25s |
+
+A preexisting `Hypercall_Soundness` build database recorded 1,118.677 seconds (18m39s); its log modification time was 2026-11-24 12:50 GMT. That earlier run predates the 01/02/03 installation and was not a controlled timing comparison. The NICE theories were not edited for these tests, so their source admission count did not change. A controlled `Component_Soundness` comparison across patch variants is planned next.
+
