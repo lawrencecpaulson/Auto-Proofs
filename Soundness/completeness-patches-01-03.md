@@ -1,6 +1,6 @@
 # Review of unification completeness patches 01–03
 
-Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 are byte-for-byte unchanged. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three upstream patches apply to that baseline without offsets or rejected hunks. Tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`; the installed baseline was not modified.
+Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 were byte-for-byte unchanged upstream. The local copy of patch 03 adds explanatory comments; its code changes match upstream. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three local patches apply to that baseline without rejected hunks. Tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`; the installed baseline was not modified.
 
 These patches repair specific false negatives. They do not claim an unbounded complete decision procedure for higher-order unification: search is bounded, and the repository's completeness theorem has explicit hypotheses and a search bound.
 
@@ -28,7 +28,7 @@ These patches repair specific false negatives. They do not claim an unbounded co
 
 [Patch 03](patches-01-03/03-unify-flexflex.patch)
 
-**Visible change.** In `unify.ML`, `change_arg` deleted an argument containing a banned bound variable rigidly. `clean_term` now permits that deletion only when *all* arguments have rigid heads after eta-contraction. In this example the guard disables deletion; `change_bnos` then raises `CHANGE_FAIL`, and `clean_ffpair` retains the original flex-flex pair as a residual constraint.
+**Visible change.** The patch now explains the retained-constraint fallback beside `change_arg`, and corrects the earlier deletion comment. In `unify.ML`, `change_arg` deleted an argument containing a banned bound variable rigidly. `clean_term` now permits that deletion only when *all* arguments have rigid heads after eta-contraction. In this example the guard disables deletion; `change_bnos` then raises `CHANGE_FAIL`, and `clean_ffpair` retains the original flex-flex pair as a residual constraint.
 
 **Witness.** For `λj. ?F (λz. z j) =?= λj. ?G`, take `?F := λx. x (λw. True)` and `?G := True`. Then `?F (λz. z j) = True` for every `j`, yet `?F` genuinely uses its argument. Deleting that argument forces a constant-function form and loses this solution. The repository's regression adds two constraints, `F (λz. True) = True` and `F (λz. False) = False`, to distinguish this solution from the constant one.
 
