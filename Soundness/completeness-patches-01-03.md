@@ -28,9 +28,11 @@ These patches repair specific false negatives. They do not claim an unbounded co
 
 [Patch 03](patches-01-03/03-unify-flexflex.patch)
 
-**Visible change.** In `unify.ML`, `change_arg` deleted an argument containing a banned bound variable rigidly. `clean_term` now permits that deletion only when *all* arguments have rigid heads after eta-contraction. Otherwise it retains the argument and the search can solve the residual flex-flex equation.
+**Visible change.** In `unify.ML`, `change_arg` deleted an argument containing a banned bound variable rigidly. `clean_term` now permits that deletion only when *all* arguments have rigid heads after eta-contraction. In this example the guard disables deletion; `change_bnos` then raises `CHANGE_FAIL`, and `clean_ffpair` retains the original flex-flex pair as a residual constraint.
 
 **Witness.** For `λj. ?F (λz. z j) =?= λj. ?G`, take `?F := λx. x (λw. True)` and `?G := True`. Then `?F (λz. z j) = True` for every `j`, yet `?F` genuinely uses its argument. Deleting that argument forces a constant-function form and loses this solution. The repository's regression adds two constraints, `F (λz. True) = True` and `F (λz. False) = False`, to distinguish this solution from the constant one.
+
+**Trace.** Here `j` is banned because it occurs only on the `?F` side. The old `clean_term` deletes the sole argument of `?F`, creates a fresh nullary variable, and ultimately restricts `?F` to the constant form `λ_. ?G`; it records no residual pair. With patch 03, the argument `λz. z j` is not rigid-headed, so deletion is disabled. Renumbering would still encounter `j`, raising `CHANGE_FAIL`; `clean_ffpair` catches it and retains `λj. ?F (λz. z j) =?= λj. ?G` unchanged. Later instantiations must satisfy this retained equation.
 
 **Reason for the guard.** The banned bound variable can disappear when a nonrigid argument is applied to a function that discards it. With rigid-headed arguments, that erasure cannot happen at the head. Eta-contraction prevents an eta-expanded rigid argument, such as `λx. a x`, from being treated as nonrigid merely because its surface head is `Abs`.
 
