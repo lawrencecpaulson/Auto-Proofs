@@ -1,0 +1,45 @@
+# Review of unification completeness patches 01–03
+
+Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 are byte-for-byte unchanged. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three upstream patches apply to that baseline without offsets or rejected hunks. Tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`; the installed baseline was not modified.
+
+These patches repair specific false negatives. They do not claim an unbounded complete decision procedure for higher-order unification: search is bounded, and the repository's completeness theorem has explicit hypotheses and a search bound.
+
+## 01 — pattern unification: distinguish impossible from inconclusive
+
+[Patch 01](patches-01-03/01-pattern-rigid-occurs.patch)
+
+**Visible change.** In `pattern.ML`, `flexrigid` used to raise `Unif` whenever `F` occurred anywhere in the rigid side. The patch adds `rigid_head` and `rigid_occurs`. It still raises `Unif` when the occurrence is rigid; for a nonrigid occurrence it raises `Pattern`, which sends the problem to general higher-order search. It makes no cyclic assignment in this branch.
+
+**Witness.** `?p =?= ¬ (?f ?p)` has the solution `?p := ¬ False`, `?f := λ_. False`. The occurrence of `?p` is below the flexible head `?f`, whose instance discards its argument. The old check rejects the equation as impossible. The patch treats that occurrence as inconclusive. The `rule refl` proof of `∃p f. p = ¬ f p` is the repository's regression.
+
+**Reason for the guard.** A rigid occurrence survives substitution; a flexible head can erase an argument by becoming a constant function. The occurs check must retain the rigid case to rule out genuine cycles such as `?p =?= ¬ ?p`.
+
+## 02 — general unification: an applied self-occurrence need not survive
+
+[Patch 02](patches-01-03/02-unify-rigid-occurs.patch)
+
+**Visible change.** In `unify.ML`, `rigid_occurs_term` classified an application headed by the variable being solved as `Rigid` without inspecting its arguments. It now does so only if every argument has a rigid head after head normalization, using `Pattern.rigid_head` from 01. Otherwise it classifies the occurrence as nonrigid and continues search. Unapplied self-occurrences are still rigid.
+
+**Witness.** `λy. ?v y =?= λy. y (?v (λz. d))` is solved by `?v := λy. y d`: then `?v (λz. d) = d`. The occurrence being rejected is applied to `λz. d`, an abstraction that discards its argument. The repository's `rule refl` regression exercises this case.
+
+**Reason for the guard.** When every argument has a rigid head, substitution cannot turn the application into a beta-redex that erases the self-occurrence. When an argument is itself flexible or an abstraction, that erasure is possible, so rejection would be premature. Patch 02 depends on the helper introduced by 01.
+
+## 03 — flex-flex simplification: retain a useful argument
+
+[Patch 03](patches-01-03/03-unify-flexflex.patch)
+
+**Visible change.** In `unify.ML`, `change_arg` deleted an argument containing a banned bound variable rigidly. `clean_term` now permits that deletion only when *all* arguments have rigid heads after eta-contraction. Otherwise it retains the argument and the search can solve the residual flex-flex equation.
+
+**Witness.** For `λj. ?F (λz. z j) =?= λj. ?G`, take `?F := λx. x (λw. True)` and `?G := True`. Then `?F (λz. z j) = True` for every `j`, yet `?F` genuinely uses its argument. Deleting that argument forces a constant-function form and loses this solution. The repository's regression adds two constraints, `F (λz. True) = True` and `F (λz. False) = False`, to distinguish this solution from the constant one.
+
+**Reason for the guard.** The banned bound variable can disappear when a nonrigid argument is applied to a function that discards it. With rigid-headed arguments, that erasure cannot happen at the head. Eta-contraction prevents an eta-expanded rigid argument, such as `λx. a x`, from being treated as nonrigid merely because its surface head is `Abs`.
+
+## Local verification and follow-up
+
+- All three patches apply cleanly to the accepted Isabelle2025-2 installation in a disposable copy.
+- The `Baseline_Regression/` session, built with 04/05/07/08 but without 01–03, confirms that each indicated `rule refl` proof step has no result. Its use of `oops` marks those intentional failures.
+- Pure and HOL built in that copy with 01–03 layered over the existing fixes.
+- The `Completeness_Regression/` session completes all three `rule refl` proofs with 01–03 added.
+- The test does not rebuild the repository's full formal model or its differential test corpus. The upstream model contains `Pattern_Occurs`, `Unify_Flexflex_Complete`, and `Unify_Complete` results relevant to the arguments above. Source applicability and the three regressions have been checked locally; the wider claims are attributed to that model.
+
+Before installing these patches in a permanent Isabelle copy, preserve the current baseline and run at least the repository's `Pure_Pattern` and `Pure_Unify` differential tests. The main practical risk is extra search or residual flex-flex constraints in cases that the old code pruned. Patch 03's eta-contraction is meant to limit the latter.

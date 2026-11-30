@@ -1,0 +1,2 @@
+session Completeness_Regression = HOL +
+  theories Completeness_Regression
