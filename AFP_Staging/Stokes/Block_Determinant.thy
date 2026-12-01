@@ -42,8 +42,7 @@ proof -
   let ?PAll = "{p. p permutes (UNIV :: (unit + 'n) set)}"
   let ?lift = "\<lambda>p x.
     if x \<in> ?B then Inr (p (inv_into ?U Inr x)) else x"
-  let ?term = "\<lambda>p. of_int (sign p) *
-    (\<Prod>i\<in>UNIV. F $ i $ p i)"
+  let ?term = "\<lambda>p. of_int (sign p) * (\<Prod>i\<in>UNIV. F $ i $ p i)"
   have PB_sub: "?PB \<subseteq> ?PAll"
     by (auto intro: permutes_subset)
   have zero_out: "\<forall>p\<in>?PAll - ?PB. ?term p = 0"
@@ -53,15 +52,8 @@ proof -
     have moved: "p (Inl ()) \<noteq> Inl ()"
     proof
       assume fixed: "p (Inl ()) = Inl ()"
-      have fixed_outside: "\<And>x. x \<notin> ?B \<Longrightarrow> p x = x"
-      proof -
-        fix x
-        assume "x \<notin> ?B"
-        then obtain u where "x = Inl u"
-          by (cases x) auto
-        then show "p x = x"
-          using fixed by (cases u) simp
-      qed
+      have fixed_outside: "p x = x" if x: "x \<notin> ?B" for x
+        using fixed x by (metis (mono_tags, lifting) unit.exhaust rangeI sumE)
       from p have bij: "\<And>y. \<exists>!x. p x = y"
         by (auto simp: permutes_def)
       have "p permutes ?B"
@@ -99,22 +91,17 @@ proof -
   proof -
     have split:
       "(\<Prod>i\<in>UNIV. F $ i $ ?lift p i) =
-        F $ Inl () $ ?lift p (Inl ()) *
-        (\<Prod>i\<in>UNIV. F $ Inr i $ ?lift p (Inr i))"
+        F $ Inl () $ ?lift p (Inl ()) * (\<Prod>i\<in>UNIV. F $ Inr i $ ?lift p (Inr i))"
       by (rule prod_UNIV_unit_plus)
     have inv_right: "inv_into ?U Inr (Inr i) = i" for i
       by (rule inv_into_f_f) auto
-    have in_right: "Inr i \<in> ?B" for i by auto
-    have not_right: "Inl () \<notin> ?B" by auto
     show ?thesis
-      using split that
-      by (simp add: tangential_block_def inv_right in_right not_right)
+      using split that 
+      by (auto simp add: tangential_block_def inv_right)
   qed
   have term_lift:
     "?term (?lift p) =
-     F $ Inl () $ Inl () *
-      (of_int (sign p) *
-        (\<Prod>i\<in>UNIV. tangential_block F $ i $ p i))"
+     F $ Inl () $ Inl () * (of_int (sign p) * (\<Prod>i\<in>UNIV. tangential_block F $ i $ p i))"
     if "p \<in> ?PU" for p
     using sign_lift[OF that] product_lift[OF that]
     by (simp add: mult_ac)
@@ -123,13 +110,10 @@ proof -
     by (rule sum.reindex_bij_betw[OF bij_lift])
   have "sum ?term ?PB = sum (\<lambda>p. ?term (?lift p)) ?PU"
     using reindex by (rule sym)
-  also have "\<dots> =
-      F $ Inl () $ Inl () *
-       sum (\<lambda>p. of_int (sign p) *
+  also have "\<dots> = F $ Inl () $ Inl () * sum (\<lambda>p. of_int (sign p) *
         (\<Prod>i\<in>UNIV. tangential_block F $ i $ p i)) ?PU"
     by (simp add: sum_distrib_left term_lift)
-  also have "\<dots> =
-      F $ Inl () $ Inl () * Determinants.det (tangential_block F)"
+  also have "\<dots> = F $ Inl () $ Inl () * Determinants.det (tangential_block F)"
     by (simp only: Determinants.det_def)
   finally show ?thesis
     using det_restrict by simp
@@ -155,8 +139,7 @@ proof -
       by (simp add: sum_UNIV_unit_plus g_zero)
   qed
   have block: "Determinants.det F =
-      F $ Inl () $ Inl () *
-        Determinants.det (tangential_block F)"
+      F $ Inl () $ Inl () * Determinants.det (tangential_block F)"
     by (rule det_normal_tangential_block[OF f_zero])
   show ?thesis
     using block normal_inverse by (simp add: mult_ac)
@@ -197,25 +180,22 @@ qed
 
 definition cart_tangent_inclusion ::
     "real ^ 'n::finite \<Rightarrow> real ^ (unit + 'n)"
-  where "cart_tangent_inclusion u = product_to_cart (0,u)"
+  where "cart_tangent_inclusion u \<equiv> product_to_cart (0,u)"
 
 definition cart_tangent_projection ::
     "real ^ (unit + 'n::finite) \<Rightarrow> real ^ 'n"
-  where "cart_tangent_projection v = (\<chi> i. v $ Inr i)"
+  where "cart_tangent_projection v \<equiv> (\<chi> i. v $ Inr i)"
 
 lemma cart_tangent_inclusion_bounded_linear:
-  "bounded_linear (cart_tangent_inclusion ::
-    real ^ 'n::finite \<Rightarrow> real ^ (unit + 'n))"
-  by (simp add: linear_conv_bounded_linear[symmetric])
-     (rule linearI, auto simp: cart_tangent_inclusion_def
+  "bounded_linear (cart_tangent_inclusion :: real ^ 'n::finite \<Rightarrow> real ^ (unit + 'n))"
+  unfolding linear_conv_bounded_linear[symmetric]
+  by (rule linearI) (auto simp: cart_tangent_inclusion_def
        product_to_cart_def vec_eq_iff split: sum.splits)
 
 lemma cart_tangent_projection_bounded_linear:
-  "bounded_linear (cart_tangent_projection ::
-    real ^ (unit + 'n::finite) \<Rightarrow> real ^ 'n)"
-  by (simp add: linear_conv_bounded_linear[symmetric])
-     (rule linearI, auto simp: cart_tangent_projection_def
-       vec_eq_iff)
+  "bounded_linear (cart_tangent_projection :: real ^ (unit + 'n::finite) \<Rightarrow> real ^ 'n)"
+  unfolding linear_conv_bounded_linear[symmetric]
+  by (rule linearI) (auto simp: cart_tangent_projection_def vec_eq_iff)
 
 lemma cart_tangent_inclusion_axis [simp]:
   "cart_tangent_inclusion (axis j 1 :: real ^ 'n::finite) =
@@ -233,7 +213,7 @@ lemma jacobian_restricted_to_face:
       (at y) =
     tangential_block (jacobian F
       (at (cart_tangent_inclusion y)))"
-proof -
+proof - (*FIXME: long and messy*)
   let ?E = "cart_tangent_inclusion :: real ^ 'n \<Rightarrow> real ^ (unit + 'n)"
   let ?P = "cart_tangent_projection :: real ^ (unit + 'n) \<Rightarrow> real ^ 'n"
   let ?H = "?P \<circ> (F \<circ> ?E)"
@@ -263,23 +243,20 @@ proof -
       ?P \<circ> frechet_derivative F (at ?x) \<circ> ?E"
   proof -
     have dh1: "frechet_derivative ?H (at y) =
-        frechet_derivative ?P (at (F ?x)) \<circ>
-          frechet_derivative (F \<circ> ?E) (at y)"
+        frechet_derivative ?P (at (F ?x)) \<circ> frechet_derivative (F \<circ> ?E) (at y)"
       using frechet_derivative_compose[OF dFE dP']
       by (simp add: comp_def)
     have dh2: "frechet_derivative (F \<circ> ?E) (at y) =
-        frechet_derivative F (at ?x) \<circ>
-          frechet_derivative ?E (at y)"
+        frechet_derivative F (at ?x) \<circ> frechet_derivative ?E (at y)"
       using frechet_derivative_compose[OF dE dF]
       by (simp add: comp_def)
     show ?thesis using dh1 dh2
       by (simp add: Ederiv Pderiv o_assoc)
   qed
-  have delta: "(a::real) * (if b then 1 else 0) =
-      (if b then a else 0)" for a b
+  have delta: "(a::real) * (if b then 1 else 0) = (if b then a else 0)" for a b
     by simp
   show ?thesis
-  proof (rule vec_eq_iff[THEN iffD2], intro allI)
+  proof (rule vec_eq_iff[THEN iffD2], intro allI) (*FIXME: restructure*)
     fix i
     show "jacobian ?H (at y) $ i =
       tangential_block (jacobian F (at ?x)) $ i"
@@ -295,10 +272,8 @@ proof -
         "frechet_derivative F (at ?x) (axis (Inr j) 1) $ Inr i =
           jacobian F (at ?x) $ Inr i $ Inr j"
         using frechet_derivative_jacobian[OF dF]
-        by (simp add: matrix_vector_mult_def axis_def
-          delta sum.delta)
-      show "jacobian ?H (at y) $ i $ j =
-        tangential_block (jacobian F (at ?x)) $ i $ j"
+        by (simp add: matrix_vector_mult_def axis_def delta sum.delta)
+      show "jacobian ?H (at y) $ i $ j = tangential_block (jacobian F (at ?x)) $ i $ j"
         using h_entry f_entry
         by (simp add: derivative cart_tangent_projection_def
           tangential_block_def)
@@ -307,21 +282,16 @@ proof -
 qed
 
 lemma tangential_block_product_face_jacobian:
-  fixes f :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-    (real \<times> (real ^ 'n))"
-  assumes dF: "cart_map_of_product f differentiable
-    (at (product_to_cart (0,y)))"
-  shows "tangential_block (jacobian (cart_map_of_product f)
-      (at (product_to_cart (0,y)))) =
+  fixes f :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
+  assumes dF: "cart_map_of_product f differentiable (at (product_to_cart (0,y)))"
+  shows "tangential_block (jacobian (cart_map_of_product f) (at (product_to_cart (0,y)))) =
     jacobian (\<lambda>u. snd (f (0,u))) (at y)"
 proof -
   have eqfun:
     "cart_tangent_projection \<circ>
       (cart_map_of_product f \<circ> cart_tangent_inclusion) =
       (\<lambda>u. snd (f (0,u)))"
-    by (rule ext)
-       (simp add: cart_tangent_projection_def
-         cart_tangent_inclusion_def)
+    by (force simp: cart_tangent_projection_def cart_tangent_inclusion_def)
   have "jacobian (\<lambda>u. snd (f (0,u))) (at y) =
       tangential_block (jacobian (cart_map_of_product f)
         (at (cart_tangent_inclusion y)))"
@@ -333,8 +303,7 @@ proof -
 qed
 
 theorem product_boundary_coeff_pull_tangential:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
   assumes p_def: "p = (0,y)"
     and F_def: "F = cart_map_of_product f"
     and G_def: "G = cart_map_of_product g"
@@ -344,46 +313,25 @@ theorem product_boundary_coeff_pull_tangential:
     and fZ: "f p \<in> Z"
     and faceF: "fst (f p) = 0"
     and dg: "g differentiable (at (f p))"
-    and faceG: "\<And>q. q \<in> Z \<Longrightarrow>
-      fst q = 0 \<Longrightarrow> fst (g q) = 0"
+    and faceG: "\<And>q. q \<in> Z \<Longrightarrow> fst q = 0 \<Longrightarrow> fst (g q) = 0"
     and f_zero: "\<And>j.
       jacobian F (at x) $ Inl () $ Inr j = 0"
     and inverse:
       "jacobian G (at z) ** jacobian F (at x) = mat 1"
-  shows "product_boundary_coeff
-      (product_pull_near_top f g A) y =
+  shows "product_boundary_coeff (product_pull_near_top f g A) y =
     Determinants.det (tangential_block
-      (jacobian F (at x))) *
-      product_boundary_coeff A (snd (f p))"
+      (jacobian F (at x))) * product_boundary_coeff A (snd (f p))"
 proof -
-  have cofactor: "product_boundary_coeff
-      (product_pull_near_top f g A) y =
-    product_boundary_pull_cofactor f g
-      (product_boundary_coeff A) y"
-  proof -
-    have fZ': "f (0,y) \<in> Z"
-      using fZ p_def by simp
-    have faceF': "fst (f (0,y)) = 0"
-      using faceF p_def by simp
-    have dg': "g differentiable (at (f (0,y)))"
-      using dg p_def by simp
-    show ?thesis
-      by (rule product_boundary_coeff_pull_cofactor
-        [where f=f and g=g and A=A and y=y and Z=Z,
-          OF openZ fZ' faceF' dg' faceG])
-  qed
-  have g_zero: "\<And>j.
-      jacobian G (at z) $ Inl () $ Inr j = 0"
+  have cofactor: "product_boundary_coeff (product_pull_near_top f g A) y =
+    product_boundary_pull_cofactor f g (product_boundary_coeff A) y"
+    using product_boundary_coeff_pull_cofactor [OF openZ _ _ _ faceG]
+    using dg fZ faceF p_def by force
+  have g_zero: "jacobian G (at z) $ Inl () $ Inr j = 0" for j
   proof -
     let ?V = "cart_to_product -` Z"
     have openV: "open ?V"
-    proof -
-      have cont: "\<And>v. continuous (at v) cart_to_product"
-        by (rule bounded_linear.continuous[OF
-          cart_to_product_bounded_linear continuous_ident])
-      show ?thesis
-        by (rule continuous_open_vimage[OF openZ cont])
-    qed
+      by (simp add: bounded_linear_imp_differentiable cart_to_product_bounded_linear
+          continuous_open_vimage[OF openZ] differentiable_imp_continuous_within)
     have zV: "z \<in> ?V"
       using fZ by (simp add: z_def F_def x_def p_def)
     have zface: "z $ Inl () = 0"
@@ -395,12 +343,10 @@ proof -
       unfolding map_eq[symmetric]
       using cart_form_of_product_differentiable[OF dg]
       by (simp add: z_def F_def x_def p_def)
-    have faceGc: "\<And>w. w \<in> ?V \<Longrightarrow>
-        w $ Inl () = 0 \<Longrightarrow> G w $ Inl () = 0"
+    have faceGc: "\<And>w. w \<in> ?V \<Longrightarrow> w $ Inl () = 0 \<Longrightarrow> G w $ Inl () = 0"
       using faceG
-      by (simp add: G_def cart_map_of_product_def
-        cart_to_product_def)
-    show "\<And>j. jacobian G (at z) $ Inl () $ Inr j = 0"
+      by (simp add: G_def cart_map_of_product_def cart_to_product_def)
+    show ?thesis
       by (rule face_preserving_jacobian_tangential_zero
         [OF openV zV zface dG faceGc])
   qed
