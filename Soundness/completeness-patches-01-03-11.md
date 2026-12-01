@@ -1,8 +1,10 @@
-# Review of unification completeness patches 01–03
+# Review of accepted patches 01–03 and 11
 
 Reviewed against `dtraytel/hopat` revision `a5c006c88f5004d70dda1912d643335fdaa41d4f` on 2026-11-30. The repository had advanced to `4e9de423857b031d962cc3225c1138672d285155` by that date; patches and regression theories 01–03 were byte-for-byte unchanged upstream. The local copies of patches 02 and 03 add explanatory comments; their code changes match upstream. The baseline is `/Applications/Isabelle2025-2-patched.app`, which contains the previously adopted theorem-validity changes 04, 05, 07 and 08. The three local patches apply to that baseline without rejected hunks. The initial tests below used an isolated clone, `/private/tmp/Isabelle2025-2-completeness.app`. The installed copy was updated later as recorded below.
 
 These patches repair specific false negatives. They do not claim an unbounded complete decision procedure for higher-order unification: search is bounded, and the repository's completeness theorem has explicit hypotheses and a search bound.
+
+Patch 11 was accepted for adoption on 2026-12-01. Its review and status are recorded at the end; the installation, regression, and NICE build results below concern patches 01–03, not 11.
 
 ## 01 — pattern unification: distinguish impossible from inconclusive
 
@@ -83,3 +85,15 @@ Four sequential fresh builds on 2026-11-30 used the same NICE checkout, `QUICK_A
 | 01/02/03 + 04/05/07/08 | 8m01s | 28m05s | 26m00s |
 
 The logs are `/private/tmp/component-soundness-benchmark-{unpatched,first-set,01-03-only,combined}.log`. The full-stack run earlier the same day took 8m30s for Component_Soundness, 29 seconds longer than its repeat. The spread among these four variants is 18 seconds. These measurements give no evidence of a substantial patch-induced slowdown in Component_Soundness; they are single runs, so the small differences should not be treated as performance effects. The larger 18m39s versus 25m51s comparison concerns **Hypercall_Soundness**, which this variant experiment did not compare across patch variants. During restoration of the combined-patch session heaps, `Hypercall_Soundness` passed again in 19m19s elapsed and 1h06m32s CPU, versus 25m51s elapsed and 1h18m58s CPU in the first combined-patch build. Thus the same source and patches produced substantially different timings in different build contexts; the first run alone cannot establish a patch-induced slowdown.
+
+## 11 — remove reflexive residual flex-flex pairs
+
+**Decision (2026-12-01): accepted for adoption.** [Patch 11](11-thm-flexflex-trivial.patch) is the pinned upstream patch, copied without changes.
+
+**Visible change.** `Thm.flexflex_rule` returns its input unchanged when `Unify.smash_unifiers` produces an empty substitution. The shortcut now also requires that no residual pair has alpha-equivalent sides. If such a pair is present, the existing normalization branch removes it. The patch does not change the theorem proposition or which substitutions count as unifiers.
+
+**Witness.** The upstream `Unpatched_11_Thm_Flexflex_Trivial` regression uses `Thm.instantiate_beta` to produce a theorem with the residual pair `(True, True)`. The old `flexflex_rule` leaves that pair in place, so `Thm.plain_prop_of` rejects the theorem. With the patch, the reflexive pair is removed. The authors also deliberately create reflexive pairs in their differential test corpus; neither example establishes the frequency of this case in ordinary proofs.
+
+**Why it could arise.** The theorem-instantiation code transforms residual pairs and explicitly leaves the result unnormalized. Subsequent proof finishing calls `flexflex_rule`, so an instantiation that makes a pair reflexive can reach this path without a hand-written unusual goal. No naturally occurring failure was identified in the reviewed upstream material.
+
+**Verification and status.** The upstream patch passes a zero-fuzz dry run against pristine Isabelle2026 and the current `/Applications/Isabelle2025-2-patched.app` source. It has not been installed in either app or build tested locally. The 01–03 build and timing results above do not validate patch 11.
