@@ -16,8 +16,7 @@ lemma normal_slice_FTC:
     and deriv: "\<And>y t. y \<in> C \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
       ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {a..b})"
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {a..b} (\<lambda>t. f t y)"
-  shows "\<And>y. y \<in> C \<Longrightarrow>
-    (LINT t : {a..b} | lborel. f t y) = F b y - F a y"
+  shows "\<And>y. y \<in> C \<Longrightarrow> (LINT t : {a..b} | lborel. f t y) = F b y - F a y"
 proof -
   fix y assume y: "y \<in> C"
   show "(LINT t : {a..b} | lborel. f t y) = F b y - F a y"
@@ -39,31 +38,25 @@ lemma normal_slice_FTC_integral:
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {a..b} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({a..b} \<times> C) (case_prod f)"
   shows "(LINT p : {a..b} \<times> C | lborel. case_prod f p) =
-    (LINT y : C | lborel. F b y - F a y)"
+         (LINT y : C | lborel. F b y - F a y)"
 proof -
   let ?h = "\<lambda>(t,y). indicator ({a..b} \<times> C) (t,y) *\<^sub>R f t y"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
     using int unfolding set_integrable_def by (simp add: lborel_prod split_def)
-  have inner: "\<And>y. (\<integral>t. ?h (t,y) \<partial>lborel) =
-      indicator C y *\<^sub>R (F b y - F a y)"
+  have inner: "\<And>y. (\<integral>t. ?h (t,y) \<partial>lborel) = indicator C y *\<^sub>R (F b y - F a y)"
   proof -
     fix y
-    show "(\<integral>t. ?h (t,y) \<partial>lborel) =
-      indicator C y *\<^sub>R (F b y - F a y)"
+    show "(\<integral>t. ?h (t,y) \<partial>lborel) = indicator C y *\<^sub>R (F b y - F a y)"
     proof (cases "y \<in> C")
       case True
-      have "(\<integral>t. ?h (t,y) \<partial>lborel) =
-          (LINT t : {a..b} | lborel. f t y)"
+      have "(\<integral>t. ?h (t,y) \<partial>lborel) = (LINT t : {a..b} | lborel. f t y)"
         unfolding set_lebesgue_integral_def
         by (rule Bochner_Integration.integral_cong)
            (auto simp: indicator_def True)
       also have "\<dots> = F b y - F a y"
         by (rule normal_slice_FTC[OF ab deriv cont True])
       finally show ?thesis using True by simp
-    next
-      case False
-      then show ?thesis by (simp add: indicator_def)
-    qed
+    qed (simp add: indicator_def)
   qed
   have "(LINT p : {a..b} \<times> C | lborel. case_prod f p) =
       (\<integral>y. \<integral>t. ?h (t,y) \<partial>lborel \<partial>lborel)"
@@ -94,16 +87,13 @@ proof -
   let ?h = "\<lambda>(x,t). indicator (C \<times> {a..b}) (x,t) *\<^sub>R f x t"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
     using int unfolding set_integrable_def by (simp add: lborel_prod split_def)
-  have inner: "\<And>x. (\<integral>t. ?h (x,t) \<partial>lborel) =
-      indicator C x *\<^sub>R (F x b - F x a)"
+  have inner: "\<And>x. (\<integral>t. ?h (x,t) \<partial>lborel) = indicator C x *\<^sub>R (F x b - F x a)"
   proof -
     fix x
-    show "(\<integral>t. ?h (x,t) \<partial>lborel) =
-      indicator C x *\<^sub>R (F x b - F x a)"
+    show "(\<integral>t. ?h (x,t) \<partial>lborel) = indicator C x *\<^sub>R (F x b - F x a)"
     proof (cases "x \<in> C")
       case True
-      have "(\<integral>t. ?h (x,t) \<partial>lborel) =
-          (LINT t : {a..b} | lborel. f x t)"
+      have "(\<integral>t. ?h (x,t) \<partial>lborel) = (LINT t : {a..b} | lborel. f x t)"
         unfolding set_lebesgue_integral_def
         by (rule Bochner_Integration.integral_cong)
            (auto simp: indicator_def True)
@@ -112,10 +102,7 @@ proof -
         by (rule integral_FTC_atLeastAtMost[OF ab])
            (use deriv[OF True] cont[OF True] in auto)
       finally show ?thesis using True by simp
-    next
-      case False
-      then show ?thesis by (simp add: indicator_def)
-    qed
+    qed (simp add: indicator_def)
   qed
   have "(LINT p : C \<times> {a..b} | lborel. case_prod f p) =
       (\<integral>x. \<integral>t. ?h (x,t) \<partial>lborel \<partial>lborel)"
@@ -135,15 +122,14 @@ lemma second_slice_FTC_zero:
     and cont: "\<And>x. x \<in> C \<Longrightarrow> continuous_on {a..b} (f x)"
     and int: "set_integrable lborel (C \<times> {a..b}) (case_prod f)"
     and faces_zero: "\<And>x. x \<in> C \<Longrightarrow> F x a = 0 \<and> F x b = 0"
-  shows "(LINT p : C \<times> {a..b} | lborel. case_prod f p) = 0"
+  shows "(LINT p : C \<times> {a..b} | lborel. case_prod f p) = 0" (is "?LINT = 0")
 proof -
-  have "(LINT p : C \<times> {a..b} | lborel. case_prod f p) =
-      (LINT x : C | lborel. F x b - F x a)"
+  have "?LINT = (LINT x : C | lborel. F x b - F x a)"
     by (rule second_slice_FTC_integral[OF ab deriv cont int])
   also have "\<dots> = 0"
   proof -
     have "(\<lambda>x. indicator C x *\<^sub>R (F x b - F x a)) = (\<lambda>x. 0)"
-      by (rule ext) (auto simp: indicator_def faces_zero)
+      by (auto simp: indicator_def faces_zero)
     then show ?thesis by (simp add: set_lebesgue_integral_def)
   qed
   finally show ?thesis .
@@ -177,8 +163,7 @@ proof -
     (LINT p : {a..b} \<times> {c..d} | lborel. case_prod P_t p) -
     (LINT p : {a..b} \<times> {c..d} | lborel. case_prod Q_y p)"
     using int_P int_Q
-    by (simp add: set_lebesgue_integral_def set_integrable_def
-                  algebra_simps split_def)
+    by (simp add: set_lebesgue_integral_def set_integrable_def algebra_simps split_def)
   have normal: "(LINT p : {a..b} \<times> {c..d} | lborel. case_prod P_t p) =
       (LINT y : {c..d} | lborel. P b y - P a y)"
     by (rule normal_slice_FTC_integral[OF ab deriv_P cont_P int_P])
@@ -197,23 +182,12 @@ lemma frechet_derivative_along_line:
       frechet_derivative F (at (l s)) v) (at s)"
 proof -
   let ?D = "frechet_derivative F (at (l s))"
-  have dl': "(l has_derivative (\<lambda>r. r *\<^sub>R v)) (at s)"
-    using dl by (simp add: has_vector_derivative_def)
-  have dF': "(F has_derivative ?D) (at (l s))"
-    using dF by (simp add: frechet_derivative_works)
-  have comp: "((F \<circ> l) has_derivative
-      (?D \<circ> (\<lambda>r. r *\<^sub>R v))) (at s)"
-    by (rule diff_chain_at[OF dl' dF'])
-  have eq: "(?D \<circ> (\<lambda>r. r *\<^sub>R v)) =
-      (\<lambda>r. r *\<^sub>R ?D v)"
-    by (rule ext)
-       (simp add: linear.scaleR[OF linear_frechet_derivative[OF dF]])
-  have comp': "((F \<circ> l) has_derivative
-      (\<lambda>r. r *\<^sub>R ?D v)) (at s)"
-    using comp unfolding eq .
+  have comp: "((F \<circ> l) has_derivative (?D \<circ> (\<lambda>r. r *\<^sub>R v))) (at s)"
+    using dl dF diff_chain_at frechet_derivative_works has_vector_derivative_def by blast
+  have eq: "(?D \<circ> (\<lambda>r. r *\<^sub>R v)) = (\<lambda>r. r *\<^sub>R ?D v)"
+    by (force simp: linear.scaleR[OF linear_frechet_derivative[OF dF]])
   show ?thesis
-    using comp'
-    by (simp add: comp_def has_vector_derivative_def)
+    using comp unfolding eq by (simp add: comp_def has_vector_derivative_def)
 qed
 
 text \<open>The counterclockwise Green formula on a rectangle.  Its
@@ -245,18 +219,15 @@ theorem Green_rectangle_four_edges:
 proof -
   have box: "(LINT p : {a..b} \<times> {c..d} | lborel.
       case_prod (\<lambda>x y. Q_x x y - P_y x y) p) =
-    (LINT y : {c..d} | lborel. Q b y - Q a y) -
-    (LINT x : {a..b} | lborel. P x d - P x c)"
+    (LINT y : {c..d} | lborel. Q b y - Q a y) - (LINT x : {a..b} | lborel. P x d - P x c)"
     by (rule Stokes_box_2D[OF ab cd deriv_Q cont_Q_x int_Q_x
       deriv_P cont_P_y int_P_y])
   have Q_edges: "(LINT y : {c..d} | lborel. Q b y - Q a y) =
-      (LINT y : {c..d} | lborel. Q b y) -
-      (LINT y : {c..d} | lborel. Q a y)"
+      (LINT y : {c..d} | lborel. Q b y) - (LINT y : {c..d} | lborel. Q a y)"
     using int_Q_right int_Q_left
     by (simp add: set_lebesgue_integral_def set_integrable_def algebra_simps)
   have P_edges: "(LINT x : {a..b} | lborel. P x d - P x c) =
-      (LINT x : {a..b} | lborel. P x d) -
-      (LINT x : {a..b} | lborel. P x c)"
+      (LINT x : {a..b} | lborel. P x d) - (LINT x : {a..b} | lborel. P x c)"
     using int_P_top int_P_bottom
     by (simp add: set_lebesgue_integral_def set_integrable_def algebra_simps)
   show ?thesis using box Q_edges P_edges by (simp add: algebra_simps)
@@ -270,9 +241,8 @@ definition green_rectangle_C1 ::
     "(real \<times> real \<Rightarrow> real) \<Rightarrow>
       (real \<times> real \<Rightarrow> real) \<Rightarrow>
       real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> bool" where
-  "green_rectangle_C1 P Q a b c d \<longleftrightarrow>
-    (\<exists>U. {a..b} \<times> {c..d} \<subseteq> U \<and>
-      Ck_on 1 P U \<and> Ck_on 1 Q U)"
+  "green_rectangle_C1 P Q a b c d \<equiv>
+    (\<exists>U. {a..b} \<times> {c..d} \<subseteq> U \<and> Ck_on 1 P U \<and> Ck_on 1 Q U)"
 
 lemma green_rectangle_C1_continuous_on:
   fixes P Q :: "real \<times> real \<Rightarrow> real"
@@ -283,10 +253,9 @@ proof -
   obtain U where RU: "{a..b} \<times> {c..d} \<subseteq> U"
     and PC1: "Ck_on 1 P U" and QC1: "Ck_on 1 Q U"
     using assms by (auto simp: green_rectangle_C1_def)
-  show "continuous_on ({a..b} \<times> {c..d}) P"
-    by (rule continuous_on_subset[OF Ck_on_imp_continuous_on[OF PC1] RU])
-  show "continuous_on ({a..b} \<times> {c..d}) Q"
-    by (rule continuous_on_subset[OF Ck_on_imp_continuous_on[OF QC1] RU])
+  show "continuous_on ({a..b} \<times> {c..d}) P" "continuous_on ({a..b} \<times> {c..d}) Q"
+    using continuous_on_subset[OF Ck_on_imp_continuous_on] PC1 QC1 RU 
+    by blast+
 qed
 
 theorem Green_rectangle_four_edges_C1:
@@ -315,6 +284,7 @@ proof -
     by (rule green_rectangle_C1_continuous_on(1)[OF C1])
   have Q_cont: "continuous_on ?R Q"
     by (rule green_rectangle_C1_continuous_on(2)[OF C1])
+  (*FIXME consolidate repetitive proofs*)
   have P_y_cont_U: "continuous_on U (\<lambda>p. frechet_derivative P (at p) (0,1))"
     using PC1 by (auto simp: One_nat_def Ck_on_Suc_iff Ck_on_0_iff)
   have Q_x_cont_U: "continuous_on U (\<lambda>p. frechet_derivative Q (at p) (1,0))"
@@ -333,6 +303,7 @@ proof -
     by (intro derivative_eq_intros) simp_all
   have yline: "((\<lambda>s::real. (x,s)) has_vector_derivative (0,1)) (at y)" for x y
     by (intro derivative_eq_intros) simp_all
+  (*FIXME consolidate repetitive proofs*)
   have Q_x_deriv: "((\<lambda>s. Q (s,y)) has_vector_derivative
       frechet_derivative Q (at (x,y)) (1,0)) (at x within {a..b})"
     if x: "x \<in> {a..b}" and y: "y \<in> {c..d}" for x y
@@ -409,8 +380,7 @@ theorem Stokes_halfspace_2D:
     and bulk_zero: "\<And>t y. 0 \<le> t \<Longrightarrow>
       (t,y) \<notin> {0..R} \<times> {c..d} \<Longrightarrow> P_t t y - Q_y t y = 0"
     and boundary_zero: "\<And>y. y \<notin> {c..d} \<Longrightarrow> P 0 y = 0"
-  shows "(LINT p : {0..} \<times> UNIV | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
+  shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
     - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?g = "case_prod (\<lambda>t y. P_t t y - Q_y t y)"
@@ -421,33 +391,13 @@ proof -
       (LINT p : {0..R} \<times> {c..d} | lborel. ?g p)"
     unfolding set_lebesgue_integral_def
   proof (rule Bochner_Integration.integral_cong)
-    show "lborel = lborel" ..
     fix p :: "real \<times> real" assume "p \<in> space lborel"
     show "indicator ?H p *\<^sub>R ?g p = indicator ?D p *\<^sub>R ?g p"
-    proof (cases "p \<in> ?D")
-      case True
-      then have "p \<in> ?H" using DH by auto
-      with True show ?thesis by (simp add: indicator_def)
-    next
-      case notD: False
-      show ?thesis
-      proof (cases "p \<in> ?H")
-        case True
-        obtain t y where p: "p = (t,y)" by (cases p) auto
-        have "?g p = 0"
-          using bulk_zero[of t y] True notD p by auto
-        with notD show ?thesis by (simp add: indicator_def)
-      next
-        case False
-        with notD show ?thesis by (simp add: indicator_def)
-      qed
-    qed
-  qed
+      using bulk_zero by (force simp: indicator_def)
+  qed auto
   have box: "(LINT p : {0..R} \<times> {c..d} | lborel. ?g p) =
-      (LINT y : {c..d} | lborel. P R y - P 0 y) -
-      (LINT t : {0..R} | lborel. Q t d - Q t c)"
-    by (rule Stokes_box_2D[OF R cd deriv_P cont_P int_P
-                               deriv_Q cont_Q int_Q])
+      (LINT y : {c..d} | lborel. P R y - P 0 y) - (LINT t : {0..R} | lborel. Q t d - Q t c)"
+    by (rule Stokes_box_2D[OF R cd deriv_P cont_P int_P deriv_Q cont_Q int_Q])
   have normal: "(LINT y : {c..d} | lborel. P R y - P 0 y) =
       - (LINT y : {c..d} | lborel. P 0 y)"
   proof -
@@ -458,15 +408,12 @@ proof -
       by (simp add: set_lebesgue_integral_def algebra_simps)
     finally show ?thesis .
   qed
-  have sides: "(LINT t : {0..R} | lborel. Q t d - Q t c) = 0"
-  proof -
-    have "(LINT t : {0..R} | lborel. Q t d - Q t c) =
+  have "(LINT t : {0..R} | lborel. Q t d - Q t c) =
         (LINT t : {0..R} | lborel. 0)"
-      by (rule set_lebesgue_integral_cong) (auto simp: sides_zero)
-    then show ?thesis by simp
-  qed
-  have boundary: "(LINT y : {c..d} | lborel. P 0 y) =
-      (\<integral>y. P 0 y \<partial>lborel)"
+    by (rule set_lebesgue_integral_cong) (auto simp: sides_zero)
+  then  have sides: "(LINT t : {0..R} | lborel. Q t d - Q t c) = 0"
+    by simp
+  have boundary: "(LINT y : {c..d} | lborel. P 0 y) = (\<integral>y. P 0 y \<partial>lborel)"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong)
        (auto simp: indicator_def intro: boundary_zero)
@@ -490,7 +437,7 @@ lemma normal_halfspace_FTC:
     and end_zero: "\<And>y. y \<in> C \<Longrightarrow> F R y = 0"
     and tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> C \<Longrightarrow> f t y = 0"
   shows "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
-    - (LINT y : C | lborel. F 0 y)"
+       - (LINT y : C | lborel. F 0 y)"
 proof -
   have restrict: "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
       (LINT p : {0..R} \<times> C | lborel. case_prod f p)"
@@ -502,15 +449,14 @@ proof -
   also have "\<dots> = - (LINT y : C | lborel. F 0 y)"
     unfolding set_lebesgue_integral_def
     by (subst Bochner_Integration.integral_minus[symmetric])
-       (rule Bochner_Integration.integral_cong;
+      (rule Bochner_Integration.integral_cong;
         auto simp: indicator_def end_zero)
   finally show ?thesis .
 qed
 
 lemma compact_halfspace_support_bound:
   fixes F :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
-  assumes support: "compact (closure
-    {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
+  assumes support: "compact (closure {p. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
   obtains R where "0 < R"
     and "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
     and "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
@@ -520,43 +466,12 @@ proof -
     by (rule compact_imp_bounded[OF support])
   obtain R where R: "0 < R" and bound: "closure ?S \<subseteq> ball 0 R"
     using bounded_subset_ballD[OF bounded, of 0] by auto
-  have inside: "\<And>t y. 0 \<le> t \<Longrightarrow> F t y \<noteq> 0 \<Longrightarrow>
-      norm (t,y) < R"
-  proof -
-    fix t :: real and y :: 'a
-    assume t: "0 \<le> t" and nz: "F t y \<noteq> 0"
-    have "(t,y) \<in> ?S" using t nz by simp
-    then have "(t,y) \<in> closure ?S"
-      using closure_subset[of ?S] by auto
-    then have "(t,y) \<in> ball 0 R" using bound by auto
-    then show "norm (t,y) < R" by simp
-  qed
+  have inside: "norm (t,y) < R" if t: "0 \<le> t" and nz: "F t y \<noteq> 0" for t y
+    using closure_subset[of ?S] bound nz subsetD t by fastforce 
   have upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-  proof -
-    fix t :: real and y :: 'a
-    assume rt: "R \<le> t"
-    show "F t y = 0"
-    proof (rule ccontr)
-      assume nz: "F t y \<noteq> 0"
-      have "norm (t,y) < R" by (rule inside[OF _ nz]) (use R rt in auto)
-      moreover have "R \<le> norm (t,y)"
-        using norm_fst_le[of t y] R rt by auto
-      ultimately show False by simp
-    qed
-  qed
+    using R inside by (smt (cvc5, best) norm_fst_le real_norm_def)
   have side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
-  proof -
-    fix t :: real and y :: 'a
-    assume t: "0 \<le> t" and out: "y \<notin> ball 0 R"
-    show "F t y = 0"
-    proof (rule ccontr)
-      assume nz: "F t y \<noteq> 0"
-      have "norm (t,y) < R" by (rule inside[OF t nz])
-      moreover have "R \<le> norm (t,y)"
-        using out norm_snd_le[of y t] by auto
-      ultimately show False by simp
-    qed
-  qed
+    using inside by (smt (cvc5, no_ematching) mem_ball_0 norm_snd_le)
   show thesis by (rule that[OF R upper side])
 qed
 
@@ -598,11 +513,9 @@ lemma vector_derivative_zero_on_open:
     and zero: "\<And>s. s \<in> U \<Longrightarrow> F s = 0"
   shows "f = 0"
 proof -
-  have const: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at t)"
-    by (rule has_vector_derivative_const)
   have zero_deriv: "(F has_vector_derivative 0) (at t)"
-    by (rule has_vector_derivative_transform_within_open
-        [OF const op t]) (use zero in auto)
+    using assms by (metis has_vector_derivative_const 
+          has_vector_derivative_transform_within_open)
   show ?thesis
     by (rule vector_derivative_unique_at[OF deriv zero_deriv])
 qed
@@ -613,17 +526,17 @@ lemma vector_derivative_zero_on_real_tail:
     and rt: "R < t"
     and zero: "\<And>s. R < s \<Longrightarrow> F s = 0"
   shows "f = 0"
-  by (rule vector_derivative_zero_on_open
-      [where U="{R<..}", OF deriv]) (use rt zero in auto)
+  using assms
+  by (intro vector_derivative_zero_on_open [where U="{R<..}", OF deriv]) auto
 
 lemma vector_derivative_zero_off_closed_interval:
   fixes F :: "real \<Rightarrow> real"
   assumes deriv: "(F has_vector_derivative f) (at t)"
-    and out: "t \<notin> {a..b}"
-    and zero: "\<And>s. s \<notin> {a..b} \<Longrightarrow> F s = 0"
+    and "t \<notin> {a..b}"
+    and "\<And>s. s \<notin> {a..b} \<Longrightarrow> F s = 0"
   shows "f = 0"
-  by (rule vector_derivative_zero_on_open
-      [where U="- {a..b}", OF deriv]) (use out zero in auto)
+  using assms
+  by (intro vector_derivative_zero_on_open [where U="- {a..b}", OF deriv]) auto
 
 lemma vector_derivative_zero_on_nonnegative:
   fixes F :: "real \<Rightarrow> real"
@@ -634,28 +547,22 @@ lemma vector_derivative_zero_on_nonnegative:
 proof (cases "t = 0")
   case False
   then have "0 < t" using t by simp
-  show ?thesis
-    by (rule vector_derivative_zero_on_real_tail[OF deriv \<open>0 < t\<close>])
-       (use zero in auto)
+  with zero show ?thesis
+    by (intro vector_derivative_zero_on_real_tail[OF deriv]) auto
 next
   case True
-  have DA: "(F has_vector_derivative f) (at 0)"
-    using deriv True by simp
   have D: "(F has_vector_derivative f) (at 0 within {0..})"
-    by (rule has_vector_derivative_at_within[OF DA])
+    using True deriv has_vector_derivative_at_within by blast
   have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at 0 within {0..})"
-    by (rule has_vector_derivative_at_within)
-       (rule has_vector_derivative_const)
+    by (metis has_vector_derivative_at_within has_vector_derivative_const)
   have Z: "(F has_vector_derivative 0) (at 0 within {0..})"
     by (rule has_vector_derivative_transform
         [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=0,
          OF _ _ D0])
        (use zero in auto)
-  have ne: "at (0::real) within {0..} \<noteq> bot"
-  proof -
-    have eq: "{0..} - {0::real} = {0<..}" by auto
-    show ?thesis by (simp add: at_within_eq_bot_iff eq)
-  qed
+  have eq: "{0..} - {0::real} = {0<..}" by auto
+  then have ne: "at (0::real) within {0..} \<noteq> bot"
+    by (simp add: at_within_eq_bot_iff eq)
   show ?thesis
     by (rule vector_derivative_unique_within[OF ne D Z])
 qed
@@ -665,13 +572,7 @@ lemma vector_derivative_zero_if_function_zero:
   assumes deriv: "(F has_vector_derivative f) (at t)"
     and zero: "\<And>s. F s = 0"
   shows "f = 0"
-proof -
-  have eq: "F = (\<lambda>s. 0)" using zero by auto
-  have "(F has_vector_derivative 0) (at t)"
-    by (simp add: eq has_vector_derivative_const)
-  show ?thesis
-    by (rule vector_derivative_unique_at[OF deriv \<open>(F has_vector_derivative 0) (at t)\<close>])
-qed
+using deriv zero by (meson lt_ex vector_derivative_zero_on_real_tail)
 
 corollary halfline_FTC_from_coefficient_support:
   fixes F f :: "real \<Rightarrow> real"
@@ -684,13 +585,9 @@ corollary halfline_FTC_from_coefficient_support:
   shows "(LINT t : {0..} | lborel. f t) = - F 0"
 proof (rule halfline_FTC_compact[OF R deriv_box cont])
   show "F R = 0" using coeff_zero by simp
-  show "\<And>t. R < t \<Longrightarrow> f t = 0"
-  proof -
-    fix t assume t: "R < t"
-    show "f t = 0"
-      by (rule vector_derivative_zero_on_real_tail[OF deriv_tail[OF t] t])
-         (use coeff_zero in auto)
-  qed
+  show "f t = 0" if "R < t" for t
+    by (rule vector_derivative_zero_on_real_tail[OF deriv_tail[OF that] that])
+       (use coeff_zero in auto)
 qed
 
 corollary halfline_FTC_compact_support:
@@ -704,30 +601,23 @@ proof -
   have bounded: "bounded (closure ?S)"
     by (rule compact_imp_bounded[OF support])
   obtain R where R: "0 < R" and bound: "closure ?S \<subseteq> ball 0 R"
-    using bounded_subset_ballD[OF bounded, of 0] by auto
-  have coeff_zero: "\<And>t. R \<le> t \<Longrightarrow> F t = 0"
-  proof -
-    fix t assume rt: "R \<le> t"
-    show "F t = 0"
+    using bounded bounded_subset_ballD by blast
+  have coeff_zero: "F t = 0" if "R \<le> t" for t
     proof (rule ccontr)
       assume "F t \<noteq> 0"
-      then have "t \<in> ?S" using R rt by auto
       then have "t \<in> closure ?S"
-        using closure_subset[of ?S] by auto
-      then have "t \<in> ball 0 R" using bound by auto
-      with rt show False by (simp add: dist_real_def)
-    qed
+        using R closure_subset that by fastforce
+      with that bound show False by (force simp: dist_real_def)
   qed
   have deriv_box: "\<And>t. t \<in> {0..R} \<Longrightarrow>
       (F has_vector_derivative f t) (at t within {0..R})"
     using deriv by (auto intro: has_vector_derivative_at_within)
   have cont_box: "continuous_on {0..R} f"
     by (rule continuous_on_subset[OF cont]) auto
-  have deriv_tail: "\<And>t. R < t \<Longrightarrow> (F has_vector_derivative f t) (at t)"
-    using deriv R by auto
   show ?thesis
-    by (rule halfline_FTC_from_coefficient_support
-        [OF less_imp_le[OF R] deriv_box cont_box coeff_zero deriv_tail])
+    using deriv R
+    by (intro halfline_FTC_from_coefficient_support
+        [OF less_imp_le[OF R] deriv_box cont_box coeff_zero]) auto
 qed
 
 theorem normal_halfspace_FTC_compact_support:
@@ -741,16 +631,8 @@ theorem normal_halfspace_FTC_compact_support:
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
     - (\<integral>y. F 0 y \<partial>lborel)"
 proof -
-  have ex: "\<exists>R. 0 < R \<and> (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0)"
-  proof (rule compact_halfspace_support_bound[OF support])
-    fix R assume R: "0 < R"
-      and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
-    show ?thesis
-      by (rule exI[where x=R]) (use R upper in auto)
-  qed
-  then obtain R where R: "0 < R" and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-    by auto
+  obtain R where R: "0 < R" and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
+    using compact_halfspace_support_bound[OF support] by metis 
   have deriv_box: "\<And>y t. y \<in> UNIV \<Longrightarrow> t \<in> {0..R} \<Longrightarrow>
       ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..R})"
     using deriv by (auto intro: has_vector_derivative_at_within)
@@ -758,22 +640,19 @@ proof -
     by (rule continuous_on_subset[OF cont]) auto
   have int_box: "set_integrable lborel ({0..R} \<times> UNIV) (case_prod f)"
     by (rule set_integrable_subset[OF int]) (auto intro: borel_Times)
-  have end_zero: "\<And>y. y \<in> UNIV \<Longrightarrow> F R y = 0"
-    using upper by simp
-  have tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> UNIV \<Longrightarrow> f t y = 0"
+  have tail_zero: "f t y = 0" if rt: "R < t" for t y
   proof -
-    fix t :: real and y :: 'a
-    assume rt: "R < t" and "y \<in> UNIV"
     have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
       by (rule deriv) (use R rt in auto)
     show "f t y = 0"
       by (rule vector_derivative_zero_on_real_tail[OF D rt])
          (use upper in auto)
-  qed
+  qed    
   have "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
-    - (LINT y : UNIV | lborel. F 0 y)"
-    by (rule normal_halfspace_FTC[OF less_imp_le[OF R]
-      deriv_box cont_box int_box end_zero tail_zero])
+      - (LINT y : UNIV | lborel. F 0 y)"
+    using upper
+    by (intro normal_halfspace_FTC[OF less_imp_le[OF R]
+              deriv_box cont_box int_box] tail_zero) auto
   then show ?thesis by (simp add: set_lebesgue_integral_def)
 qed
 
@@ -782,13 +661,9 @@ lemma set_lebesgue_integral_restrict_support:
   assumes subset: "S \<subseteq> T"
     and zero: "\<And>x. x \<in> T \<Longrightarrow> x \<notin> S \<Longrightarrow> f x = 0"
   shows "(LINT x : T | M. f x) = (LINT x : S | M. f x)"
-  unfolding set_lebesgue_integral_def
-proof (rule Bochner_Integration.integral_cong)
-  show "M = M" ..
-  fix x assume "x \<in> space M"
-  show "indicator T x *\<^sub>R f x = indicator S x *\<^sub>R f x"
-    using subset zero[of x] by (cases "x \<in> S") (auto simp: indicator_def)
-qed
+    unfolding set_lebesgue_integral_def
+    using subset zero[of x] 
+    by (intro Bochner_Integration.integral_cong) (auto simp: zero indicator_def)
 
 lemma set_integrable_continuous_compact_support:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
@@ -801,28 +676,8 @@ proof -
   have intD: "set_integrable lborel D f"
     using borel_integrable_compact[OF compact cont]
     by (simp add: set_integrable_def)
-  have eq: "(\<lambda>x. indicator H x *\<^sub>R f x) =
-      (\<lambda>x. indicator D x *\<^sub>R f x)"
-  proof (rule ext)
-    fix x
-    show "indicator H x *\<^sub>R f x = indicator D x *\<^sub>R f x"
-    proof (cases "x \<in> D")
-      case True
-      then have "x \<in> H" using sub by auto
-      with True show ?thesis by (simp add: indicator_def)
-    next
-      case notD: False
-      show ?thesis
-      proof (cases "x \<in> H")
-        case True
-        then have "f x = 0" by (rule zero[OF _ notD])
-        with notD show ?thesis by (simp add: indicator_def)
-      next
-        case False
-        with notD show ?thesis by (simp add: indicator_def)
-      qed
-    qed
-  qed
+  have eq: "(\<lambda>x. indicator H x *\<^sub>R f x) = (\<lambda>x. indicator D x *\<^sub>R f x)"
+    using zero sub by (force simp add: indicator_def)
   show ?thesis using intD eq by (simp add: set_integrable_def)
 qed
 
@@ -835,19 +690,10 @@ lemma normal_halfspace_derivative_integrable:
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
   shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
 proof -
-  have ex: "\<exists>R. 0 < R \<and> (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0) \<and>
-    (\<forall>t y. 0 \<le> t \<longrightarrow> y \<notin> ball 0 R \<longrightarrow> F t y = 0)"
-  proof (rule compact_halfspace_support_bound[OF support])
-    fix R assume R: "0 < R"
-      and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
-    show ?thesis
-      by (rule exI[where x=R]) (use R upper side in auto)
-  qed
-  then obtain R where R: "0 < R"
+ obtain R where R: "0 < R"
     and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
     and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
-    by auto
+   using compact_halfspace_support_bound[OF support] by blast
   let ?D = "{0..R} \<times> cball (0::'a) R"
   let ?H = "({0..}::real set) \<times> (UNIV::'a set)"
   have compactD: "compact ?D"
@@ -855,60 +701,46 @@ proof -
   have DH: "?D \<subseteq> ?H" by auto
   have contD: "continuous_on ?D (case_prod f)"
     by (rule continuous_on_subset[OF cont DH])
-  have zero: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod f p = 0"
+  have zero: "case_prod f p = 0" if H: "p \<in> ?H" and out: "p \<notin> ?D" for p
   proof -
-    fix p :: "real \<times> 'a"
-    assume H: "p \<in> ?H" and out: "p \<notin> ?D"
     obtain t y where p: "p = (t,y)" by (cases p) auto
     have t: "0 \<le> t" using H p by auto
     show "case_prod f p = 0"
     proof (cases "R < t")
       case True
-      have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
-        by (rule deriv[OF t])
       have "f t y = 0"
-        by (rule vector_derivative_zero_on_real_tail[OF D True])
+        by (rule vector_derivative_zero_on_real_tail[OF deriv[OF t] True])
            (use upper in auto)
       then show ?thesis by (simp add: p)
     next
       case False
-      then have outY: "y \<notin> cball 0 R" using out p t by auto
-      have notball: "y \<notin> ball 0 R" using outY by auto
-      have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
-        by (rule deriv[OF t])
-      have zeroF: "\<And>s. 0 \<le> s \<Longrightarrow> F s y = 0"
-        using side[OF _ notball] by auto
-      have "f t y = 0"
-        by (rule vector_derivative_zero_on_nonnegative[OF D t zeroF])
-      then show ?thesis by (simp add: p)
+      then have zeroF: "\<And>s. 0 \<le> s \<Longrightarrow> F s y = 0"
+        using side out p t by auto
+      then show ?thesis 
+        using vector_derivative_zero_on_nonnegative[OF deriv[OF t] t zeroF]
+        by (simp add: p)
     qed
   qed
   show ?thesis
-    by (rule set_integrable_continuous_compact_support
-        [OF compactD DH contD zero])
+    by (rule set_integrable_continuous_compact_support [OF compactD DH contD zero])
 qed
 
 theorem normal_halfspace_FTC_C1:
   fixes F f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
-  assumes support: "compact (closure
-    {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
+  assumes support: "compact (closure {p. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
+    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
     - (\<integral>y. F 0 y \<partial>lborel)"
 proof -
-  have slice: "\<And>y. continuous_on {0..} (\<lambda>t. f t y)"
+  have slice: "continuous_on {0..} (\<lambda>t. f t y)" for y
   proof -
-    fix y :: 'a
     have pair_cont: "continuous_on {0..} (\<lambda>t. (t,y))"
       by (intro continuous_intros)
-    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq>
-        ({0..}::real set) \<times> (UNIV::'a set)"
+    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> ({0..}::real set) \<times> (UNIV::'a set)"
       by auto
-    have "continuous_on {0..} (\<lambda>t. case_prod f (t,y))"
-      by (rule continuous_on_compose2[OF cont pair_cont image])
-    then show "continuous_on {0..} (\<lambda>t. f t y)" by simp
+    show "continuous_on {0..} (\<lambda>t. f t y)" 
+      using continuous_on_compose2[OF cont pair_cont image] by auto
   qed
   have int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
     by (rule normal_halfspace_derivative_integrable[OF support deriv cont])
@@ -919,26 +751,15 @@ qed
 
 lemma tangential_halfspace_derivative_integrable_2D:
   fixes Q g :: "real \<Rightarrow> real \<Rightarrow> real"
-  assumes support: "compact (closure
-    {p::real \<times> real. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
-    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
+  assumes support: "compact (closure {p::real \<times> real. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
+    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> ((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod g)"
   shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod g)"
 proof -
-  have ex: "\<exists>R. 0 < R \<and> (\<forall>t y. R \<le> t \<longrightarrow> Q t y = 0) \<and>
-    (\<forall>t y. 0 \<le> t \<longrightarrow> y \<notin> ball 0 R \<longrightarrow> Q t y = 0)"
-  proof (rule compact_halfspace_support_bound[OF support])
-    fix R assume R: "0 < R"
-      and upper: "\<And>t y. R \<le> t \<Longrightarrow> Q t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> Q t y = 0"
-    show ?thesis
-      by (rule exI[where x=R]) (use R upper side in auto)
-  qed
-  then obtain R where R: "0 < R"
+ obtain R where R: "0 < R"
     and upper: "\<And>t y. R \<le> t \<Longrightarrow> Q t y = 0"
     and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> Q t y = 0"
-    by auto
+    using compact_halfspace_support_bound[OF support] by metis
   have coeff_out: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> {-R..R} \<Longrightarrow> Q t y = 0"
     using side R by (auto simp: ball_def dist_real_def)
   let ?D = "{0..R} \<times> {-R..R}"
@@ -948,31 +769,25 @@ proof -
   have DH: "?D \<subseteq> ?H" by auto
   have contD: "continuous_on ?D (case_prod g)"
     by (rule continuous_on_subset[OF cont DH])
-  have zero: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod g p = 0"
+  have zero: "case_prod g p = 0"
+    if H: "p \<in> ?H" and out: "p \<notin> ?D" for p
   proof -
-    fix p :: "real \<times> real"
-    assume H: "p \<in> ?H" and out: "p \<notin> ?D"
     obtain t y where p: "p = (t,y)" by (cases p) auto
     have t: "0 \<le> t" using H p by auto
     show "case_prod g p = 0"
     proof (cases "R < t")
       case True
-      have D: "((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
-        by (rule deriv[OF t])
       have zeroQ: "\<And>s. Q t s = 0"
         using upper R True by auto
-      have "g t y = 0"
-        by (rule vector_derivative_zero_if_function_zero[OF D zeroQ])
+      then have "g t y = 0"
+        using deriv[OF t] vector_derivative_zero_if_function_zero by blast
       then show ?thesis by (simp add: p)
     next
       case False
-      then have outY: "y \<notin> {-R..R}" using out p t by auto
-      have D: "((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
-        by (rule deriv[OF t])
-      have zeroQ: "\<And>s. s \<notin> {-R..R} \<Longrightarrow> Q t s = 0"
-        using coeff_out[OF t] by auto
-      have "g t y = 0"
-        by (rule vector_derivative_zero_off_closed_interval[OF D outY zeroQ])
+      then have "y \<notin> {-R..R}" using out p t by auto
+      then have "g t y = 0"
+        using coeff_out[OF t] deriv[OF t] 
+        by (force intro: vector_derivative_zero_off_closed_interval)
       then show ?thesis by (simp add: p)
     qed
   qed
@@ -991,18 +806,10 @@ theorem tangential_halfspace_integral_zero_2D:
     and int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod g)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
 proof -
-  have ex: "\<exists>R. 0 < R \<and>
-      (\<forall>t y. 0 \<le> t \<longrightarrow> y \<notin> ball 0 R \<longrightarrow> Q t y = 0)"
-  proof (rule compact_halfspace_support_bound[OF support])
-    fix R assume R: "0 < R"
-      and upper: "\<And>t y. R \<le> t \<Longrightarrow> Q t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> Q t y = 0"
-    show ?thesis
-      by (rule exI[where x=R]) (use R side in auto)
-  qed
-  then obtain R where R: "0 < R"
+  obtain R where R: "0 < R"
     and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> Q t y = 0"
-    by auto
+    using compact_halfspace_support_bound[OF support]
+    by metis
   have coeff_out: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> {-R..R} \<Longrightarrow> Q t y = 0"
     using side R by (auto simp: ball_def dist_real_def)
   have faces: "\<And>t. 0 \<le> t \<Longrightarrow> Q t (-R) = 0 \<and> Q t R = 0"
@@ -1014,40 +821,23 @@ proof -
     by (rule continuous_on_subset[OF cont]) auto
   have int_box: "set_integrable lborel ({0..} \<times> {-R..R}) (case_prod g)"
     by (rule set_integrable_subset[OF int]) (auto intro: borel_Times)
-  have faces_box: "\<And>t. t \<in> {0..} \<Longrightarrow> Q t (-R) = 0 \<and> Q t R = 0"
-    using faces by auto
   have box_zero: "(LINT p : {0..} \<times> {-R..R} | lborel. case_prod g p) = 0"
-    by (rule second_slice_FTC_zero[OF _ deriv_box cont_box int_box faces_box])
-       (use R in auto)
+    by (intro second_slice_FTC_zero[OF _ deriv_box cont_box int_box])
+       (use R faces in auto)
   have deriv_out: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> {-R..R} \<Longrightarrow> g t y = 0"
-  proof -
-    fix t :: real and y :: real
-    assume t: "0 \<le> t" and out: "y \<notin> {-R..R}"
-    have D: "((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
-      by (rule deriv[OF t])
-    have zero: "\<And>s. s \<notin> {-R..R} \<Longrightarrow> Q t s = 0"
-      using coeff_out[OF t] by auto
-    show "g t y = 0"
-      by (rule vector_derivative_zero_off_closed_interval[OF D out zero])
-  qed
+   using deriv coeff_out by (meson vector_derivative_zero_off_closed_interval)
   have DH: "{0..} \<times> {-R..R} \<subseteq> {0..} \<times> UNIV" by auto
-  have zero_out: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<notin> {0..} \<times> {-R..R} \<Longrightarrow> case_prod g p = 0"
+  have zero_out: "case_prod g p = 0" 
+    if "p \<in> {0..} \<times> UNIV" and "p \<notin> {0..} \<times> {-R..R}" for p
   proof -
-    fix p :: "real \<times> real"
-    assume H: "p \<in> {0..} \<times> UNIV"
-      and out: "p \<notin> {0..} \<times> {-R..R}"
     obtain t y where p: "p = (t,y)" by (cases p) auto
-    have t: "0 \<le> t" using H p by auto
-    have y: "y \<notin> {-R..R}" using out p t by auto
-    show "case_prod g p = 0"
-      using deriv_out[OF t y] by (simp add: p)
+    then have t: "0 \<le> t" and y: "y \<notin> {-R..R}" using that by auto
+    then show ?thesis
+      using deriv_out p by force
   qed
-  have "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) =
-      (LINT p : {0..} \<times> {-R..R} | lborel. case_prod g p)"
-    by (rule set_lebesgue_integral_restrict_support[OF DH zero_out])
-  also have "\<dots> = 0" by (rule box_zero)
-  finally show ?thesis .
+  show ?thesis
+    using set_lebesgue_integral_restrict_support[OF DH zero_out] box_zero
+    by force
 qed
 
 theorem Stokes_halfspace_2D_compact_support:
@@ -1064,20 +854,16 @@ theorem Stokes_halfspace_2D_compact_support:
       ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y)"
     and cont_Q: "\<And>t. 0 \<le> t \<Longrightarrow> continuous_on UNIV (Q_y t)"
     and int_Q: "set_integrable lborel ({0..} \<times> UNIV) (case_prod Q_y)"
-  shows "(LINT p : {0..} \<times> UNIV | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
-    - (\<integral>y. P 0 y \<partial>lborel)"
+  shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) = 
+            - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?H = "{0..} \<times> UNIV"
-  have split: "(LINT p : ?H | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
-    (LINT p : ?H | lborel. case_prod P_t p) -
-    (LINT p : ?H | lborel. case_prod Q_y p)"
+  have split: "(LINT p : ?H | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
+    (LINT p : ?H | lborel. case_prod P_t p) - (LINT p : ?H | lborel. case_prod Q_y p)"
     using int_P int_Q
     by (simp add: set_lebesgue_integral_def set_integrable_def
       algebra_simps split_def)
-  have normal: "(LINT p : ?H | lborel. case_prod P_t p) =
-      - (\<integral>y. P 0 y \<partial>lborel)"
+  have normal: "(LINT p : ?H | lborel. case_prod P_t p) = - (\<integral>y. P 0 y \<partial>lborel)"
     by (rule normal_halfspace_FTC_compact_support
         [OF support_P deriv_P cont_P int_P])
   have tangential: "(LINT p : ?H | lborel. case_prod Q_y p) = 0"
@@ -1099,33 +885,26 @@ theorem Stokes_halfspace_2D_C1:
     and cont_P: "continuous_on ({0..} \<times> UNIV) (case_prod P_t)"
     and cont_Q: "continuous_on ({0..} \<times> UNIV) (case_prod Q_y)"
   shows "(LINT p : {0..} \<times> UNIV | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
-    - (\<integral>y. P 0 y \<partial>lborel)"
+      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) = - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
-  have slice_P: "\<And>y. continuous_on {0..} (\<lambda>t. P_t t y)"
+  have slice_P: "continuous_on {0..} (\<lambda>t. P_t t y)" for y
   proof -
-    fix y :: real
     have pair_cont: "continuous_on {0..} (\<lambda>t. (t,y))"
       by (intro continuous_intros)
     have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> {0..} \<times> UNIV"
       by auto
-    have "continuous_on {0..} (\<lambda>t. case_prod P_t (t,y))"
-      by (rule continuous_on_compose2[OF cont_P pair_cont image])
-    show "continuous_on {0..} (\<lambda>t. P_t t y)"
-      using \<open>continuous_on {0..} (\<lambda>t. case_prod P_t (t,y))\<close> by simp
+    show ?thesis
+      using continuous_on_compose2[OF cont_P pair_cont image]
+      by simp
   qed
-  have slice_Q: "\<And>t. 0 \<le> t \<Longrightarrow> continuous_on UNIV (Q_y t)"
+  have slice_Q: "continuous_on UNIV (Q_y t)" if t: "0 \<le> t" for t
   proof -
-    fix t :: real
-    assume t: "0 \<le> t"
     have pair_cont: "continuous_on UNIV (\<lambda>y. (t,y))"
       by (intro continuous_intros)
     have image: "(\<lambda>y. (t,y)) ` UNIV \<subseteq> {0..} \<times> UNIV"
       using t by auto
-    have "continuous_on UNIV (\<lambda>y. case_prod Q_y (t,y))"
-      by (rule continuous_on_compose2[OF cont_Q pair_cont image])
-    show "continuous_on UNIV (Q_y t)"
-      using \<open>continuous_on UNIV (\<lambda>y. case_prod Q_y (t,y))\<close> by simp
+   show ?thesis
+     using continuous_on_compose2[OF cont_Q pair_cont image] by simp
   qed
   have int_P: "set_integrable lborel ({0..} \<times> UNIV) (case_prod P_t)"
     by (rule normal_halfspace_derivative_integrable

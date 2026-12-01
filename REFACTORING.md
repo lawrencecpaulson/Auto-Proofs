@@ -1,8 +1,10 @@
 # Instructions for refactoring Isabelle proofs
 
-Apply these guidelines with judgment, where they improve clarity while preserving useful results and the structure of the proof.
+Apply these guidelines with judgment: the aim is to improve clarity and discard chaff while preserving useful results and the structure of the proof.
 
 ## Simple cosmetic issues
+
+Lets of tiny theory files (< 15KB) should be avoided by combining closely related files (when convenient).
 
 Actual Greek letters α, β, γ, ... are preferable to `alpha`, `beta`, `gamma`, excluding only those (notably λ) that are already reserved. In an ε-δ proof, ε is preferable to `eps` or `e`. Recall that Isabelle files must use special character escapes like \<alpha> rather than any Unicode character.
 
@@ -42,6 +44,8 @@ We want to make proofs smaller
 * by making them more direct
 * eliminating needless repetition  
 * shortening overly long calculations
+
+Proving "∃x. P x & Q x" via "have" and feeding the result to "obtain" has a wasted step; the "obtain" should be provable directly.
 
 If a proof proceeds by building up a long chain of facts with trivial proofs, consider shortening the chain by combining adjacent steps. Ditto for a long `also` / `finally` chain where the separate steps are trivial.
 

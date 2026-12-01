@@ -2,6 +2,8 @@ theory Block_Determinant
   imports Halfspace_Naturality
 begin
 
+(*FIXME: Can the full Stokes development be generalised from real ^ 'n::finite to 'a::euclidean_space?*)
+
 definition tangential_block ::
     "'a::zero ^ (unit + 'n::finite) ^ (unit + 'n) \<Rightarrow>
       'a ^ 'n ^ 'n"
@@ -387,8 +389,7 @@ proof -
     have zface: "z $ Inl () = 0"
       using faceF by (simp add: z_def F_def x_def p_def)
     have map_eq: "cart_form_of_product g = G"
-      by (rule ext)
-         (simp add: G_def cart_form_of_product_def
+      by (force simp add: G_def cart_form_of_product_def
            cart_map_of_product_def)
     have dG: "G differentiable (at z)"
       unfolding map_eq[symmetric]
@@ -399,17 +400,14 @@ proof -
       using faceG
       by (simp add: G_def cart_map_of_product_def
         cart_to_product_def)
-    show "\<And>j.
-      jacobian G (at z) $ Inl () $ Inr j = 0"
+    show "\<And>j. jacobian G (at z) $ Inl () $ Inr j = 0"
       by (rule face_preserving_jacobian_tangential_zero
         [OF openV zV zface dG faceGc])
   qed
   have factor: "Determinants.det (jacobian F (at x)) *
       jacobian G (at z) $ Inl () $ Inl () =
-      Determinants.det (tangential_block
-        (jacobian F (at x)))"
-    by (rule inverse_cofactor_eq_tangential_det
-      [OF inverse f_zero g_zero])
+      Determinants.det (tangential_block (jacobian F (at x)))"
+    by (rule inverse_cofactor_eq_tangential_det [OF inverse f_zero g_zero])
   show ?thesis
     using cofactor factor
     by (simp add: product_boundary_pull_cofactor_def
@@ -418,8 +416,7 @@ proof -
 qed
 
 theorem product_boundary_coeff_pull_face:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
   assumes p_def: "p = (0,y)"
     and F_def: "F = cart_map_of_product f"
     and G_def: "G = cart_map_of_product g"
@@ -432,28 +429,21 @@ theorem product_boundary_coeff_pull_face:
     and faceG: "\<And>q. q \<in> Z \<Longrightarrow>
       fst q = 0 \<Longrightarrow> fst (g q) = 0"
     and dF: "F differentiable (at x)"
-    and f_zero: "\<And>j.
-      jacobian F (at x) $ Inl () $ Inr j = 0"
-    and inverse:
-      "jacobian G (at z) ** jacobian F (at x) = mat 1"
+    and f_zero: "\<And>j. jacobian F (at x) $ Inl () $ Inr j = 0"
+    and inverse:"jacobian G (at z) ** jacobian F (at x) = mat 1"
   shows "product_boundary_coeff
       (product_pull_near_top f g A) y =
     Determinants.det (jacobian
-      (\<lambda>u. snd (f (0,u))) (at y)) *
-      product_boundary_coeff A (snd (f (0,y)))"
+      (\<lambda>u. snd (f (0,u))) (at y)) *product_boundary_coeff A (snd (f (0,y)))"
 proof -
-  have pull: "product_boundary_coeff
-      (product_pull_near_top f g A) y =
+  have pull: "product_boundary_coeff (product_pull_near_top f g A) y =
     Determinants.det (tangential_block
-      (jacobian F (at x))) *
-      product_boundary_coeff A (snd (f p))"
+      (jacobian F (at x))) * product_boundary_coeff A (snd (f p))"
     by (rule product_boundary_coeff_pull_tangential
-      [OF p_def F_def G_def x_def z_def openZ fZ faceF
-        dg faceG f_zero inverse])
+      [OF p_def F_def G_def x_def z_def openZ fZ faceF dg faceG f_zero inverse])
   have block: "tangential_block (jacobian F (at x)) =
       jacobian (\<lambda>u. snd (f (0,u))) (at y)"
-    using tangential_block_product_face_jacobian[of f y]
-      dF p_def F_def x_def
+    using tangential_block_product_face_jacobian[of f y] dF p_def F_def x_def
     by simp
   show ?thesis using pull block p_def by simp
 qed
@@ -467,17 +457,12 @@ theorem product_boundary_coeff_pull_face_local_inverse:
     and faceF: "fst (f (0,y)) = 0"
     and df: "f differentiable (at (0,y))"
     and dg: "g differentiable (at (f (0,y)))"
-    and faceFw: "\<And>q. q \<in> W \<Longrightarrow>
-      fst q = 0 \<Longrightarrow> fst (f q) = 0"
-    and faceG: "\<And>q. q \<in> Z \<Longrightarrow>
-      fst q = 0 \<Longrightarrow> fst (g q) = 0"
-    and inverse: "\<And>q. q \<in> W \<Longrightarrow>
-      0 \<le> fst q \<Longrightarrow> g (f q) = q"
-  shows "product_boundary_coeff
-      (product_pull_near_top f g A) y =
-    Determinants.det (jacobian
-      (\<lambda>u. snd (f (0,u))) (at y)) *
-      product_boundary_coeff A (snd (f (0,y)))"
+    and faceFw: "\<And>q. q \<in> W \<Longrightarrow> fst q = 0 \<Longrightarrow> fst (f q) = 0"
+    and faceG: "\<And>q. q \<in> Z \<Longrightarrow> fst q = 0 \<Longrightarrow> fst (g q) = 0"
+    and inverse: "\<And>q. q \<in> W \<Longrightarrow> 0 \<le> fst q \<Longrightarrow> g (f q) = q"
+  shows "product_boundary_coeff (product_pull_near_top f g A) y =
+         Determinants.det (jacobian (\<lambda>u. snd (f (0,u))) (at y)) *
+         product_boundary_coeff A (snd (f (0,y)))"
 proof -
   let ?p = "(0,y)"
   let ?x = "product_to_cart ?p"
@@ -486,72 +471,43 @@ proof -
   let ?z = "?F ?x"
   let ?U = "cart_to_product -` W"
   have openU: "open ?U"
-  proof -
-    have cont: "\<And>v. continuous (at v) cart_to_product"
-      by (rule bounded_linear.continuous[OF
-        cart_to_product_bounded_linear continuous_ident])
-    show ?thesis
-      by (rule continuous_open_vimage[OF openW cont])
-  qed
-  have xU: "?x \<in> ?U"
-    using yW by simp
-  have xH: "?x \<in> cart_halfspace"
-    by simp
+    using bounded_linear.continuous[OF cart_to_product_bounded_linear continuous_ident]
+    using continuous_open_vimage openW by blast
   have mapF: "cart_form_of_product f = ?F"
-    by (rule ext)
-       (simp add: cart_form_of_product_def
-         cart_map_of_product_def)
+    by (force simp: cart_form_of_product_def cart_map_of_product_def)
   have dF: "?F differentiable (at ?x)"
     unfolding mapF[symmetric]
     using cart_form_of_product_differentiable[OF df]
     by simp
   have mapG: "cart_form_of_product g = ?G"
-    by (rule ext)
-       (simp add: cart_form_of_product_def
-         cart_map_of_product_def)
+    by (force simp: cart_form_of_product_def cart_map_of_product_def)
   have dG: "?G differentiable (at ?z)"
     unfolding mapG[symmetric]
     using cart_form_of_product_differentiable[OF dg]
     by simp
-  have f_zero: "\<And>j.
-      jacobian ?F (at ?x) $ Inl () $ Inr j = 0"
-  proof (rule face_preserving_jacobian_tangential_zero
-      [OF openU xU _ dF])
-    show "?x $ Inl () = 0" by simp
-    show "\<And>w. w \<in> ?U \<Longrightarrow>
-      w $ Inl () = 0 \<Longrightarrow> ?F w $ Inl () = 0"
+  have f_zero: "\<And>j. jacobian ?F (at ?x) $ Inl () $ Inr j = 0"
+  proof (rule face_preserving_jacobian_tangential_zero [OF openU _ _ dF])
+    show "\<And>w. w \<in> ?U \<Longrightarrow> w $ Inl () = 0 \<Longrightarrow> ?F w $ Inl () = 0"
       using faceFw
-      by (simp add: cart_map_of_product_def
-        cart_to_product_def)
-  qed
-  have inverse': "\<And>v. v \<in> ?U \<Longrightarrow>
-      v \<in> cart_halfspace \<Longrightarrow> ?G (?F v) = v"
+      by (simp add: cart_map_of_product_def cart_to_product_def)
+  qed (use yW in auto)
+  have inverse': "?G (?F v) = v" if vU: "v \<in> ?U" and vH: "v \<in> cart_halfspace" for v
   proof -
-    fix v
-    assume vU: "v \<in> ?U" and vH: "v \<in> cart_halfspace"
-    have qW: "cart_to_product v \<in> W"
-      using vU by simp
-    have qH: "0 \<le> fst (cart_to_product v)"
+    have "0 \<le> fst (cart_to_product v)"
       using vH
       by (simp add: cart_halfspace_def cart_to_product_def)
-    show "?G (?F v) = v"
-      by (simp add: cart_map_of_product_def
-        inverse[OF qW qH])
+    with vU show ?thesis 
+      by (simp add: cart_map_of_product_def inverse)
   qed
-  have inv_J: "jacobian ?F (at ?x) **
-      jacobian ?G (at ?z) = mat 1"
-    by (rule jacobian_local_inverse_halfspace
-      [OF openU xU xH dF dG])
-       (rule inverse')
-  have inverse_J: "jacobian ?G (at ?z) **
-      jacobian ?F (at ?x) = mat 1"
+  have "?x \<in> ?U" "?x \<in> cart_halfspace"
+    using yW by auto
+  then have inv_J: "jacobian ?F (at ?x) ** jacobian ?G (at ?z) = mat 1"
+    using dF dG inverse' jacobian_local_inverse_halfspace openU by blast 
+  have inverse_J: "jacobian ?G (at ?z) ** jacobian ?F (at ?x) = mat 1"
     by (rule matrix_left_right_inverse1[OF inv_J])
   show ?thesis
     by (rule product_boundary_coeff_pull_face
-      [where p="?p" and F="?F" and G="?G"
-        and x="?x" and z="?z" and Z=Z,
-        OF refl refl refl refl refl openZ fZ faceF
-          dg faceG dF f_zero inverse_J])
+         [OF refl refl refl refl refl openZ fZ faceF dg faceG dF f_zero inverse_J])
 qed
 
 end
