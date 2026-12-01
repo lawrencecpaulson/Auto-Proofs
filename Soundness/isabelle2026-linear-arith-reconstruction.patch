@@ -231,13 +231,14 @@ diff --git a/src/HOL/ex/Arith_Examples.thy b/src/HOL/ex/Arith_Examples.thy
  begin
  
  text \<open>
-@@ -236,4 +236,12 @@
+@@ -236,4 +236,13 @@
    a + b <= nat (max \<bar>i\<bar> \<bar>j\<bar>)"
    by linarith
  
-+text \<open>Regression test for reconstruction of a real comparison with division.\<close>
++text \<open>Regression test from the Roth proof: reconstruction of a real comparison
++with division.\<close>
 +
-+lemma
++lemma linarith_roth_division:
 +  fixes t R :: real and j :: nat
 +  assumes "0 \<le> t" and "real j / R \<le> t / 2"
 +  shows "t / 2 + (if j = 0 then t / 2 else 0) \<le> max 0 (t - real j / R)"

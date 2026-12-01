@@ -20,16 +20,23 @@ place, so ordinary reconstruction does not pay for polynomial normalization.
   records 16 reconstruction warnings: `Int` 1, `Parity` 4, `Power` 5, and
   `Euclidean_Rings` 6. The patched image records 0.
 - Built `HOL/ex/Arith_Examples.thy` in a small session against the patched
-  image, including a real division regression example.
+  image, including the named `linarith_roth_division` regression example from the Roth proof.
 - The `roth_sum_cutoff_lower` proof step in `Det_Factor_Bounds.thy` had 14
   warnings in an earlier Roth build, all at one `linarith` command. A small
   reproduction of that step records 9 warnings with stock Isabelle2026 and 0
   with the patch. The full Roth session has not been rebuilt with this patch.
+- Built `HOL-Analysis` and `HOL-Probability` with the patch in the isolated
+  Isabelle2026 source clone. Both sessions passed.
 - `git apply --check --whitespace=error` succeeds against the unmodified
   Isabelle2026 source.
 
-An experiment that ran polynomial normalization before every reconstruction
-simplification failed an existing `by auto` in `HOL/Transcendental.thy:5622`.
-The patch retains the conditional fallback. The polynomial conversion also
-does not by itself reduce a normalized false inequality to `False`; the order
-simplification step is still needed.
+An experiment that ran polynomial normalization before the first reconstruction
+simplification failed four existing proofs in `HOL-Analysis`. Two short `min`
+inequalities from those failures pass with stock Isabelle2026 but fail with
+that replacement. Controlled fixed rewrites for field coefficients suffice in
+focused probes, but do not cover these order arguments. The patch therefore
+retains the original restricted simplification, followed by normalization
+only when needed. An earlier version of the one-pass experiment also failed
+an existing `by auto` in `HOL/Transcendental.thy:5622`. Polynomial
+normalization alone does not reduce a false inequality to `False`; order
+simplification is still needed.
