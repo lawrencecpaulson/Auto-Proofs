@@ -22,6 +22,17 @@ the generated comparisons. They are checked field equalities; their
 orientation matters because division conversion would otherwise hide the
 cancellation from the restricted simplifier.
 
+## Open regression (1 December 2026)
+
+The committed patch fails `Linear_Arith_Division_Regression`, while stock
+Isabelle2026 proves it. Conversion of `e / 2` to `e * inverse 2` before
+polynomial normalization causes the failure. An experimental change that
+leaves remaining division intact passes this regression and
+`Extreme_Value_Theory`, but causes nine reconstruction warnings in
+`linarith_roth_division`. That change is in the isolated source clone only;
+the committed patch has not been updated. The patch needs a reconstruction
+rule that handles both examples before upstream use.
+
 ## Checks (1 December 2026)
 
 - Built HOL in an isolated Isabelle2026 source clone. Stock HOL recorded 16
@@ -48,6 +59,11 @@ cancellation from the restricted simplifier.
   copy was edited to use `power2_eq_square` in `Eleven_Unknowns_Z.thy`
   and `power_mult` in `Bridge_Theorem_Imp.thy`, then rebuilt successfully.
   These AFP edits are separate from the Isabelle source patch.
+- `Green` and `Amicable_Numbers` passed after replacing further references
+  to the old fully qualified theorem name in their `afp/release` copies.
+  `Hidden_Number_Problem` and `Dynamic_Tables` passed. The experimental
+  division change passed `Extreme_Value_Theory` and `Zeta_5_Irrational`;
+  these two results do not validate the committed patch.
 - In a separate probe, replaced the normalizer with the identity conversion
   for the Roth division example. The proof completed and emitted the
   unchanged original warning nine times. This checks that an unresolved
