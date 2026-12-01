@@ -1,0 +1,38 @@
+# HG changeset patch
+proper rigid occurs check: an applied occurrence is rigid only if its arguments have rigid heads (Pattern.rigid_head)
+
+diff --git a/src/Pure/unify.ML b/src/Pure/unify.ML
+--- a/src/Pure/unify.ML
++++ b/src/Pure/unify.ML
+@@ -128,13 +128,15 @@
+ 
+ Condition for detecting non-unifable terms: [ section 5.3 of Huet (1975) ]
+    a rigid path to the variable, appearing with no arguments.
+-Here completeness is sacrificed in order to reduce danger of divergence:
+-   reject ALL rigid paths to the variable.
++An applied self-occurrence is rigid only when all arguments have rigid heads.
++Otherwise it may disappear after substitution and beta-reduction, so continue
++with nonrigid search.
+ Could check for rigid paths to bound variables that are out of scope.
+ Not necessary because the assignment test looks at variable's ENTIRE rbinder.
+ 
+ Treatment of head(arg1,...,argn):
+-If head is a variable then no rigid path, switch to nonrigid search
++If head is an unassigned variable, reject an applied self-occurrence only
++when all arguments have rigid heads; otherwise switch to nonrigid search
+ for arg1,...,argn.
+ If head is an abstraction then possibly no rigid path (head could be a
+    constant function) so again use nonrigid search.  Happens only if
+@@ -173,7 +175,11 @@
+       | occur (t as f $ _) =  (*switch to nonrigid search?*)
+           (case head_of_in env f of
+             Var (w,_) => (*w is not assigned*)
+-              if Term.eq_ix (v, w) then Rigid
++              if Term.eq_ix (v, w) andalso
++                (case strip_comb t of
++                  (Var (w', _), ts) => Term.eq_ix (v, w') andalso forall (Pattern.rigid_head env) ts
++                | _ => false)
++              then Rigid
+               else nonrigid t
+           | Abs _ => nonrigid t (*not in normal form*)
+           | _ => occomb t)

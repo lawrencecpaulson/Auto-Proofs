@@ -1,0 +1,158 @@
+diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_arith.ML
+--- a/src/Provers/Arith/fast_lin_arith.ML
++++ b/src/Provers/Arith/fast_lin_arith.ML
+@@ -653,34 +653,81 @@
+ fun refute ctxt params do_pre split_neq terms : injust list option =
+   refutes ctxt (split_items ctxt do_pre split_neq (map snd params, terms)) [];
+ 
+-fun count P xs = length (filter P xs);
++(* Keep at most the configured number of disequalities.  The same selection is
++   used for search and proof reconstruction; other premises are unaffected. *)
++fun neq_mask ctxt limit terms =
++  let
++    fun is_neq t =
++      (case LA_Data.decomp ctxt t of
++        SOME (_, _, "~=", _, _, _) => true
++      | _ => false)
++    fun select budget t (n, keep) =
++      if is_neq t then
++        if n < budget then (n + 1, true :: keep) else (n, false :: keep)
++      else (n, true :: keep)
++  in
++    (case rev terms of
++      [] => []
++    | concl :: rev_prems =>
++        let
++          val keep_concl = not (is_neq concl) orelse limit > 0
++          val prem_limit = if is_neq concl then Int.max (0, limit - 1) else limit
++          val keep_prems = rev (snd (fold (select prem_limit) (rev rev_prems) (0, [])))
++        in keep_prems @ [keep_concl] end)
++  end;
+ 
+-fun prove ctxt params do_pre Hs concl : bool * injust list option =
++fun retain keep xs = map snd (filter fst (keep ~~ xs));
++
++(* Mirror the rotation performed by filter_prems_tac when thinning a goal. *)
++fun thin_items keep xs =
++  let
++    fun thin (true, x) (left, right) = (left, right @ [x])
++      | thin (false, _) (left, right) = (left @ right, [])
++    val (left, right) = fold thin (keep ~~ xs) ([], [])
++  in right @ left end;
++
++(* Thin premises by position, including duplicate disequalities. *)
++fun thin_prems_tac ctxt keep = SUBGOAL (fn (goal, i) =>
++  if length (Logic.strip_assums_hyp goal) <> length keep then no_tac
++  else
++    let
++      fun then_tac NONE tac = SOME tac
++        | then_tac (SOME tac) tac' = SOME (tac THEN' tac')
++      fun thin true (tac, n) = (tac, n + 1)
++        | thin false (tac, n) =
++            (then_tac tac (rotate_tac n THEN' eresolve_tac ctxt [thin_rl]), 0)
++    in
++      (case fst (fold thin keep (NONE, 0)) of
++        NONE => all_tac
++      | SOME tac => tac i)
++    end);
++
++fun prove ctxt params do_pre Hs concl : bool list * injust list option =
+   let
+     val _ = trace_msg ctxt "prove:"
+     (* append the negated conclusion to 'Hs' -- this corresponds to     *)
+     (* 'DETERM (resolve_tac [LA_Logic.notI, LA_Logic.ccontr] i)' at the *)
+     (* theorem/tactic level                                             *)
+     val Hs' = Hs @ [LA_Logic.neg_prop concl]
+-    fun is_neq NONE                 = false
+-      | is_neq (SOME (_,_,r,_,_,_)) = (r = "~=")
+-    val neq_limit = Config.get ctxt LA_Data.neq_limit
+-    val split_neq = count is_neq (map (LA_Data.decomp ctxt) Hs') <= neq_limit
++    val neq_limit = Int.max (0, Config.get ctxt LA_Data.neq_limit)
++    val keep = neq_mask ctxt neq_limit Hs'
++    val ignored = length (filter not keep)
+   in
+-    if split_neq then ()
+-    else
+-      trace_msg ctxt ("neq_limit exceeded (current value is " ^
+-        string_of_int neq_limit ^ "), ignoring all inequalities");
+-    (split_neq, refute ctxt params do_pre split_neq Hs')
++    if ignored = 0 then ()
++    else trace_msg ctxt ("neq_limit exceeded (current value is " ^
++      string_of_int neq_limit ^ "), ignoring " ^ string_of_int ignored ^
++      " excess disequalities");
++    (keep, refute ctxt params do_pre true
++      ((if do_pre then thin_items else retain) keep Hs'))
+   end handle TERM ("neg_prop", _) =>
+     (* since no meta-logic negation is available, we can only fail if   *)
+     (* the conclusion is not of the form 'Trueprop $ _' (simply         *)
+     (* dropping the conclusion doesn't work either, because even        *)
+     (* 'False' does not imply arbitrary 'concl::prop')                  *)
+     (trace_msg ctxt "prove failed (cannot negate conclusion).";
+-      (false, NONE));
++      ([], NONE));
+ 
+-fun refute_tac ctxt (i, split_neq, justs) =
++fun refute_tac ctxt (i, keep, justs) =
+   fn state =>
+     let
+       val _ = trace_thm ctxt
+@@ -689,16 +736,15 @@
+       val neqE = get_neqE ctxt;
+       fun just1 j =
+         (* eliminate inequalities *)
+-        (if split_neq then
+-          REPEAT_DETERM (eresolve_tac ctxt neqE i)
+-        else
+-          all_tac) THEN
++        REPEAT_DETERM (eresolve_tac ctxt neqE i) THEN
+           PRIMITIVE (trace_thm ctxt ["State after neqE:"]) THEN
+           (* use theorems generated from the actual justifications *)
+           Subgoal.FOCUS (fn {prems, ...} => resolve_tac ctxt [mkthm ctxt prems j] 1) ctxt i
+     in
+       (* rewrite "[| A1; ...; An |] ==> B" to "[| A1; ...; An; ~B |] ==> False" *)
+       DETERM (resolve_tac ctxt [LA_Logic.notI, LA_Logic.ccontr] i) THEN
++      (* Discard precisely the disequalities omitted by the search. *)
++      thin_prems_tac ctxt keep i THEN
+       (* user-defined preprocessing of the subgoal *)
+       DETERM (LA_Data.pre_tac ctxt i) THEN
+       PRIMITIVE (trace_thm ctxt ["State after pre_tac:"]) THEN
+@@ -719,8 +765,8 @@
+   in
+     case prove ctxt params true Hs concl of
+       (_, NONE) => (trace_msg ctxt "Refutation failed."; no_tac)
+-    | (split_neq, SOME js) => (trace_msg ctxt "Refutation succeeded.";
+-                               refute_tac ctxt (i, split_neq, js))
++    | (keep, SOME js) => (trace_msg ctxt "Refutation succeeded.";
++                          refute_tac ctxt (i, keep, js))
+   end);
+ 
+ fun prems_lin_arith_tac ctxt =
+@@ -781,12 +827,12 @@
+       in (thm2' COMP (thm1' COMP thm), js2) end;
+       (* FIXME needs handle THM _ => NONE ? *)
+ 
+-fun prover ctxt thms Tconcl (js : injust list) split_neq pos : thm option =
++fun prover ctxt thms Tconcl (js : injust list) keep pos : thm option =
+   let
+     val nTconcl = LA_Logic.neg_prop Tconcl
+     val cnTconcl = Thm.cterm_of ctxt nTconcl
+     val nTconclthm = Thm.assume cnTconcl
+-    val tree = (if split_neq then splitasms ctxt else Tip) (thms @ [nTconclthm])
++    val tree = splitasms ctxt (retain keep (thms @ [nTconclthm]))
+     val (Falsethm, _) = fwdproof ctxt tree js
+     val contr = if pos then LA_Logic.ccontr else LA_Logic.notI
+     val concl = Thm.implies_intr cnTconcl Falsethm COMP contr
+@@ -807,11 +853,11 @@
+     val Tconcl = LA_Logic.mk_Trueprop (Thm.term_of concl)
+   in
+     case prove ctxt [] false Hs Tconcl of (* concl provable? *)
+-      (split_neq, SOME js) => prover ctxt thms Tconcl js split_neq true
++      (keep, SOME js) => prover ctxt thms Tconcl js keep true
+     | (_, NONE) =>
+         let val nTconcl = LA_Logic.neg_prop Tconcl in
+           case prove ctxt [] false Hs nTconcl of (* ~concl provable? *)
+-            (split_neq, SOME js) => prover ctxt thms nTconcl js split_neq false
++            (keep, SOME js) => prover ctxt thms nTconcl js keep false
+           | (_, NONE) => NONE
+         end
+   end;

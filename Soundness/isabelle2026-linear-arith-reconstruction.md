@@ -1,0 +1,65 @@
+# Isabelle2026 linear arithmetic reconstruction
+
+`isabelle2026-linear-arith-reconstruction.patch` addresses the warning
+“Linear arithmetic should have refuted the assumptions but failed to.”
+The arithmetic search has found a contradiction, but reconstruction may leave
+an evidently false comparison whose products the restricted simplifier cannot
+rearrange. The arithmetic attempt then fails to close its goal.
+
+The patch shares the proof-producing polynomial conversion used by `algebra`
+with linear arithmetic. It loads the conversion core in `Num`, declares its
+semiring and ring rules in `Power`, and lets the later algebra method use the
+same rules. For a reconstructed comparison, the client expands `Suc`, cancels
+numerical field divisors in either multiplication order, normalizes each
+remaining quotient's numerator and denominator, and then normalizes both
+sides while keeping quotients as atoms. The existing restricted simplifier
+runs once. If the comparison does not reduce to `False`, the original warning
+and its exact wording remain.
+
+The two divisor-cancellation rules cover both multiplication orders found in
+reconstructed comparisons. They are checked field equalities. They run before
+polynomial normalization so that the restricted simplifier can use the
+remaining numerical division.
+
+## Division regressions
+
+An earlier version replaced `e / 2` with `e * inverse 2`. The polynomial
+normalizer treated `inverse 2` as an independent atom, and the proof of
+`e / 2 + e / 2 = e` failed. Merely retaining division made that identity
+succeed but left nine reconstruction warnings in the Roth example, where two
+quotient numerators differed only by multiplication order.
+
+Normalizing inside each quotient makes the Roth quotients identical while
+leaving `e / 2` available to the restricted simplifier. Both regressions are
+included in the patched `HOL/ex/Arith_Examples.thy`.
+
+## Checks (1 December 2026)
+
+- The patched HOL image built with zero reconstruction warnings. Stock HOL had
+  16 such warnings: one in `Int`, four in `Parity`, five in `Power`, and six in
+  `Euclidean_Rings`.
+- The focused `Arith_Examples` session passed with both division regressions.
+  The separate `Linear_Arith_Division_Regression` session also passed.
+- A sequential build completed 33 Isabelle library and AFP sessions in
+  37m15s, with no proof failures or reconstruction warnings. All 22 selected
+  sessions passed: `HOL-Analysis`, `HOL-Probability`,
+  `HOL-Complex_Analysis`, `HOL-Computational_Algebra`, `HOL-Number_Theory`,
+  `HOL-Combinatorics`, `HOL-Hahn_Banach`, `Pell`,
+  `Lower_Bound_Certificates_Planning`, `Projected_Gradient_Descent`,
+  `Schwartz_Zippel`, `Continued_Fractions`, `Hermite_Lindemann`,
+  `Diophantine_Universal_Pairs`, `Berlekamp_Zassenhaus`,
+  `Linear_Inequalities`, `Green`, `Amicable_Numbers`,
+  `Hidden_Number_Problem`, `Dynamic_Tables`, `Extreme_Value_Theory`, and
+  `Zeta_5_Irrational`.
+- A separate identity-conversion probe for the Roth example emitted the
+  unchanged original warning nine times. Thus unresolved reconstruction still
+  reports the warning.
+- `git apply --check --whitespace=error` passes against the unmodified
+  Isabelle2026 source.
+
+The `afp/release` copy used for testing has compatibility edits to references
+to the old qualified name of `semiring_normalization_rules` in
+`Diophantine_Universal_Pairs`, `Green`, and `Amicable_Numbers`. They are
+separate from the Isabelle source patch. The full `HOL-ex` session was not
+built because its unrelated `SOS` theories invoke the external `csdp` solver;
+`Arith_Examples` was built separately.

@@ -1,0 +1,117 @@
+Isabelle2026: unification completeness fixes 01, 02 and 03
+Source: dtraytel/hopat a5c006c88f5004d70dda1912d643335fdaa41d4f
+Patches 02 and 03 have local comment-only clarifications.
+
+diff --git a/src/Pure/pattern.ML b/src/Pure/pattern.ML
+--- a/src/Pure/pattern.ML
++++ b/src/Pure/pattern.ML
+@@ -17,6 +17,7 @@
+   val unify_trace_failure: bool Config.T
+   val unify_types: Context.generic -> typ * typ -> Envir.env -> Envir.env
+   val unify: Context.generic -> term * term -> Envir.env -> Envir.env
++  val rigid_head: Envir.env -> term -> bool
+   exception MATCH
+   val match: theory -> term * term -> Type.tyenv * Envir.tenv -> Type.tyenv * Envir.tenv
+   val first_order_match: theory -> term * term
+@@ -121,6 +122,16 @@
+   | ints_of _              = raise Pattern;
+ 
+ fun ints_of' env ts = ints_of (map (Envir.head_norm env) ts);
++
++fun rigid_head env t =
++  (case head_of (Envir.head_norm env t) of
++    Var _ => false
++  | Abs _ => false
++  | _ => true);
++
++fun rigid_occurs(F,t,env) = case strip_comb (strip_abs_body (Envir.head_norm env t)) of
++      (Var(G,_),ts) => F=G andalso forall (rigid_head env) ts
++    | (_,ts) => exists (fn u => rigid_occurs(F,u,env)) ts;
+ 
+ 
+ fun app (s,(i::is)) = app (s$Bound(i),is)
+@@ -267,7 +278,9 @@
+      else fold (unif context binders) (ss~~ts) env
+ 
+ and flexrigid context (params as (env,binders,F,Fty,is,t)) =
+-      if occurs(F,t,env) then (ocheck_fail context (F,t,binders,env); raise Unif)
++      if occurs(F,t,env) then
++        if rigid_occurs(F,t,env) then (ocheck_fail context (F,t,binders,env); raise Unif)
++        else raise Pattern
+       else (let val (u,env') = proj(t,env,binders,is)
+             in Envir.update ((F, Fty), mkabs (binders, is, u)) env' end
+             handle Unif => (proj_fail context params; raise Unif));
+diff --git a/src/Pure/unify.ML b/src/Pure/unify.ML
+--- a/src/Pure/unify.ML
++++ b/src/Pure/unify.ML
+@@ -128,13 +128,15 @@
+ 
+ Condition for detecting non-unifable terms: [ section 5.3 of Huet (1975) ]
+    a rigid path to the variable, appearing with no arguments.
+-Here completeness is sacrificed in order to reduce danger of divergence:
+-   reject ALL rigid paths to the variable.
++An applied self-occurrence is rigid only when all arguments have rigid heads.
++Otherwise it may disappear after substitution and beta-reduction, so continue
++with nonrigid search.
+ Could check for rigid paths to bound variables that are out of scope.
+ Not necessary because the assignment test looks at variable's ENTIRE rbinder.
+ 
+ Treatment of head(arg1,...,argn):
+-If head is a variable then no rigid path, switch to nonrigid search
++If head is an unassigned variable, reject an applied self-occurrence only
++when all arguments have rigid heads; otherwise switch to nonrigid search
+ for arg1,...,argn.
+ If head is an abstraction then possibly no rigid path (head could be a
+    constant function) so again use nonrigid search.  Happens only if
+@@ -173,7 +175,11 @@
+       | occur (t as f $ _) =  (*switch to nonrigid search?*)
+           (case head_of_in env f of
+             Var (w,_) => (*w is not assigned*)
+-              if Term.eq_ix (v, w) then Rigid
++              if Term.eq_ix (v, w) andalso
++                (case strip_comb t of
++                  (Var (w', _), ts) => Term.eq_ix (v, w') andalso forall (Pattern.rigid_head env) ts
++                | _ => false)
++              then Rigid
+               else nonrigid t
+           | Abs _ => nonrigid t (*not in normal form*)
+           | _ => occomb t)
+@@ -425,8 +431,8 @@
+   end;
+ 
+ 
+-(*If an argument contains a banned Bound, then it should be deleted.
+-  But if the only path is flexible, this is difficult; the code gives up!
++(*Deleting an argument containing a banned Bound may lose solutions.
++  If the Bound cannot safely be removed, keep the original flex-flex pair.
+   In \<lambda>x y. ?a x \<equiv>\<^sup>? \<lambda>x y. ?b (?c y) should we instantiate ?b or ?c *)
+ exception CHANGE_FAIL;   (*flexible occurrence of banned variable, or other reason to quit*)
+ 
+@@ -469,9 +475,12 @@
+       | change lev t = t;
+   in change 0 end;
+ 
+-(*Change indices, delete the argument if it contains a banned Bound*)
+-fun change_arg banned {j, t, T} args : flarg list =
+-  if rigid_bound (0, banned) t then args  (*delete argument!*)
++(*del means every argument has a rigid head after eta-contraction.
++  Otherwise the head may use a nonrigid argument to erase a banned Bound.
++  If change_bnos then encounters the Bound, CHANGE_FAIL makes clean_ffpair
++  retain the original flex-flex pair as a constraint.*)
++fun change_arg del banned {j, t, T} args : flarg list =
++  if del andalso rigid_bound (0, banned) t then args  (*delete argument!*)
+   else {j = j, t = change_bnos banned t, T = T} :: args;
+ 
+ 
+@@ -502,7 +511,10 @@
+     val (Var (v, T), ts) = strip_comb t;
+     val (Ts, U) = Envir.strip_type env T
+     and js = length ts - 1  downto 0;
+-    val args = sort_args (fold_rev (change_arg banned) (flexargs (js, ts, Ts)) [])
++    val del =
++      forall (fn t =>
++        (case head_of (Envir.eta_contract t) of Var _ => false | Abs _ => false | _ => true)) ts;
++    val args = sort_args (fold_rev (change_arg del banned) (flexargs (js, ts, Ts)) [])
+     val ts' = map #t args;
+   in
+     if decreasing (length Ts) args then (env, (list_comb (Var (v, T), ts')))
