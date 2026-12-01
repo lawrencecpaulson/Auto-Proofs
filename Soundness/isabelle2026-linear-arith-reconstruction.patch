@@ -189,10 +189,10 @@ index d1fe213..ff1f9b8 100644
  
 diff --git a/src/HOL/Tools/linear_arith_normalizer.ML b/src/HOL/Tools/linear_arith_normalizer.ML
 new file mode 100644
-index 0000000..fe85213
+index 0000000..169e2dd 100644
 --- /dev/null
 +++ b/src/HOL/Tools/linear_arith_normalizer.ML
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,112 @@
 +(* A linear-arithmetic client of the shared polynomial conversion core.
 +   The rule package is available before the later numeral simprocs. *)
 +structure Linear_Arith_Normalizer =
@@ -294,9 +294,13 @@ index 0000000..fe85213
 +        (put_simpset HOL_basic_ss ctxt
 +          |> Simplifier.add_simps
 +            @{thms lin_arith_numeral_cancel_left lin_arith_numeral_cancel_right});
-+    val divide = Conv.bottom_conv
-+      (K (Conv.try_conv (Conv.rewr_conv @{thm divide_inverse [THEN eq_reflection]}))) ctxt;
-+    val first = (suc then_conv cancel_numeral then_conv divide) tm;
++    val normalize_quotients = Conv.bottom_conv
++      (fn _ => fn ct =>
++        case Thm.term_of ct of
++          Const (\<^const_name>\<open>Rings.divide\<close>, _) $ _ $ _ =>
++            Conv.binop_conv (conv ctxt) ct
++        | _ => Thm.reflexive ct) ctxt;
++    val first = (suc then_conv cancel_numeral then_conv normalize_quotients) tm;
 +    val second = conv ctxt (Thm.rhs_of first);
 +  in Thm.transitive first second end;
 +
@@ -1524,7 +1528,7 @@ index 0000000..68a03d5
 +
 +end;
 diff --git a/src/HOL/ex/Arith_Examples.thy b/src/HOL/ex/Arith_Examples.thy
-index 9a3d560..58ebcae 100644
+index 9a3d560..6a75997 100644
 --- a/src/HOL/ex/Arith_Examples.thy
 +++ b/src/HOL/ex/Arith_Examples.thy
 @@ -5,7 +5,7 @@
@@ -1536,7 +1540,7 @@ index 9a3d560..58ebcae 100644
  begin
  
  text \<open>
-@@ -236,4 +236,13 @@ lemma "[| (i::int) ~= j; (a::nat) ~= b; a < 2; b < 2 |] ==>
+@@ -236,4 +236,22 @@
    a + b <= nat (max \<bar>i\<bar> \<bar>j\<bar>)"
    by linarith
  
@@ -1548,6 +1552,15 @@ index 9a3d560..58ebcae 100644
 +  assumes "0 \<le> t" and "real j / R \<le> t / 2"
 +  shows "t / 2 + (if j = 0 then t / 2 else 0) \<le> max 0 (t - real j / R)"
 +  using assms by (simp add: max_def; linarith)
++
++text \<open>Keep numerical division visible during reconstruction; converting it to
++multiplication by an inverse can make a simple linear identity fail.\<close>
++
++lemma linarith_division_halves:
++  fixes e :: real
++  assumes "0 < e"
++  shows "e / 2 + e / 2 = e"
++  using assms by linarith
 +
  end
 diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_arith.ML
