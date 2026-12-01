@@ -4,7 +4,8 @@
 “Linear arithmetic should have refuted the assumptions but failed to.”
 At that point the arithmetic search has found a contradiction, but proof
 reconstruction can leave a false comparison whose products the restricted
-simplifier cannot rearrange.
+simplifier cannot rearrange. That arithmetic attempt then fails to close its
+goal, although a surrounding proof script can still succeed by another path.
 
 The patch shares the proof-producing polynomial conversion used by `algebra`
 with linear arithmetic. It loads the conversion core in `Num`, declares its
@@ -38,6 +39,15 @@ cancellation from the restricted simplifier.
 - Built AFP `Pell`, `Lower_Bound_Certificates_Planning`, and
   `Projected_Gradient_Descent` from `afp/devel`. All passed with zero
   reconstruction warnings.
+- Built `Schwartz_Zippel`, `Continued_Fractions`, `Hermite_Lindemann`,
+  `Diophantine_Universal_Pairs`, `Berlekamp_Zassenhaus`, and
+  `Linear_Inequalities` from `afp/release`, using one Isabelle worker.
+  All passed with zero reconstruction warnings. The first
+  `Diophantine_Universal_Pairs` run exposed two references to the old
+  fully qualified name of `semiring_normalization_rules`; its release
+  copy was edited to use `power2_eq_square` in `Eleven_Unknowns_Z.thy`
+  and `power_mult` in `Bridge_Theorem_Imp.thy`, then rebuilt successfully.
+  These AFP edits are separate from the Isabelle source patch.
 - In a separate probe, replaced the normalizer with the identity conversion
   for the Roth division example. The proof completed and emitted the
   unchanged original warning nine times. This checks that an unresolved
