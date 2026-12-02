@@ -1,0 +1,2 @@
+session Hook_Once_Regression = HOL +
+  theories Hook_Once_Regression

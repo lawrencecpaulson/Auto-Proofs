@@ -577,7 +577,7 @@ Excludes patch 09 and linear arithmetic changes.
  end;
  
  structure Thm: THM =
-@@ -1797,6 +1815,120 @@
+@@ -1797,6 +1815,122 @@
  
  
  
@@ -682,14 +682,16 @@ Excludes patch 09 and linear arithmetic changes.
 +datatype hook_args =
 +  Res of res_args | Assumption of assumption_args | Flexflex of flexflex_args;
 +
-+val derive_hook =
-+  Synchronized.var "Thm.derive_hook" (NONE: (hook_args -> thm option) option);
++val derive_hook = Unsynchronized.ref (NONE: (hook_args -> thm option) option);
 +
-+(*The first installation freezes the variable; a second installation fails.*)
-+fun install_derive_hook f = Synchronized.assign derive_hook (SOME f);
++(*Installed once, when Pure loads Derived_Resolution.*)
++fun install_derive_hook f =
++  (case ! derive_hook of
++    NONE => derive_hook := SOME f
++  | SOME _ => raise Fail "Thm.install_derive_hook: already installed");
 +
 +fun call_derive_hook args =
-+  (case Synchronized.value derive_hook of
++  (case ! derive_hook of
 +    NONE => NONE
 +  | SOME f => f args);
 +
@@ -698,7 +700,7 @@ Excludes patch 09 and linear arithmetic changes.
  (**** Derived rules ****)
  
  (*Smash unifies the list of term pairs leaving no flex-flex pairs.
-@@ -1806,35 +1938,13 @@
+@@ -1806,35 +1940,13 @@
  fun flexflex_rule opt_ctxt =
    solve_constraints #> (fn th =>
      let
@@ -741,7 +743,7 @@ Excludes patch 09 and linear arithmetic changes.
  
  
  (*Generalization of fixed variables
-@@ -2282,15 +2392,22 @@
+@@ -2282,15 +2394,22 @@
            cert = cert'})
        end;
  
@@ -769,7 +771,7 @@ Excludes patch 09 and linear arithmetic changes.
    in addprfs asms 1 end;
  
  (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
-@@ -2523,8 +2640,8 @@
+@@ -2523,8 +2642,8 @@
  *)
  local exception COMPOSE in
  
@@ -780,7 +782,7 @@ Excludes patch 09 and linear arithmetic changes.
    let
      val Thm (sder, {maxidx=smax, constraints = constraints2, shyps = shyps2, hyps = hyps2, ...}) = state
      and Thm (rder, {maxidx=rmax, constraints = constraints1, shyps = shyps1, hyps = hyps1,
-@@ -2572,20 +2689,31 @@
+@@ -2572,20 +2691,31 @@
              prop = Logic.list_implies normp,
              cert = cert})
        in Seq.cons th thq end handle COMPOSE => thq;
@@ -815,7 +817,7 @@ Excludes patch 09 and linear arithmetic changes.
            handle TERM _ => raise THM("bicompose: 1st premise", 0, [orule])
        end;
      val BBi = if lifted then strip_assums2 (B, Bi) else (B, Bi);
-@@ -2601,11 +2729,15 @@
+@@ -2601,11 +2731,15 @@
              fun tryasms [] _ = Seq.empty
                | tryasms (asm :: rest) n =
                    if Term.could_unify (asm, concl) then
@@ -834,7 +836,7 @@ Excludes patch 09 and linear arithmetic changes.
                              (Seq.make (fn () => cell),
                               Seq.make (fn () => Seq.pull (tryasms rest (n + 1)))))
                      end
-@@ -2614,11 +2746,13 @@
+@@ -2614,11 +2748,13 @@
  
       (*ordinary resolution*)
      fun res env =
@@ -853,7 +855,7 @@ Excludes patch 09 and linear arithmetic changes.
  
      val env0 = Envir.empty (Int.max (rmax, smax));
    in
-@@ -2629,8 +2763,10 @@
+@@ -2629,8 +2765,10 @@
  
  end;
  
@@ -866,7 +868,7 @@ Excludes patch 09 and linear arithmetic changes.
  
  (*Quick test whether rule is resolvable with the subgoal with hyps Hs
    and conclusion B.  If eres_flg then checks 1st premise of rule also*)
-@@ -2649,7 +2785,7 @@
+@@ -2649,7 +2787,7 @@
          val B = Logic.strip_assums_concl Bi;
          val Hs = Logic.strip_assums_hyp Bi;
          val compose =
