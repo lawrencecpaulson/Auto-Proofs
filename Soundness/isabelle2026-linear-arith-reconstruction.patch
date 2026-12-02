@@ -1,20 +1,8 @@
-diff --git a/src/HOL/Num.thy b/src/HOL/Num.thy
-index 0dbe178..950389f 100644
---- a/src/HOL/Num.thy
-+++ b/src/HOL/Num.thy
-@@ -305,6 +305,7 @@ syntax
-   "_Numeral" :: \<open>num_const \<Rightarrow> 'a\<close>  (\<open>(\<open>open_block notation=\<open>literal number\<close>\<close>_)\<close>)
- 
- ML_file \<open>Tools/numeral.ML\<close>
-+ML_file \<open>Tools/semiring_normalizer_core.ML\<close>
- 
- parse_translation \<open>
-   let
 diff --git a/src/HOL/Power.thy b/src/HOL/Power.thy
-index 0cdcca8..b49e9ce 100644
+index 0cdcca8..28cad1c 100644
 --- a/src/HOL/Power.thy
 +++ b/src/HOL/Power.thy
-@@ -984,6 +984,89 @@ lemma power2_nat_le_eq_le: "m\<^sup>2 \<le> n\<^sup>2 \<longleftrightarrow> m \<
+@@ -984,6 +984,90 @@ lemma power2_nat_le_eq_le: "m\<^sup>2 \<le> n\<^sup>2 \<longleftrightarrow> m \<
    for m n :: nat
    by (auto intro: power2_le_imp_le power_mono)
  
@@ -98,6 +86,7 @@ index 0cdcca8..b49e9ce 100644
 +  shows "(x / numeral n) * numeral n = x"
 +  by simp
 +
++ML_file \<open>Tools/semiring_normalizer_core.ML\<close>
 +ML_file \<open>Tools/linear_arith_normalizer.ML\<close>
 +setup \<open>Context.theory_map (Lin_Arith.set_normalizer Linear_Arith_Normalizer.normalizer)\<close>
 +

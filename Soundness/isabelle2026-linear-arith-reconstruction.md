@@ -7,7 +7,7 @@ an evidently false comparison whose products the restricted simplifier cannot
 rearrange. The arithmetic attempt then fails to close its goal.
 
 The patch shares the proof-producing polynomial conversion used by `algebra`
-with linear arithmetic. It loads the conversion core in `Num`, declares its
+with linear arithmetic. It loads the conversion core and declares its
 semiring and ring rules in `Power`, and lets the later algebra method use the
 same rules. For a reconstructed comparison, the client expands `Suc`, cancels
 numerical field divisors in either multiplication order, normalizes each
@@ -60,6 +60,25 @@ included in the patched `HOL/ex/Arith_Examples.thy`.
 The `afp/release` copy used for testing has compatibility edits to references
 to the old qualified name of `semiring_normalization_rules` in
 `Diophantine_Universal_Pairs`, `Green`, and `Amicable_Numbers`. They are
-separate from the Isabelle source patch. The full `HOL-ex` session was not
-built because its unrelated `SOS` theories invoke the external `csdp` solver;
-`Arith_Examples` was built separately.
+separate from the Isabelle source patch. `Arith_Examples` was built
+separately. The later `HOL-ex` attempt and its `SOS` regression are described
+below.
+
+## SOS certificate regression (2 December 2026)
+
+A full `HOL-ex` run exposed a regression in `SOS_Cert`: certificate replay
+failed at the comparison `c * (2 * a + b)^3 / 27 ≤ x`. The polynomial
+conversion raised `CTERM ("Type not of sort numeral", ...)` on the cubic
+expression, leaving a comparison that the certificate rules could not use.
+A small probe showed that `(a+b)^2` and an explicit product
+`(a+b) * (a+b)^2` normalized, while `(a+b)^3` did not.
+
+The shared normalizer core had been loaded in `Num` before numeral syntax
+and its translation were established. Loading it in `Power`, immediately
+before the linear-arithmetic client, fixes the cubic conversion. The patched
+HOL image, a focused cubic-normalization session, and a focused session
+containing the original `SOS_Cert` theory all built successfully. The latter
+uses the original certificate examples and SOS implementation, without
+building the rest of `HOL-Library`. An attempted full library build was
+stopped after the focused tests were available; `RBT_Impl` took 107 seconds
+but completed, so it was not nonterminating.
