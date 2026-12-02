@@ -73,10 +73,21 @@ expression, leaving a comparison that the certificate rules could not use.
 A small probe showed that `(a+b)^2` and an explicit product
 `(a+b) * (a+b)^2` normalized, while `(a+b)^3` did not.
 
-The shared normalizer core had been loaded in `Num` before numeral syntax
-and its translation were established. Loading it in `Power`, immediately
-before the linear-arithmetic client, fixes the cubic conversion. The patched
-HOL image, a focused cubic-normalization session, and a focused session
+The cause was an early certified type, not the numeral parser. The core's
+`num_conv` uses the static antiquotation `\<^ctyp>\<open>nat\<close>` when it calls
+`Numeral.mk_cnumber`. Originally, this ML code was compiled near line 308 of
+`Num.thy`, before `semiring_numeral` was declared a subclass of `numeral`
+near line 548. Thus the captured `nat` type was certified in a theory where
+`nat` did not yet have sort `numeral`. `mk_cnumber` treats 0 and 1 specially,
+but for 2 or greater it instantiates the overloaded `numeral` constant,
+which fails the sort check on that early certified type. In the polynomial
+power conversion, exponent 2 requests 1, while exponent 3 requests 2;
+this exactly matches the observed boundary. Monomial powers take a separate
+conversion path and were unaffected in the probe.
+
+Loading the core in `Power`, after the class relation is established, gives
+`num_conv` a certified `nat` type with the required sort. The patched HOL
+image, a focused cubic-normalization session, and a focused session
 containing the original `SOS_Cert` theory all built successfully. The latter
 uses the original certificate examples and SOS implementation, without
 building the rest of `HOL-Library`. An attempted full library build was
