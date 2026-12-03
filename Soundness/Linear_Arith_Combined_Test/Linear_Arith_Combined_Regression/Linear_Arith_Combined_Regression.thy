@@ -65,4 +65,8 @@ lemma twelve_nat_cases:
          s = 7 \<or> s = 8 \<or> s = 9 \<or> s = 10 \<or> s = 11 \<or> s = 12"
   using assms by arith
 
+text \<open>The final simplifier pass closes a contradiction involving rational constants.\<close>
+lemma rational_reconstruction: "(1 / 4 :: real) / (3 / 4) = 1 / 3"
+  by linarith
+
 end
