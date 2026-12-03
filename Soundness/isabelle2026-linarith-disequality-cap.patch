@@ -12,7 +12,24 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
    val neq_limit: int Config.T
  
    val trace: bool Config.T
-@@ -407,7 +407,14 @@
+@@ -160,6 +160,16 @@
+ fun set_normalizer conv = Normalizer.put (SOME conv);
+ fun get_normalizer ctxt = Normalizer.get (Context.Proof ctxt);
+ 
++(* A final simplifier pass must not invoke linear arithmetic recursively. *)
++val simplifying_reconstruction =
++  Config.declare_bool ("linarith_simplifying_reconstruction", \<^here>) (K false);
++
++structure Reconstruction_Simpset = Proof_Data
++(
++  type T = simpset option;
++  fun init _ = NONE;
++);
++
+ fun get_neqE ctxt = map (Thm.transfer' ctxt) (#neqE (get_data ctxt));
+ 
+ fun map_inj_thms f {add_mono_thms, mult_mono_thms, inj_thms, lessD, neqE, simpset, number_of} =
+@@ -407,7 +417,14 @@
      val simpset_ctxt = put_simpset simpset ctxt;
      fun only_concl f thm =
        if Thm.no_prems thm then f (Thm.concl_of thm) else NONE;
@@ -28,7 +45,24 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
  
      fun use_first rules thm =
        get_first (fn th => SOME (thm RS th) handle THM _ => NONE) rules
-@@ -571,159 +578,137 @@
+@@ -510,7 +527,15 @@
+             Conv.fconv_rule
+               (Conv.arg_conv (Conv.binop_conv (normalize ctxt))) thm
+             handle CTERM _ => thm | TERM _ => thm | THM _ => thm);
+-      val fls = simplify simpset_ctxt normalized;
++      val basic = simplify simpset_ctxt normalized;
++      val final_ctxt =
++        (case Reconstruction_Simpset.get ctxt of
++          NONE => ctxt
++        | SOME ss => put_simpset ss ctxt)
++        |> Config.put simplifying_reconstruction true;
++      val fls =
++        if LA_Logic.is_False basic then basic
++        else simplify final_ctxt basic;
+       val _ = trace_thm ctxt ["After simplification:"] fls;
+       val _ =
+         if LA_Logic.is_False fls then ()
+@@ -571,165 +596,152 @@
         in SOME (Lineq (0, Le, l, Nat i)) end
    else NONE;
  
@@ -44,7 +78,13 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -
 -For variables n of type nat, a constraint 0 <= n is added.
 -*)
--
++(* A disequality is split only when the current linear constraints have no
++   contradiction.  Premise positions are preserved until a split: the chosen
++   disequality is removed and its strict-inequality case is appended.  The
++   proof replay below makes precisely the same changes to its theorem list. *)
++datatype split_proof = Contradiction of injust
++                     | Disequality of int * split_proof * split_proof;
+ 
 -(* FIXME: To optimize, the splitting of cases and the search for refutations *)
 -(*        could be intertwined: separate the first (fully split) case,       *)
 -(*        refute it, continue with splitting and refuting.  Terminate with   *)
@@ -63,7 +103,9 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -  (*        can be applied, and split the premise accordingly.      *)
 -  fun elim_neq (ineqs : (LA_Data.decomp option * bool) list) :
 -               (LA_Data.decomp option * bool) list list =
--  let
++fun refute_items ctxt remaining
++    (Ts, items : (LA_Data.decomp option * bool) list) : split_proof option =
+   let
 -    fun elim_neq' _ ([] : (LA_Data.decomp option * bool) list) :
 -                  (LA_Data.decomp option * bool) list list =
 -          [[]]
@@ -74,16 +116,20 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -            (* [| ?l ~= ?r; ?l < ?r ==> ?R; ?r < ?l ==> ?R |] ==> ?R *)
 -            elim_neq' nat_only (ineqs @ [(SOME (l, i, "<", r, j, d), is_nat)]) @
 -            elim_neq' nat_only (ineqs @ [(SOME (r, j, "<", l, i, d), is_nat)])
-+(* A disequality is split only when the current linear constraints have no
-+   contradiction.  Premise positions are preserved until a split: the chosen
-+   disequality is removed and its strict-inequality case is appended.  The
-+   proof replay below makes precisely the same changes to its theorem list. *)
-+datatype split_proof = Contradiction of injust
-+                     | Disequality of int * split_proof * split_proof;
-+
-+fun refute_items ctxt remaining
-+    (Ts, items : (LA_Data.decomp option * bool) list) : split_proof option =
-+  let
+-          else
+-            map (cons ineq) (elim_neq' nat_only ineqs)
+-  in
+-    ineqs |> elim_neq' true
+-          |> maps (elim_neq' false)
+-  end
+-
+-  fun ignore_neq (NONE, bool) = (NONE, bool)
+-    | ignore_neq (ineq as SOME (_, _, rel, _, _, _), bool) =
+-      if rel = "~=" then (NONE, bool) else (ineq, bool)
+-
+-  fun number_hyps _ []             = []
+-    | number_hyps n (NONE::xs)     = number_hyps (n+1) xs
+-    | number_hyps n ((SOME x)::xs) = (x, n) :: number_hyps (n+1) xs
 +    fun active (_, (NONE, _)) = NONE
 +      | active (n, (SOME (l, i, rel, r, j, d), _)) =
 +          if rel = "~=" then NONE else SOME ((l, i, rel, r, j, d), n)
@@ -121,21 +167,23 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 +          if ix < 0 then NONE
 +          else if !remaining = 0 then
 +            (trace_msg ctxt "Disequality split search limit reached."; NONE)
-           else
--            map (cons ineq) (elim_neq' nat_only ineqs)
--  in
--    ineqs |> elim_neq' true
--          |> maps (elim_neq' false)
--  end
--
--  fun ignore_neq (NONE, bool) = (NONE, bool)
--    | ignore_neq (ineq as SOME (_, _, rel, _, _, _), bool) =
--      if rel = "~=" then (NONE, bool) else (ineq, bool)
--
--  fun number_hyps _ []             = []
--    | number_hyps n (NONE::xs)     = number_hyps (n+1) xs
--    | number_hyps n ((SOME x)::xs) = (x, n) :: number_hyps (n+1) xs
--
++          else
++            let
++              val _ = remaining := !remaining - 1
++              val (SOME (l, i, _, r, j, d), is_nat) = nth items ix
++              val rest = take ix items @ drop (ix + 1) items
++              val left = rest @ [(SOME (l, i, "<", r, j, d), is_nat)]
++              val right = rest @ [(SOME (r, j, "<", l, i, d), is_nat)]
++            in
++              (case refute_items ctxt remaining (Ts, left) of
++                NONE => NONE
++              | SOME p =>
++                  Option.map (fn q => Disequality (ix, p, q))
++                    (refute_items ctxt remaining (Ts, right)))
++            end
++        end)
++  end;
+ 
 -  val result = (Ts, terms)
 -    |> (* user-defined preprocessing of the subgoal *)
 -       (if do_pre then LA_Data.pre_decomp ctxt else Library.single)
@@ -154,10 +202,37 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -    string_of_int (length result) ^ " subgoal(s) total.");
 -  result
 -end;
--
++fun refute ctxt params do_pre terms : split_proof list option =
++  let
++    fun power_of_two 0 = 1
++      | power_of_two n = 2 * power_of_two (n - 1)
++    val limit = Int.max (0, Int.min (16, Config.get ctxt LA_Data.neq_limit))
++    val remaining = Unsynchronized.ref (power_of_two limit - 1)
++    val systems =
++      (map snd params, terms)
++      |> (if do_pre then LA_Data.pre_decomp ctxt else Library.single)
++      |> map (apsnd (map (fn t => (LA_Data.decomp ctxt t, LA_Data.domain_is_nat t))))
++    fun search [] = SOME []
++      | search (system :: rest) =
++          (case refute_items ctxt remaining system of
++            NONE => NONE
++          | SOME proof => Option.map (cons proof) (search rest))
++  in search systems end;
+ 
 -fun refutes ctxt :
 -    (typ list * (LA_Data.decomp * int) list) list -> injust list -> injust list option =
--  let
++fun prove ctxt params do_pre Hs concl : split_proof list option =
++  let
++    val _ = trace_msg ctxt "prove:"
++    (* Append the negated conclusion, matching notI/ccontr in the tactic. *)
++    val Hs' = Hs @ [LA_Logic.neg_prop concl]
++  in refute ctxt params do_pre Hs' end
++  handle TERM ("neg_prop", _) =>
++    (trace_msg ctxt "prove failed (cannot negate conclusion)."; NONE);
++
++(* "(ct1 ==> ?R) ==> (ct2 ==> ?R) ==> ?R" is taken to (ct1, ct2). *)
++fun extract (imp : cterm) : cterm * cterm =
+   let
 -    fun refute ((Ts, initems : (LA_Data.decomp * int) list) :: initemss) (js: injust list) =
 -          let
 -            val atoms = atoms_of (map fst initems)
@@ -176,54 +251,44 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -          end
 -      | refute [] js = SOME js
 -  in refute end;
--
++    val (Il, r) = Thm.dest_comb imp
++    val (_, imp1) = Thm.dest_comb Il
++    val (Ict1, _) = Thm.dest_comb imp1
++    val (_, ct1) = Thm.dest_comb Ict1
++    val (Ir, _) = Thm.dest_comb r
++    val (_, Ict2r) = Thm.dest_comb Ir
++    val (Ict2, _) = Thm.dest_comb Ict2r
++    val (_, ct2) = Thm.dest_comb Ict2
++  in (ct1, ct2) end;
+ 
 -fun refute ctxt params do_pre split_neq terms : injust list option =
 -  refutes ctxt (split_items ctxt do_pre split_neq (map snd params, terms)) [];
--
++exception Reconstruction_Failed;
+ 
 -fun count P xs = length (filter P xs);
--
++fun replay ctxt asms (Contradiction j) =
++      let val thm = mkthm ctxt asms j
++      in if LA_Logic.is_False thm then thm else raise Reconstruction_Failed end
++  | replay ctxt asms (Disequality (ix, left, right)) =
++      let
++        val asm = nth asms ix
++        val neqE = get_neqE ctxt
++        val spl = the (get_first (fn th => SOME (asm COMP th) handle THM _ => NONE) neqE)
++        val (ct1, ct2) = extract (Thm.cprop_of spl)
++        val rest = take ix asms @ drop (ix + 1) asms
++        val thm1 = Thm.implies_intr ct1
++          (replay ctxt (rest @ [Thm.assume ct1]) left)
++        val thm2 = Thm.implies_intr ct2
++          (replay ctxt (rest @ [Thm.assume ct2]) right)
++      in thm2 COMP (thm1 COMP spl) end;
+ 
 -fun prove ctxt params do_pre Hs concl : bool * injust list option =
-+            let
-+              val _ = remaining := !remaining - 1
-+              val (SOME (l, i, _, r, j, d), is_nat) = nth items ix
-+              val rest = take ix items @ drop (ix + 1) items
-+              val left = rest @ [(SOME (l, i, "<", r, j, d), is_nat)]
-+              val right = rest @ [(SOME (r, j, "<", l, i, d), is_nat)]
-+            in
-+              (case refute_items ctxt remaining (Ts, left) of
-+                NONE => NONE
-+              | SOME p =>
-+                  Option.map (fn q => Disequality (ix, p, q))
-+                    (refute_items ctxt remaining (Ts, right)))
-+            end
-+        end)
-+  end;
-+
-+fun refute ctxt params do_pre terms : split_proof list option =
-+  let
-+    fun power_of_two 0 = 1
-+      | power_of_two n = 2 * power_of_two (n - 1)
-+    val limit = Int.max (0, Int.min (16, Config.get ctxt LA_Data.neq_limit))
-+    val remaining = Unsynchronized.ref (power_of_two limit - 1)
-+    val systems =
-+      (map snd params, terms)
-+      |> (if do_pre then LA_Data.pre_decomp ctxt else Library.single)
-+      |> map (apsnd (map (fn t => (LA_Data.decomp ctxt t, LA_Data.domain_is_nat t))))
-+    fun search [] = SOME []
-+      | search (system :: rest) =
-+          (case refute_items ctxt remaining system of
-+            NONE => NONE
-+          | SOME proof => Option.map (cons proof) (search rest))
-+  in search systems end;
-+
-+fun prove ctxt params do_pre Hs concl : split_proof list option =
-   let
-     val _ = trace_msg ctxt "prove:"
+-  let
+-    val _ = trace_msg ctxt "prove:"
 -    (* append the negated conclusion to 'Hs' -- this corresponds to     *)
 -    (* 'DETERM (resolve_tac [LA_Logic.notI, LA_Logic.ccontr] i)' at the *)
 -    (* theorem/tactic level                                             *)
-+    (* Append the negated conclusion, matching notI/ccontr in the tactic. *)
-     val Hs' = Hs @ [LA_Logic.neg_prop concl]
+-    val Hs' = Hs @ [LA_Logic.neg_prop concl]
 -    fun is_neq NONE                 = false
 -      | is_neq (SOME (_,_,r,_,_,_)) = (r = "~=")
 -    val neq_limit = Config.get ctxt LA_Data.neq_limit
@@ -243,37 +308,6 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 -      (false, NONE));
 -
 -fun refute_tac ctxt (i, split_neq, justs) =
-+  in refute ctxt params do_pre Hs' end
-+  handle TERM ("neg_prop", _) =>
-+    (trace_msg ctxt "prove failed (cannot negate conclusion)."; NONE);
-+
-+(* "(ct1 ==> ?R) ==> (ct2 ==> ?R) ==> ?R" is taken to (ct1, ct2). *)
-+fun extract (imp : cterm) : cterm * cterm =
-+  let
-+    val (Il, r) = Thm.dest_comb imp
-+    val (_, imp1) = Thm.dest_comb Il
-+    val (Ict1, _) = Thm.dest_comb imp1
-+    val (_, ct1) = Thm.dest_comb Ict1
-+    val (Ir, _) = Thm.dest_comb r
-+    val (_, Ict2r) = Thm.dest_comb Ir
-+    val (Ict2, _) = Thm.dest_comb Ict2r
-+    val (_, ct2) = Thm.dest_comb Ict2
-+  in (ct1, ct2) end;
-+
-+fun replay ctxt asms (Contradiction j) = mkthm ctxt asms j
-+  | replay ctxt asms (Disequality (ix, left, right)) =
-+      let
-+        val asm = nth asms ix
-+        val neqE = get_neqE ctxt
-+        val spl = the (get_first (fn th => SOME (asm COMP th) handle THM _ => NONE) neqE)
-+        val (ct1, ct2) = extract (Thm.cprop_of spl)
-+        val rest = take ix asms @ drop (ix + 1) asms
-+        val thm1 = Thm.implies_intr ct1
-+          (replay ctxt (rest @ [Thm.assume ct1]) left)
-+        val thm2 = Thm.implies_intr ct2
-+          (replay ctxt (rest @ [Thm.assume ct2]) right)
-+      in thm2 COMP (thm1 COMP spl) end;
-+
 +fun refute_tac ctxt (i, proofs) =
    fn state =>
      let
@@ -293,7 +327,10 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
 +          string_of_int (length proofs) ^ " preprocessed subgoal(s)):"] state
 +      fun close proof =
 +        Subgoal.FOCUS
-+          (fn {prems, ...} => resolve_tac ctxt [replay ctxt prems proof] 1) ctxt i
++          (fn {prems, ...} =>
++            (resolve_tac ctxt [replay ctxt prems proof] 1
++              handle Reconstruction_Failed => no_tac
++                   | THM _ => no_tac)) ctxt i
      in
 -      (* rewrite "[| A1; ...; An |] ==> B" to "[| A1; ...; An; ~B |] ==> False" *)
        DETERM (resolve_tac ctxt [LA_Logic.notI, LA_Logic.ccontr] i) THEN
@@ -308,7 +345,16 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
  
  (*
  Fast but very incomplete decider. Only premises and conclusions
-@@ -737,9 +722,9 @@
+ that are already (negated) (in)equations are taken into account.
+ *)
+-fun simpset_lin_arith_tac ctxt = SUBGOAL (fn (A, i) =>
++fun simpset_lin_arith_tac ctxt =
++  if Config.get ctxt simplifying_reconstruction then K no_tac
++  else SUBGOAL (fn (A, i) =>
+   let
+     val params = rev (Logic.strip_params A)
+     val Hs = Logic.strip_assums_hyp A
+@@ -737,9 +749,9 @@
      val _ = trace_term ctxt ["Trying to refute subgoal " ^ string_of_int i] A
    in
      case prove ctxt params true Hs concl of
@@ -321,7 +367,16 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
    end);
  
  fun prems_lin_arith_tac ctxt =
-@@ -753,60 +738,12 @@
+@@ -747,71 +759,25 @@
+   simpset_lin_arith_tac ctxt;
+ 
+ fun lin_arith_tac ctxt =
+-  simpset_lin_arith_tac (Simplifier.empty_simpset ctxt);
++  simpset_lin_arith_tac
++    (ctxt |> Reconstruction_Simpset.put (SOME (simpset_of ctxt))
++      |> Simplifier.empty_simpset);
+ 
+ 
  
  (** Forward proof from theorems **)
  
@@ -384,7 +439,21 @@ diff --git a/src/Provers/Arith/fast_lin_arith.ML b/src/Provers/Arith/fast_lin_ar
      val contr = if pos then LA_Logic.ccontr else LA_Logic.notI
      val concl = Thm.implies_intr cnTconcl Falsethm COMP contr
    in SOME (trace_thm ctxt ["Proved by lin. arith. prover:"] (LA_Logic.mk_Eq concl)) end
-@@ -826,12 +763,12 @@
+   (*in case concl contains ?-var, which makes assume fail:*)   (* FIXME Variable.import_terms *)
+-  handle THM _ => NONE;
++  handle THM _ => NONE | Reconstruction_Failed => NONE;
+ 
+ (* PRE: concl is not negated!
+    This assumption is OK because
+@@ -820,18 +786,19 @@
+       dives into terms and will thus try the non-negated concl anyway.
+ *)
+ fun lin_arith_simproc ctxt concl =
+-  let
++  if Config.get ctxt simplifying_reconstruction then NONE
++  else let
+     val thms = maps LA_Logic.atomize (Simplifier.prems_of ctxt)
+     val Hs = map Thm.prop_of thms
      val Tconcl = LA_Logic.mk_Trueprop (Thm.term_of concl)
    in
      case prove ctxt [] false Hs Tconcl of (* concl provable? *)
