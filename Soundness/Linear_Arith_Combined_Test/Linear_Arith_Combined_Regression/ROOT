@@ -1,0 +1,3 @@
+session Linear_Arith_Combined_Regression = HOL +
+  theories
+    Linear_Arith_Combined_Regression
