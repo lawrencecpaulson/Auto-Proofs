@@ -277,18 +277,18 @@ proof -
   have compact_R: "compact ?R"
     by (intro compact_Times compact_Icc)
   have dP: "P differentiable (at p)" if "p \<in> ?R" for p
-    using PC1 RU that by (auto simp: One_nat_def Ck_on_Suc_iff)
+    using PC1 RU that by (auto simp: Ck_on_Suc_iff)
   have dQ: "Q differentiable (at p)" if "p \<in> ?R" for p
-    using QC1 RU that by (auto simp: One_nat_def Ck_on_Suc_iff)
+    using QC1 RU that by (auto simp: Ck_on_Suc_iff)
   have P_cont: "continuous_on ?R P"
     by (rule green_rectangle_C1_continuous_on(1)[OF C1])
   have Q_cont: "continuous_on ?R Q"
     by (rule green_rectangle_C1_continuous_on(2)[OF C1])
   (*FIXME consolidate repetitive proofs*)
   have P_y_cont_U: "continuous_on U (\<lambda>p. frechet_derivative P (at p) (0,1))"
-    using PC1 by (auto simp: One_nat_def Ck_on_Suc_iff Ck_on_0_iff)
+    using PC1 by (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
   have Q_x_cont_U: "continuous_on U (\<lambda>p. frechet_derivative Q (at p) (1,0))"
-    using QC1 by (auto simp: One_nat_def Ck_on_Suc_iff Ck_on_0_iff)
+    using QC1 by (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
   have P_y_cont: "continuous_on ?R (\<lambda>p. frechet_derivative P (at p) (0,1))"
     by (rule continuous_on_subset[OF P_y_cont_U RU])
   have Q_x_cont: "continuous_on ?R (\<lambda>p. frechet_derivative Q (at p) (1,0))"
@@ -299,9 +299,9 @@ proof -
   have Q_x_int: "set_integrable lborel ?R (\<lambda>p. frechet_derivative Q (at p) (1,0))"
     unfolding set_integrable_def
     by (rule borel_integrable_compact[OF compact_R Q_x_cont])
-  have xline: "((\<lambda>s::real. (s,y)) has_vector_derivative (1,0)) (at x)" for x y
+  have xline: "((\<lambda>s. (s,y)) has_vector_derivative (1,0)) (at x)" for x y::real
     by (intro derivative_eq_intros) simp_all
-  have yline: "((\<lambda>s::real. (x,s)) has_vector_derivative (0,1)) (at y)" for x y
+  have yline: "((\<lambda>s. (x,s)) has_vector_derivative (0,1)) (at y)" for x y::real
     by (intro derivative_eq_intros) simp_all
   (*FIXME consolidate repetitive proofs*)
   have Q_x_deriv: "((\<lambda>s. Q (s,y)) has_vector_derivative
@@ -322,16 +322,16 @@ proof -
   have P_y_slice_cont: "continuous_on {c..d}
       (\<lambda>y. frechet_derivative P (at (x,y)) (0,1))"
     if x: "x \<in> {a..b}" for x
-    by (rule continuous_on_compose2[OF P_y_cont])
-      (use x in \<open>auto intro!: continuous_intros\<close>)
+    using that
+    by (intro continuous_on_compose2[OF P_y_cont] continuous_intros) auto
   have P_horizontal_cont: "continuous_on {a..b} (\<lambda>x. P (x,y))"
     if "y \<in> {c..d}" for y
-    by (rule continuous_on_compose2[OF P_cont])
-      (use that in \<open>auto intro!: continuous_intros\<close>)
+    using that
+    by (intro continuous_on_compose2[OF P_cont] continuous_intros) auto
   have Q_vertical_cont: "continuous_on {c..d} (\<lambda>y. Q (x,y))"
     if "x \<in> {a..b}" for x
-    by (rule continuous_on_compose2[OF Q_cont])
-      (use that in \<open>auto intro!: continuous_intros\<close>)
+    using that
+    by (intro continuous_on_compose2[OF Q_cont] continuous_intros) auto
   have P_bottom_int: "set_integrable lborel {a..b} (\<lambda>x. P (x,c))"
     by (rule borel_integrable_atLeastAtMost'[OF P_horizontal_cont])
       (use cd in simp)
