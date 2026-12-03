@@ -21,8 +21,6 @@ Three integration changes were needed:
 
 The permanent `Hook_Once_Regression` session passed: a second installation raises `Fail`, then a proof requiring the existing derivation callback still succeeds. Its build log is `/private/tmp/isabelle2026-lfo-hook-once-regression.log`. The rebuilt Pure/HOL log is `/private/tmp/isabelle2026-lfo-ref-pure-hol.log`; the other focused sessions were rerun in `/private/tmp/isabelle2026-lfo-ref-focused.log`. The soundness checks after the ref change are in `/private/tmp/isabelle2026-lfo-ref-issue-*.log`.
 
-## Queued benchmark
+## NIE compatibility
 
-The one-off macOS job `org.local.isabelle2026-lfo-nie-benchmark-20261202` waits until 21:00 GMT on 2026-12-02 and ten idle minutes, then runs `benchmark-nie-10-lfo.sh`. The script requires the prebuilt HOL image and does not force a rebuild. It builds the ten separate NICE sessions with the new installation and records a log under `/private/tmp/isabelle2026-lfo-nie-benchmark/`; it excludes `NICE_All`. The NICE checkout currently defaults to Isabelle2025-2 and its Makefile rejects other version names, so the benchmark script calls the Isabelle2026 binary directly. Dependency or theory compatibility with Isabelle2026 must be checked as part of that later benchmark. Do not interpret a comparison against the prior Isabelle2025-2 timings as an isolated kernel-patch effect.
-
-The previous ten-session timings are retained in `completeness-patches-01-03-11.md` and copied into each new benchmark manifest: MRS 2m56s, Data_Model 2m44s, Abstract_Machine 2m34s, Hardware_Abstraction_Layer 6m00s, Component_Soundness 8m30s, Hypercall_Transitions 3m00s, Hypercall_Soundness 25m51s, Hypercall_Security 1m57s, Invariant_Checks 10m11s, and Layer0 24m25s. The previous total was 1h35m21s, including Pure, HOL, and AutoCorrode.
+The NIE `unify` branch requires Isabelle2025-2. Attempts to run it with this Isabelle2026 app did not reach a comparable ten-session benchmark. On 2026-12-02, no queued 21:00 Isabelle2026 benchmark was present in `launchctl` or the process list. The Isabelle2025-2 port and its successful NIE benchmark are documented in `ISABELLE2025_2_LFO_STACK.md`.
