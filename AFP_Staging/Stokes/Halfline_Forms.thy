@@ -11,23 +11,20 @@ text \<open>
 
 definition halfline_exterior_one :: "(real \<Rightarrow> real) \<Rightarrow>
     real \<Rightarrow> real"
-  where "halfline_exterior_one F t = vector_derivative F (at t)"
+  where "halfline_exterior_one F t \<equiv> vector_derivative F (at t)"
 
 definition halfline_boundary_coeff :: "(real \<Rightarrow> real) \<Rightarrow>
     real"
-  where "halfline_boundary_coeff F = - F 0"
+  where "halfline_boundary_coeff F \<equiv> - F 0"
 
 definition finite_boundary_zero_integral ::
     "'a set \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> real"
-  where "finite_boundary_zero_integral B a =
-    (\<Sum>p\<in>B. a p)"
+  where "finite_boundary_zero_integral B a \<equiv> (\<Sum>p\<in>B. a p)"
 
 lemma halfline_boundary_as_zero_integral:
   "halfline_boundary_coeff F =
-    finite_boundary_zero_integral {0::real}
-      (\<lambda>t. - F t)"
-  by (simp add: halfline_boundary_coeff_def
-    finite_boundary_zero_integral_def)
+    finite_boundary_zero_integral {0::real} (\<lambda>t. - F t)"
+  by (simp add: halfline_boundary_coeff_def finite_boundary_zero_integral_def)
 
 theorem Stokes_halfline_form_C1:
   fixes F :: "real \<Rightarrow> real"
@@ -43,8 +40,7 @@ proof -
       (F has_vector_derivative halfline_exterior_one F t) (at t)"
     using deriv
     by (simp add: halfline_exterior_one_def vector_derivative_works)
-  have "(LINT t : {0..} | lborel. halfline_exterior_one F t) =
-      - F 0"
+  have "(LINT t : {0..} | lborel. halfline_exterior_one F t) = - F 0"
     by (rule halfline_FTC_compact_support[OF d cont support])
   then show ?thesis
     by (simp add: halfline_boundary_coeff_def)
@@ -55,12 +51,9 @@ corollary Stokes_halfline_form_C1_zero_integral:
   assumes deriv: "\<And>t. 0 \<le> t \<Longrightarrow>
       F differentiable (at t)"
     and cont: "continuous_on {0..} (halfline_exterior_one F)"
-    and support: "compact (closure
-      {t. 0 \<le> t \<and> F t \<noteq> 0})"
-  shows "(LINT t : {0..} | lborel.
-      halfline_exterior_one F t) =
-    finite_boundary_zero_integral {0::real}
-      (\<lambda>t. - F t)"
+    and support: "compact (closure {t. 0 \<le> t \<and> F t \<noteq> 0})"
+  shows "(LINT t : {0..} | lborel. halfline_exterior_one F t) =
+    finite_boundary_zero_integral {0::real} (\<lambda>t. - F t)"
   using Stokes_halfline_form_C1[OF deriv cont support]
   by (simp add: halfline_boundary_as_zero_integral)
 

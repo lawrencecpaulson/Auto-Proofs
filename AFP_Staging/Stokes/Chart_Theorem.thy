@@ -23,11 +23,9 @@ theorem Stokes_relatively_open_chart_C1:
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
       ((\<lambda>s. P s y) has_vector_derivative P_t t y)
         (at t within {0..})"
-    and cont_P: "continuous_on (({0..} \<times> UNIV) \<inter> U)
-      (case_prod P_t)"
+    and cont_P: "continuous_on (({0..} \<times> UNIV) \<inter> U) (case_prod P_t)"
     and compact_Q: "\<And>b. b \<in> B \<Longrightarrow> compact (K_Q b)"
-    and K_Q_chart: "\<And>b. b \<in> B \<Longrightarrow>
-      K_Q b \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
+    and K_Q_chart: "\<And>b. b \<in> B \<Longrightarrow> K_Q b \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
     and zero_Q: "\<And>b p. b \<in> B \<Longrightarrow>
       p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow>
       p \<notin> K_Q b \<Longrightarrow> case_prod (Q b) p = 0"
@@ -65,42 +63,18 @@ proof -
         [OF open_U compact_P K_P_chart zero_P deriv_P cont_P])
   have EQ_support: "\<And>b. b \<in> B \<Longrightarrow> compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (?EQ b) p \<noteq> 0})"
-  proof -
-    fix b assume bB: "b \<in> B"
-    show "compact (closure
-        {p::real \<times> 'a. 0 \<le> fst p \<and>
-          case_prod (?EQ b) p \<noteq> 0})"
       by (rule tangential_zero_extension_C1(1)
-          [OF basis[OF bB] open_U compact_Q[OF bB]
-            K_Q_chart[OF bB] zero_Q[OF bB]
-            deriv_Q[OF bB] cont_Q[OF bB]])
-  qed
+          [OF basis open_U compact_Q K_Q_chart zero_Q deriv_Q cont_Q])
   have EQ_cont: "\<And>b. b \<in> B \<Longrightarrow>
       continuous_on ?H (case_prod (?EQ_b b))"
-  proof -
-    fix b assume bB: "b \<in> B"
-    show "continuous_on ?H (case_prod (?EQ_b b))"
       by (rule tangential_zero_extension_C1(2)
-          [OF basis[OF bB] open_U compact_Q[OF bB]
-            K_Q_chart[OF bB] zero_Q[OF bB]
-            deriv_Q[OF bB] cont_Q[OF bB]])
-  qed
-  have EQ_deriv: "\<And>b t v s. b \<in> B \<Longrightarrow> 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. ?EQ b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          ?EQ_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-  proof -
-    fix b :: 'a and t :: real and v :: "'a \<Rightarrow> real"
-      and s :: real
-    assume bB: "b \<in> B" and t: "0 \<le> t"
-    show "((\<lambda>u. ?EQ b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          ?EQ_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+          [OF basis open_U compact_Q K_Q_chart zero_Q deriv_Q cont_Q])
+  have EQ_deriv: "((\<lambda>u. ?EQ b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative ?EQ_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    if bB: "b \<in> B" and t: "0 \<le> t" for b v t s
       by (rule tangential_zero_extension_C1(3)
           [OF basis[OF bB] open_U compact_Q[OF bB]
-            K_Q_chart[OF bB] zero_Q[OF bB]
-            deriv_Q[OF bB] cont_Q[OF bB] t])
-  qed
+            K_Q_chart[OF bB] zero_Q[OF bB] deriv_Q[OF bB] cont_Q[OF bB] t])
   have E_stokes: "(LINT p : ?H | lborel.
       case_prod (\<lambda>t y.
         ?EP_t t y - (\<Sum>b\<in>B. ?EQ_b b t y)) p) =
@@ -108,24 +82,14 @@ proof -
     by (rule Stokes_halfspace_basis_sum_within
         [OF B EP_support EP_deriv EP_cont
           EQ_support EQ_deriv EQ_cont])
-  let ?h = "case_prod (\<lambda>t y.
-    P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
-  let ?eh = "case_prod (\<lambda>t y.
-    ?EP_t t y - (\<Sum>b\<in>B. ?EQ_b b t y))"
-  have eh_eq: "\<And>p. ?eh p = (if p \<in> U then ?h p else 0)"
-    by (case_tac p) (simp add: zero_extend_halfspace_def)
-  have eq_fun: "?eh = (\<lambda>p. if p \<in> U then ?h p else 0)"
-    by (rule ext, rule eh_eq)
-  have domain_eq: "(LINT p : ?H | lborel. ?eh p) =
-      (LINT p : ?H \<inter> U | lborel. ?h p)"
-    unfolding eq_fun
-    by (rule set_integral_zero_extension)
+  let ?h = "case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
+  let ?eh = "case_prod (\<lambda>t y. ?EP_t t y - (\<Sum>b\<in>B. ?EQ_b b t y))"
+  have eh_eq: "?eh p = (if p \<in> U then ?h p else 0)" for p
+    by (cases p) (simp add: zero_extend_halfspace_def)
   let ?U0 = "{y. (0,y) \<in> U}"
-  have e0_fun: "(\<lambda>y. ?EP 0 y) =
-      (\<lambda>y. if y \<in> ?U0 then P 0 y else 0)"
-    by (rule ext) (simp add: zero_extend_halfspace_def)
-  have boundary_eq: "(\<integral>y. ?EP 0 y \<partial>lborel) =
-      (LINT y : ?U0 | lborel. P 0 y)"
+  have e0_fun: "(\<lambda>y. ?EP 0 y) = (\<lambda>y. if y \<in> ?U0 then P 0 y else 0)"
+    by (simp add: zero_extend_halfspace_def)
+  have boundary_eq: "(\<integral>y. ?EP 0 y \<partial>lborel) = (LINT y : ?U0 | lborel. P 0 y)"
   proof -
     have "(\<integral>y. ?EP 0 y \<partial>lborel) =
       (LINT y : UNIV | lborel. if y \<in> ?U0 then P 0 y else 0)"
@@ -136,7 +100,9 @@ proof -
       by simp
     finally show ?thesis .
   qed
-  show ?thesis using E_stokes domain_eq boundary_eq by simp
+  have "(LINT p : ?H | lborel. ?eh p) = (LINT p : ?H \<inter> U | lborel. ?h p)"
+    unfolding eh_eq by (rule set_integral_zero_extension)
+  then show ?thesis using E_stokes boundary_eq by simp
 qed
 
 end

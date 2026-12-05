@@ -25,13 +25,10 @@ theorem Stokes_chart_form_interface:
     and zero_P: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
       p \<in> U \<Longrightarrow> p \<notin> K_P \<Longrightarrow> case_prod P p = 0"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y)
-        (at t within {0..})"
-    and cont_P: "continuous_on (({0..} \<times> UNIV) \<inter> U)
-      (case_prod P_t)"
+      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {0..})"
+    and cont_P: "continuous_on (({0..} \<times> UNIV) \<inter> U) (case_prod P_t)"
     and compact_Q: "\<And>b. b \<in> B \<Longrightarrow> compact (K_Q b)"
-    and K_Q_chart: "\<And>b. b \<in> B \<Longrightarrow>
-      K_Q b \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
+    and K_Q_chart: "\<And>b. b \<in> B \<Longrightarrow> K_Q b \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
     and zero_Q: "\<And>b p. b \<in> B \<Longrightarrow>
       p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow>
       p \<notin> K_Q b \<Longrightarrow> case_prod (Q b) p = 0"
@@ -41,22 +38,17 @@ theorem Stokes_chart_form_interface:
         has_vector_derivative
           Q_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and cont_Q: "\<And>b. b \<in> B \<Longrightarrow>
-      continuous_on (({0..} \<times> UNIV) \<inter> U)
-        (case_prod (Q_b b))"
+      continuous_on (({0..} \<times> UNIV) \<inter> U) (case_prod (Q_b b))"
     and exterior_pullback_coordinate:
       "\<And>t y. (t,y) \<in> ({0..} \<times> UNIV) \<inter> U \<Longrightarrow>
-        d_coeff (t,y) =
-          P_t t y - (\<Sum>b\<in>B. Q_b b t y)"
+        d_coeff (t,y) = P_t t y - (\<Sum>b\<in>B. Q_b b t y)"
     and boundary_pullback_orientation:
-      "\<And>y. (0,y) \<in> U \<Longrightarrow>
-        boundary_coeff y = - P 0 y"
-  shows "(LINT p : ({0..} \<times> UNIV) \<inter> U | lborel.
-      d_coeff p) =
+      "\<And>y. (0,y) \<in> U \<Longrightarrow> boundary_coeff y = - P 0 y"
+  shows "(LINT p : ({0..} \<times> UNIV) \<inter> U | lborel. d_coeff p) =
     (LINT y : {y. (0,y) \<in> U} | lborel. boundary_coeff y)"
 proof -
   let ?V = "({0..} \<times> UNIV) \<inter> U"
-  let ?D = "case_prod (\<lambda>t y.
-    P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
+  let ?D = "case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
   let ?W = "{y. (0,y) \<in> U}"
   have coordinate_stokes: "(LINT p : ?V | lborel. ?D p) =
       - (LINT y : ?W | lborel. P 0 y)"
@@ -64,22 +56,18 @@ proof -
         [OF B open_U compact_P K_P_chart zero_P
           deriv_P cont_P compact_Q K_Q_chart zero_Q
           deriv_Q cont_Q])
-  have d_eq: "(LINT p : ?V | lborel. d_coeff p) =
-      (LINT p : ?V | lborel. ?D p)"
-    unfolding set_lebesgue_integral_def
-    by (rule Bochner_Integration.integral_cong[OF refl])
-       (use exterior_pullback_coordinate in
-        \<open>auto simp: indicator_def split: prod.splits\<close>)
-  have boundary_eq: "(LINT y : ?W | lborel. boundary_coeff y) =
-      - (LINT y : ?W | lborel. P 0 y)"
+  have d_eq: "(LINT p : ?V | lborel. d_coeff p) = (LINT p : ?V | lborel. ?D p)"
+    unfolding set_lebesgue_integral_def using exterior_pullback_coordinate
+    by (intro Bochner_Integration.integral_cong)
+       (auto simp: indicator_def split: prod.splits)
+  have boundary_eq: "(LINT y : ?W | lborel. boundary_coeff y) = - (LINT y : ?W | lborel. P 0 y)" 
+    (is "?lhs = ?rhs")
   proof -
-    have "(LINT y : ?W | lborel. boundary_coeff y) =
-        (LINT y : ?W | lborel. - P 0 y)"
-      unfolding set_lebesgue_integral_def
-      by (rule Bochner_Integration.integral_cong[OF refl])
-         (use boundary_pullback_orientation in
-          \<open>auto simp: indicator_def\<close>)
-    also have "\<dots> = - (LINT y : ?W | lborel. P 0 y)"
+    have "?lhs = (LINT y : ?W | lborel. - P 0 y)"
+      unfolding set_lebesgue_integral_def using boundary_pullback_orientation
+      by (intro Bochner_Integration.integral_cong)
+         (auto simp: indicator_def)
+    also have "\<dots> = ?rhs"
       by (simp add: set_lebesgue_integral_def)
     finally show ?thesis .
   qed
