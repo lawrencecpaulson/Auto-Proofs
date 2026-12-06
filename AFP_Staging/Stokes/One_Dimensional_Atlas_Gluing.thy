@@ -59,21 +59,10 @@ proof -
       using eq face[OF i]
       by (auto simp: finite_boundary_zero_integral_def)
   qed
-  have body: "(\<Sum>i\<in>F.
-      eps i * (LINT t : C i | lborel. g i t)) =
-    (\<Sum>i\<in>F.
-      if face i then
-        - eps i * phi i (point i) * omega (point i)
-      else 0)"
-  proof (rule sum.cong[OF refl])
-    fix i assume i: "i \<in> F"
-    show "eps i * (LINT t : C i | lborel. g i t) =
-      (if face i then
-        - eps i * phi i (point i) * omega (point i)
-      else 0)"
-      using local[OF i] boundary_value[OF i]
-      by (cases "face i") (auto simp: algebra_simps)
-  qed
+  have body: "(\<Sum>i\<in>F. eps i * (LINT t : C i | lborel. g i t)) =
+        (\<Sum>i\<in>F. if face i then - eps i * phi i (point i) * omega (point i) else 0)"
+      using local boundary_value
+      by (intro sum.cong[OF refl]) (auto simp: algebra_simps)
   show ?thesis
     using body
       one_dimensional_boundary_partition_sum

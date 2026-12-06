@@ -1,6 +1,7 @@
 theory One_Dimensional_Atlas
   imports Chart_Local One_Dimensional_Chain
 begin
+(*FIXME: Many formulas and other lines have been cut in half despite being well short of the right margin. *)
 
 lemma halfline_FTC_compact_support_within:
   fixes F f :: "real \<Rightarrow> real"
@@ -84,8 +85,6 @@ proof -
     for t
     by (rule zeroF)
        (use that C in auto)
-  have cont_id: "continuous_on UNIV (id::real \<Rightarrow> real)"
-    by (rule continuous_on_id')
   have dE: "(?E has_vector_derivative ?dE t)
       (at t within {0..})"
     if t: "0 \<le> t" for t
@@ -95,19 +94,13 @@ proof -
         (if id t \<in> U then g (id t) else 0))
         (at t within {0..})"
       by (rule zero_extend_vector_derivative_along
-        [where c=id and H="{0..}" and S="{0..}"
-          and K=K and U=U and F=F and g=g,
-          OF openU closedK KU cont_id])
+        [where F=F, OF openU closedK KU continuous_on_id'])
          (use t deriv C zeroU in auto)
     have fun_eq:
-        "(\<lambda>s. if id s \<in> U then F (id s) else 0) =
-        ?E"
-      by (rule ext) (simp add: id_def)
-    have val_eq:
-        "(if id t \<in> U then g (id t) else 0) = ?dE t"
-      by (simp add: id_def)
+        "(\<lambda>s. if id s \<in> U then F (id s) else 0) = ?E"
+      by (fastforce simp: id_def)
     show ?thesis
-      using raw by (simp only: fun_eq val_eq)
+      using fun_eq raw by fastforce
   qed
   have zero_g: "g t = 0"
     if t: "t \<in> C" "t \<notin> K" for t
@@ -122,9 +115,7 @@ proof -
       using deriv[OF t(1)] by (simp only: fun_eq)
     show ?thesis
       by (rule vector_derivative_zero_on_relative_open
-        [where c=id and H="{0..}" and U=U and
-          K=K and S="{0..}" and F=F and t=t,
-          OF openU closedK cont_id])
+        [where F=F, OF openU closedK continuous_on_id'])
          (use t tH C zeroU raw_deriv
            at_halfline_not_bot[OF tH] in auto)
   qed
@@ -132,8 +123,7 @@ proof -
     by (rule continuous_on_zero_extension_relative
       [OF openU compactK KU])
        (use cont C zero_g zeroU in auto)
-  have supportE: "compact (closure
-      {t. 0 \<le> t \<and> ?E t \<noteq> 0})"
+  have supportE: "compact (closure {t. 0 \<le> t \<and> ?E t \<noteq> 0})"
   proof -
     have raw: "compact (closure
         {t. t \<in> {0..} \<and>
@@ -160,6 +150,7 @@ proof -
     using FTC integral boundary by simp
 qed
 
+(*FIXME: far too much repetition of big formulas in this proof*)
 lemma one_dimensional_boundary_partition_sum:
   fixes eps :: "'i \<Rightarrow> real"
     and sigma :: "'v \<Rightarrow> real"
@@ -246,33 +237,16 @@ proof -
           - sigma p * phi i p * omega p
         else 0) =
       - sigma p * omega p"
-    if p: "p \<in> B" for p
+      if p: "p \<in> B" for p
   proof -
-    have pointwise: "(if face i \<and> point i = p then
-          - sigma p * phi i p * omega p
-        else 0) =
-      (- sigma p * omega p) *
-        (if face i \<and> point i = p then phi i p else 0)"
-      for i
-      by (cases "face i \<and> point i = p")
-         (auto simp: algebra_simps)
     have eq: "(\<Sum>i\<in>F.
-        if face i \<and> point i = p then
-          - sigma p * phi i p * omega p
-        else 0) =
-      (- sigma p * omega p) *
-        (\<Sum>i\<in>F.
-          if face i \<and> point i = p then phi i p else 0)"
-      by (simp add: pointwise sum_distrib_left)
+        if face i \<and> point i = p then - sigma p * phi i p * omega p else 0) =
+      (- sigma p * omega p) * (\<Sum>i\<in>F. if face i \<and> point i = p then phi i p else 0)"
+      apply (cases "face i \<and> point i = p") 
+       apply (auto simp add: algebra_simps sum_distrib_left intro!: sum.cong)
+      done
     show ?thesis
-    proof (cases "omega p = 0")
-      case True
-      then show ?thesis using eq by simp
-    next
-      case False
-      then show ?thesis
-        using eq unity[OF p False] by simp
-    qed
+      using that unity by (force simp add: eq)
   qed
   show ?thesis
     using first

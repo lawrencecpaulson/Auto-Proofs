@@ -10,22 +10,19 @@ text \<open>
 \<close>
 
 definition one_chain_vertices ::
-    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow>
-      ('e \<Rightarrow> 'v) \<Rightarrow> 'v set"
-  where "one_chain_vertices E src dst =
+    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> 'v set"
+  where "one_chain_vertices E src dst \<equiv>
     src ` E \<union> dst ` E"
 
 definition one_chain_incidence ::
-    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow>
-      ('e \<Rightarrow> 'v) \<Rightarrow> 'v \<Rightarrow> real"
-  where "one_chain_incidence E src dst v =
+    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> 'v \<Rightarrow> real"
+  where "one_chain_incidence E src dst v \<equiv>
     (\<Sum>e\<in>E. if dst e = v then 1 else 0) -
     (\<Sum>e\<in>E. if src e = v then 1 else 0)"
 
 definition one_chain_boundary ::
-    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow>
-      ('e \<Rightarrow> 'v) \<Rightarrow> 'v set"
-  where "one_chain_boundary E src dst =
+    "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow> 'v set"
+  where "one_chain_boundary E src dst \<equiv>
     {v\<in>one_chain_vertices E src dst.
       one_chain_incidence E src dst v \<noteq> 0}"
 
@@ -67,6 +64,7 @@ proof -
     by (simp add: one_chain_incidence_def dst src)
 qed
 
+(*FIXME: too much repetition especially in the summation proofs*)
 lemma one_chain_endpoint_sum:
   assumes finite: "finite E"
   shows "(\<Sum>e\<in>E. omega (dst e) - omega (src e)) =
@@ -109,16 +107,13 @@ proof -
         (\<Sum>e\<in>E. if src e = v then 1 else 0) *
           omega v)"
   proof -
-    have each: "(\<Sum>v\<in>?V.
-        (if src e = v then 1 else 0) * omega v) =
-      omega (src e)" if "e \<in> E" for e
+    have each: "(\<Sum>v\<in>?V. (if src e = v then 1 else 0) * omega v)
+              = omega (src e)" (is "?lhs = ?rhs")
+      if "e \<in> E" for e
     proof -
-      have "(\<Sum>v\<in>?V.
-          (if src e = v then 1 else 0) * omega v) =
-        (\<Sum>v\<in>?V.
-          if src e = v then omega v else 0)"
-        by (rule sum.cong[OF refl]) simp
-      also have "\<dots> = omega (src e)"
+      have "?lhs = (\<Sum>v\<in>?V. if src e = v then omega v else 0)" 
+        by (auto intro!: sum.cong)
+      also have "\<dots> = ?rhs"
         using finiteV that
         by (simp add: one_chain_vertices_def
           sum.delta'[OF finiteV])
@@ -174,15 +169,11 @@ proof -
     unfolding set_lebesgue_integral_def
     by (rule integral_FTC_atLeastAtMost[OF ab[OF e]])
        (use deriv[OF e] cont[OF e] in auto)
-  have body: "(\<Sum>e\<in>E.
-      (LINT t : {a e..b e} | lborel. dF e t)) =
-    (\<Sum>e\<in>E.
-      omega (dst e) - omega (src e))"
-    by (rule sum.cong[OF refl])
-       (use local src_value dst_value in auto)
+  have body: "(\<Sum>e\<in>E. (LINT t : {a e..b e} | lborel. dF e t)) =
+    (\<Sum>e\<in>E. omega (dst e) - omega (src e))"
+    using local src_value dst_value by auto
   show ?thesis
-    using body one_chain_endpoint_sum[OF finite,
-      of omega dst src]
+    using body one_chain_endpoint_sum[OF finite, of omega dst src]
     by simp
 qed
 
@@ -203,28 +194,23 @@ corollary Stokes_one_dimensional_closed_chain:
       F e (b e) = omega (dst e)"
     and balance: "\<And>v. v \<in> one_chain_vertices E src dst
       \<Longrightarrow> one_chain_incidence E src dst v = 0"
-  shows "(\<Sum>e\<in>E.
-      (LINT t : {a e..b e} | lborel. dF e t)) = 0"
+  shows "(\<Sum>e\<in>E. (LINT t : {a e..b e} | lborel. dF e t)) = 0"
 proof -
   have empty: "one_chain_boundary E src dst = {}"
     using balance
     by (auto simp: one_chain_boundary_def)
   show ?thesis
     using Stokes_one_dimensional_finite_chain
-      [where E=E and a=a and b=b and F=F and dF=dF
-        and omega=omega and src=src and dst=dst,
-        OF finite ab deriv cont src_value dst_value]
+      [where dst=dst, OF finite ab deriv cont src_value dst_value]
     by (simp add: empty finite_boundary_zero_integral_def)
 qed
 
 corollary Stokes_line_form_C1_zero_integral:
   fixes F :: "real \<Rightarrow> real"
   assumes deriv: "\<And>t. F differentiable (at t)"
-    and cont: "continuous_on UNIV
-      (halfline_exterior_one F)"
+    and cont: "continuous_on UNIV (halfline_exterior_one F)"
     and support: "compact (closure {t. F t \<noteq> 0})"
-  shows "(LINT t : UNIV | lborel.
-      halfline_exterior_one F t) = 0"
+  shows "(LINT t : UNIV | lborel. halfline_exterior_one F t) = 0"
 proof -
   have bounded: "bounded (closure {t. F t \<noteq> 0})"
     by (rule compact_imp_bounded[OF support])
@@ -239,19 +225,12 @@ proof -
     assume "F t \<noteq> 0"
     then have "t \<in> closure {s. F s \<noteq> 0}"
       by (intro subsetD[OF closure_subset]) simp
-    then have "t \<in> ball 0 R"
-      using bound by auto
     then show False
-      using that by auto
+      using that bound by auto
   qed
   have end_zero: "F R = 0" "F (-R) = 0"
-  proof -
-    have "R \<notin> ball 0 R" "-R \<notin> ball 0 R"
-      using R by simp_all
-    then show "F R = 0" "F (-R) = 0"
-      using bound closure_subset[of "{t. F t \<noteq> 0}"]
-      by auto
-  qed
+    using bound closure_subset[of "{t. F t \<noteq> 0}"]
+    by auto
   have D: "(F has_vector_derivative
       halfline_exterior_one F t) (at t)"
     for t
@@ -273,16 +252,14 @@ proof -
       halfline_exterior_one F t) = F R - F (-R)"
     unfolding set_lebesgue_integral_def
   proof (rule integral_FTC_atLeastAtMost)
-    show "- R \<le> R" using R by simp
     show "(F has_vector_derivative
         halfline_exterior_one F t)
         (at t within {-R..R})"
       if "- R \<le> t" "t \<le> R" for t
       by (rule has_vector_derivative_at_within[OF D])
-    show "continuous_on {-R..R}
-        (halfline_exterior_one F)"
+    show "continuous_on {-R..R} (halfline_exterior_one F)"
       by (rule continuous_on_subset[OF cont]) simp
-  qed
+  qed (use R in auto)
   show ?thesis using restrict FTC end_zero by simp
 qed
 
@@ -297,8 +274,7 @@ corollary Stokes_compact_interval_form_C1:
     finite_boundary_zero_integral {a,b}
       (\<lambda>t. if t = a then - F a else F b)"
 proof -
-  have FTC: "(LINT t : {a..b} | lborel. f t) =
-      F b - F a"
+  have FTC: "(LINT t : {a..b} | lborel. f t) = F b - F a"
     unfolding set_lebesgue_integral_def
     by (rule integral_FTC_atLeastAtMost)
        (use ab deriv cont in auto)
@@ -317,8 +293,7 @@ corollary Stokes_periodic_interval_form_C1:
     and periodic: "F a = F b"
   shows "(LINT t : {a..b} | lborel. f t) = 0"
 proof -
-  have FTC: "(LINT t : {a..b} | lborel. f t) =
-      F b - F a"
+  have FTC: "(LINT t : {a..b} | lborel. f t) = F b - F a"
     unfolding set_lebesgue_integral_def
     by (rule integral_FTC_atLeastAtMost[OF ab])
        (use deriv cont in auto)
@@ -328,7 +303,7 @@ qed
 definition one_chain_global_incidence ::
     "'e set \<Rightarrow> ('e \<Rightarrow> 'v) \<Rightarrow>
       ('e \<Rightarrow> 'v) \<Rightarrow> 'v \<Rightarrow> real"
-  where "one_chain_global_incidence E src dst v =
+  where "one_chain_global_incidence E src dst v \<equiv>
     real (card {e\<in>E. dst e = v}) -
     real (card {e\<in>E. src e = v})"
 
@@ -336,7 +311,7 @@ definition one_chain_boundary_on_active ::
     "'e set \<Rightarrow> 'e set \<Rightarrow>
       ('e \<Rightarrow> 'v) \<Rightarrow>
       ('e \<Rightarrow> 'v) \<Rightarrow> 'v set"
-  where "one_chain_boundary_on_active E F src dst =
+  where "one_chain_boundary_on_active E F src dst \<equiv>
     {v\<in>one_chain_vertices F src dst.
       one_chain_global_incidence E src dst v \<noteq> 0}"
 
@@ -371,8 +346,7 @@ proof -
   let ?B = "one_chain_boundary_on_active E F src dst"
   have finiteV: "finite ?V"
     by (rule one_chain_vertices_finite[OF finite])
-  have active_body: "(\<Sum>e\<in>F.
-      (LINT t : {a e..b e} | lborel. dG e t)) =
+  have active_body: "(\<Sum>e\<in>F. (LINT t : {a e..b e} | lborel. dG e t)) =
     finite_boundary_zero_integral ?BF
       (\<lambda>v. one_chain_incidence F src dst v * omega v)"
     by (rule Stokes_one_dimensional_finite_chain
@@ -383,60 +357,15 @@ proof -
       one_chain_global_incidence E src dst v * omega v"
     for v
   proof (cases "omega v = 0")
-    case True
-    then show ?thesis by simp
-  next
     case False
-    have dstset: "{e\<in>E. dst e = v} =
-        {e\<in>F. dst e = v}"
-    proof
-      show "{e\<in>E. dst e = v} \<subseteq>
-        {e\<in>F. dst e = v}"
-      proof
-        fix e assume e: "e \<in> {e\<in>E. dst e = v}"
-        have "e \<in> F"
-        proof (rule ccontr)
-          assume "e \<notin> F"
-          then have "G e (b e) = 0"
-            using inactive[of e "b e"] e ab[of e]
-            by auto
-          then show False
-            using dst_value[of e] e False by auto
-        qed
-        with e show "e \<in> {e\<in>F. dst e = v}"
-          by simp
-      qed
-      show "{e\<in>F. dst e = v} \<subseteq>
-        {e\<in>E. dst e = v}"
-        using FE by auto
-    qed
-    have srcset: "{e\<in>E. src e = v} =
-        {e\<in>F. src e = v}"
-    proof
-      show "{e\<in>E. src e = v} \<subseteq>
-        {e\<in>F. src e = v}"
-      proof
-        fix e assume e: "e \<in> {e\<in>E. src e = v}"
-        have "e \<in> F"
-        proof (rule ccontr)
-          assume "e \<notin> F"
-          then have "G e (a e) = 0"
-            using inactive[of e "a e"] e ab[of e]
-            by auto
-          then show False
-            using src_value[of e] e False by auto
-        qed
-        with e show "e \<in> {e\<in>F. src e = v}"
-          by simp
-      qed
-      show "{e\<in>F. src e = v} \<subseteq>
-        {e\<in>E. src e = v}"
-        using FE by auto
-    qed
+    have dstset: "{e\<in>E. dst e = v} = {e\<in>F. dst e = v}"
+      using False ab dst_value inactive FE by fastforce
+    have srcset: "{e\<in>E. src e = v} = {e\<in>F. src e = v}"
+      using False ab inactive src_value FE by fastforce
     show ?thesis
       by (simp add: one_chain_incidence_count[OF finite]
         one_chain_global_incidence_def dstset srcset)
-  qed
+  qed auto
   have restrictF: "(\<Sum>v\<in>?BF.
       one_chain_incidence F src dst v * omega v) =
     (\<Sum>v\<in>?V.
@@ -444,20 +373,13 @@ proof -
     by (rule sum.mono_neutral_right[OF finiteV,
       symmetric])
        (auto simp: one_chain_boundary_def)
-  have restrictE: "(\<Sum>v\<in>?V.
-      one_chain_global_incidence E src dst v * omega v) =
-    (\<Sum>v\<in>?B.
-      one_chain_global_incidence E src dst v * omega v)"
+  have restrictE: "(\<Sum>v\<in>?V. one_chain_global_incidence E src dst v * omega v) =
+        (\<Sum>v\<in>?B. one_chain_global_incidence E src dst v * omega v)"
     by (rule sum.mono_neutral_right[OF finiteV])
        (auto simp: one_chain_boundary_on_active_def)
-  have sum_coeff: "(\<Sum>v\<in>?V.
-      one_chain_incidence F src dst v * omega v) =
-    (\<Sum>v\<in>?V.
-      one_chain_global_incidence E src dst v * omega v)"
-    by (rule sum.cong[OF refl]) (rule coeff)
   show ?thesis
-    using active_body restrictF restrictE sum_coeff
-    by (simp only: finite_boundary_zero_integral_def)
+    using active_body restrictF restrictE coeff
+    by (simp add: finite_boundary_zero_integral_def)
 qed
 
 end

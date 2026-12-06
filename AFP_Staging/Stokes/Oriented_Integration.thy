@@ -2,6 +2,9 @@ theory Oriented_Integration
   imports Block_Determinant
 begin
 
+(*FIXME: Many formulas and other lines have been cut in half despite being well short of the right margin. *)
+(*FIXME use REAL Greek letters everywhere: never alpha, phi, rho, etc.*)
+
 theorem oriented_integral_change_of_variables:
   fixes g :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
     and T :: "real ^ 'n \<Rightarrow> real"
@@ -14,16 +17,7 @@ theorem oriented_integral_change_of_variables:
   shows "integral (g ` S) T =
     integral S (pull_top g T)"
 proof -
-  have der: "(g has_derivative frechet_derivative g (at x))
-      (at x within S)" if "x \<in> S" for x
-  proof -
-    have "(g has_derivative frechet_derivative g (at x)) (at x)"
-      using dg[OF that]
-      by (simp add: frechet_derivative_works)
-    then show ?thesis
-      by (rule has_derivative_at_withinI)
-  qed
-  have det_eq: "eucl.det (frechet_derivative g (at x)) =
+    have det_eq: "eucl.det (frechet_derivative g (at x)) =
       Determinants.det (jacobian g (at x))"
     if "x \<in> S" for x
     using eucl_det_conv_matrix_det
@@ -32,19 +26,11 @@ proof -
   have cov: "integral (g ` S) T =
     integral S (\<lambda>x.
       \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R T (g x))"
-  proof (rule integral_change_of_variables
-      [where f=T and g=g and g'="\<lambda>x. frechet_derivative g (at x)"
-        and S=S])
-    show "S \<in> sets lebesgue" by (rule measurable)
-    show "\<And>x. x \<in> S \<Longrightarrow>
-      (g has_derivative frechet_derivative g (at x)) (at x within S)"
-      by (rule der)
-    show "inj_on g S" by (rule inj)
-    show "T absolutely_integrable_on (g ` S) \<or>
-      (\<lambda>x. \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R
-        T (g x)) absolutely_integrable_on S"
-      using integrable by blast
-  qed
+  proof (intro inj measurable integral_change_of_variables)
+    show "(g has_derivative frechet_derivative g (at x)) (at x within S)" 
+      if "x \<in> S" for x
+      using dg frechet_derivative_works has_derivative_at_withinI that by blast
+  qed (use integrable in blast)
   have eq: "(\<lambda>x.
       \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R T (g x)) x =
       pull_top g T x" if "x \<in> S" for x
@@ -118,15 +104,13 @@ lemma integral_common_refinement:
     (\<Sum>i\<in>I. \<Sum>j\<in>J.
       integral S (\<lambda>x. rho i x * tau j x * T x))"
 proof -
-  have partition: "(\<Sum>ij\<in>I \<times> J.
-      rho (fst ij) x * tau (snd ij) x) = 1"
+  have partition: "(\<Sum>ij\<in>I \<times> J. rho (fst ij) x * tau (snd ij) x) = 1"
     if "x \<in> S" for x
   proof -
     have "(\<Sum>ij\<in>I \<times> J.
         rho (fst ij) x * tau (snd ij) x) =
       (\<Sum>i\<in>I. \<Sum>j\<in>J. rho i x * tau j x)"
-      by (simp only: sum.cartesian_product, rule sum.cong)
-         (auto split: prod.splits)
+    by (simp add: case_prod_unfold sum.cartesian_product)
     also have "\<dots> =
       (\<Sum>i\<in>I. rho i x) * (\<Sum>j\<in>J. tau j x)"
       by (rule sum_product[symmetric])
@@ -147,11 +131,8 @@ proof -
     by (rule integral_finite_partition
       [OF finite_cartesian_product[OF finiteI finiteJ]
         partition int])
-  also have "\<dots> =
-    (\<Sum>i\<in>I. \<Sum>j\<in>J.
-      integral S (\<lambda>x. rho i x * tau j x * T x))"
-    by (simp only: sum.cartesian_product, rule sum.cong)
-       (auto split: prod.splits)
+  also have "\<dots> = (\<Sum>i\<in>I. \<Sum>j\<in>J. integral S (\<lambda>x. rho i x * tau j x * T x))"
+    by (simp add: case_prod_beta' sum.cartesian_product)
   finally show ?thesis .
 qed
 
@@ -164,8 +145,7 @@ lemma absolutely_integrable_compact_support:
   shows "f absolutely_integrable_on S"
 proof -
   have bounded: "bounded (f ` K)"
-    by (rule compact_imp_bounded)
-       (rule compact_continuous_image[OF continuous compact])
+    using compact compact_continuous_image compact_imp_bounded continuous by blast
   obtain B where B: "0 < B" "\<And>x. x \<in> K \<Longrightarrow> norm (f x) \<le> B"
     using bounded unfolding bounded_pos by auto
   have K_borel: "K \<in> sets borel"
@@ -180,32 +160,16 @@ proof -
       \<in> borel_measurable lebesgue"
     using fm_borel by (simp add: measurable_completion)
   have intK: "f absolutely_integrable_on K"
-  proof (rule set_integrable_bound
-      [where f="\<lambda>_. B" and M=lebesgue and A=K])
+  proof (rule set_integrable_bound)
     show "(\<lambda>_. B) absolutely_integrable_on K"
       using K_measurable by simp
     show "set_borel_measurable lebesgue K f"
       using fm_lebesgue by (simp add: set_borel_measurable_def)
-    show "AE x in lebesgue.
-      x \<in> K \<longrightarrow> norm (f x) \<le> norm ((\<lambda>_. B) x)"
+    show "AE x in lebesgue. x \<in> K \<longrightarrow> norm (f x) \<le> norm ((\<lambda>_. B) x)"
       using B by (auto intro: always_eventually)
   qed
-  have eq: "(\<lambda>x. indicator S x *\<^sub>R f x) =
-    (\<lambda>x. indicator K x *\<^sub>R f x)"
-  proof (rule ext)
-    fix x
-    show "indicator S x *\<^sub>R f x = indicator K x *\<^sub>R f x"
-    proof (cases "x \<in> K")
-      case True
-      then have "x \<in> S"
-        using subset by auto
-      with True show ?thesis by simp
-    next
-      case False
-      then show ?thesis
-        using zero[of x] by (cases "x \<in> S") auto
-    qed
-  qed
+  have eq: "(\<lambda>x. indicator S x *\<^sub>R f x) = (\<lambda>x. indicator K x *\<^sub>R f x)"
+    using subset zero by (metis indicator_scaleR_eq_if subsetD)
   show ?thesis
     using intK unfolding set_integrable_def eq by simp
 qed
