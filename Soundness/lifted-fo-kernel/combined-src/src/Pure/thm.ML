@@ -163,6 +163,7 @@ sig
   val symmetric: thm -> thm
   val transitive: thm -> thm -> thm
   val beta_conversion: bool -> conv
+  val normalise: thm -> thm
   val eta_conversion: conv
   val eta_long_conversion: conv
   val abstract_rule: string -> cterm -> thm -> thm
@@ -1614,6 +1615,30 @@ fun beta_conversion full (ct as Cterm {cert, t, T, maxidx, sorts}) =
       hyps = [],
       tpairs = [],
       prop = Logic.mk_equals (t, t')})
+  end;
+
+(*Beta-normalise a theorem and its flex-flex pairs without constructing
+  intermediate equality theorems.  The empty environment performs no schematic
+  substitution: it only contracts beta redexes. *)
+fun normalise (th as Thm (der, {cert, tags, maxidx, constraints, shyps, hyps, tpairs, prop})) =
+  let
+    val normt = Envir.beta_norm;
+    val prop' = normt prop;
+    val tpairs' = map (apply2 normt) tpairs;
+  in
+    if prop' = prop andalso tpairs' = tpairs then th
+    else
+      let
+        val thy = Context.certificate_theory cert handle ERROR msg =>
+          raise CONTEXT (msg, [], [], [th], NONE);
+        val env = Envir.empty maxidx;
+        fun zproof p = ZTerm.norm_proof thy env [full_prop_of th] p;
+        fun proof p = Proofterm.norm_proof_remove_types env p;
+      in
+        Thm (deriv_rule1 zproof proof der,
+          {cert = cert, tags = tags, maxidx = maxidx, constraints = constraints,
+           shyps = shyps, hyps = hyps, tpairs = tpairs', prop = prop'})
+      end
   end;
 
 fun eta_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =

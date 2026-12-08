@@ -21,7 +21,7 @@ diff -ruN a/src/Pure/ROOT.ML b/src/Pure/ROOT.ML
 diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 --- /dev/null
 +++ b/src/Pure/derived_resolution.ML
-@@ -0,0 +1,585 @@
+@@ -0,0 +1,522 @@
 +(*
 + * Copyright (c) 2026 Apple Inc. All rights reserved.
 + * Copyright (c) 1986-2026 University of Cambridge,
@@ -43,8 +43,8 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +  1. normalise and certify the ranges of the environment;
 +  2. instantiate rule and state with the environment (Thm.instantiate_beta),
 +     renaming the rule's Vars that occur only in the new premises as
-+     Thm.bicompose does (rename_bvars); beta-normalise where the kernel does
-+     (Thm.beta_conversion);
++     Thm.bicompose does (rename_bvars); beta-normalise theorems directly
++     (Thm.normalise);
 +  3. where the main pair is not yet alpha-eta-equal, rewrite the rule
 +     (Thm.equal_elim) with an equation derived by congruence, closing the
 +     disagreements with the flex-flex pairs (Thm.assume_tpair) or by eta;
@@ -54,42 +54,6 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +  5. adjust flex-flex pairs to match the kernel's (Thm.cut_tpair), set maxidx
 +     (Thm.adjust_maxidx_thm) and bound names (Thm.renamed_prop).
 +*)
-+
-+(*The few conversions needed below are built directly from Thm primitives.
-+  This keeps the derivation independent of Conv, which is loaded after Drule.*)
-+structure Resolution_Conv =
-+struct
-+val all_conv = Thm.reflexive;
-+
-+fun combination_conv cv1 cv2 ct =
-+  let val (f, x) = Thm.dest_comb ct
-+  in Thm.combination (cv1 f) (cv2 x) end;
-+fun arg_conv cv = combination_conv all_conv cv;
-+
-+fun implies_conv cv1 cv2 ct =
-+  combination_conv (arg_conv cv1) cv2 ct;
-+fun implies_concl_conv cv = arg_conv cv;
-+
-+fun implies_cong ct thA thB =
-+  let val cimp = Thm.dest_fun (Thm.dest_fun ct)
-+  in Thm.combination (Thm.combination (Thm.reflexive cimp) thA) thB end;
-+
-+fun prems_conv 0 _ ct = all_conv ct
-+  | prems_conv n cv ct =
-+      (case try Thm.dest_implies ct of
-+        NONE => all_conv ct
-+      | SOME (A, B) => implies_cong ct (cv A) (prems_conv (n - 1) cv B));
-+
-+fun concl_conv 0 cv ct = cv ct
-+  | concl_conv n cv ct =
-+      (case try Thm.dest_implies ct of
-+        NONE => cv ct
-+      | SOME (A, B) => implies_cong ct (all_conv A) (concl_conv (n - 1) cv B));
-+
-+fun fconv_rule cv th =
-+  let val eq = cv (Thm.cprop_of th)
-+  in if Thm.is_reflexive eq then th else Thm.equal_elim eq th end;
-+end;
 +
 +signature DERIVED_RESOLUTION =
 +sig
@@ -110,31 +74,9 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +fun ctyp_of context T = Thm.global_ctyp_of (Context.theory_of context) T;
 +
 +
-+(** beta-normalisation of parts of a theorem **)
++(** beta equality for terms **)
 +
 +val beta = Thm.beta_conversion true;
-+
-+(* premise i *)
-+fun prem_conv i cv =
-+  Resolution_Conv.concl_conv (i - 1)
-+    (Resolution_Conv.implies_conv cv Resolution_Conv.all_conv);
-+
-+(* below parameters and the first n assumptions, like norm_term_skip *)
-+fun skip_conv 0 cv ct = cv ct
-+  | skip_conv n cv ct =
-+      (case Thm.term_of ct of
-+        Const ("Pure.all", _) $ Abs (x, _, _) =>
-+          let val (cy, cb) = Thm.dest_abs_global (Thm.dest_arg ct)
-+          in Resolution_Conv.arg_conv (K (Thm.abstract_rule x cy (skip_conv n cv cb))) ct end
-+      | Const ("Pure.imp", _) $ _ $ _ =>
-+          Resolution_Conv.implies_concl_conv (skip_conv (n - 1) cv) ct
-+      | _ => cv ct);
-+
-+val beta_fix = Resolution_Conv.fconv_rule beta;
-+fun beta_concl n = Resolution_Conv.fconv_rule (Resolution_Conv.concl_conv n beta);
-+fun beta_prem i = Resolution_Conv.fconv_rule (prem_conv i beta);
-+fun beta_prems m skip = Resolution_Conv.fconv_rule (Resolution_Conv.prems_conv m (skip_conv skip beta));
-+
 +
 +(** certified instantiation from the untrusted env **)
 +
@@ -332,7 +274,8 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +                    end))
 +      end
 +    and comb cfs names (f $ a) cs =
-+          Resolution_Conv.combination_conv (comb cfs names f) (deq cfs names a) cs
++          let val (cf, ca) = Thm.dest_comb cs
++          in Thm.combination (comb cfs names f cf) (deq cfs names a ca) end
 +      | comb _ _ _ cs = Thm.reflexive cs;
 +    val names =
 +      Name.build_context
@@ -370,7 +313,7 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +fun finish target th =
 +  if Thm.prop_of th aconv target then Thm.renamed_prop target th
 +  else
-+    let val th' = beta_fix th in
++    let val th' = Thm.normalise th in
 +      if Thm.prop_of th' aconv target then Thm.renamed_prop target th' else th
 +    end;
 +
@@ -451,13 +394,10 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +    val rho = var_renaming As0 oldAs;
 +    val rule_inst =
 +      if empty andalso null rho then orule
-+      else
-+        instantiate context env rho orule
-+        |> not empty ? beta_prems nsubgoal
-+            (if lifted andalso above then nlift + (if eres then 1 else 0) else 0);
++      else instantiate context env rho orule |> Thm.normalise;
 +    val state_inst =
 +      if empty orelse above then state
-+      else instantiate context env [] state |> beta_fix;
++      else instantiate context env [] state |> Thm.normalise;
 +
 +    (* 3: align the main pairs: the conclusion of the rule with subgoal i; for eres, also the
 +       conclusion of the major premise with its assumption n *)
@@ -478,8 +418,8 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +        (true, true) => (rule_inst, state_inst, (true, true))
 +      | _ =>
 +          let
-+            val rule' = rule_inst |> beta_concl nsubgoal |> eres ? beta_prem 1;
-+            val state' = beta_prem i state_inst;
++            val rule' = Thm.normalise rule_inst;
++            val state' = Thm.normalise state_inst;
 +          in (rule', state', aligned rule' state') end);
 +    val rule_aligned =
 +      if ok_B andalso ok_A then rule_norm
@@ -528,7 +468,6 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +      else
 +        let
 +          val rule_rho = if null rho then orule else instantiate context (Envir.empty 0) rho orule;
-+          val skip_rule = if lifted andalso above then nlift else 0;
 +          (* premise j (from 0) of the rule part: flattened *)
 +          fun flatten_prem j th =
 +            let
@@ -537,9 +476,7 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +                compose opt_ctxt {flatten = true, eres = false, skip = 0} (Thm.trivial cA, 1) 1
 +                  (Thm.trivial cA)
 +                |> instantiate context env []
-+                |> beta_prems 1 skip_rule
-+                |> Resolution_Conv.fconv_rule
-+                    (Resolution_Conv.concl_conv 1 (skip_conv skip_rule beta));
++                |> Thm.normalise;
 +            in
 +              compose opt_ctxt {flatten = false, eres = false, skip = 0} (flat_imp, 1) (i + j) th
 +            end;
@@ -568,8 +505,8 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +    fun aligned st =
 +      let val (close, asms, concl) = Logic.assum_problems (~1, Logic.nth_prem (i, Thm.prop_of st))
 +      in Envir.aeconv (close (nth asms (n - 1)), close concl) end;
-+    val state_inst = if empty then state else instantiate context env [] state |> beta_fix;
-+    val state_norm = if aligned state_inst then state_inst else beta_prem i state_inst;
++    val state_inst = if empty then state else instantiate context env [] state |> Thm.normalise;
++    val state_norm = if aligned state_inst then state_inst else Thm.normalise state_inst;
 +    val state_aligned =
 +      if aligned state_norm then state_norm
 +      else
@@ -594,7 +531,7 @@ diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
 +    val eqs = tpair_eqs context tpairs';
 +  in
 +    instantiate context env [] th
-+    |> beta_fix
++    |> Thm.normalise
 +    |> fix_tpairs context eqs tpairs'
 +    |> Thm.adjust_maxidx_thm
 +        (fold Term.maxidx_term (Thm.terms_of_tpairs tpairs') (Term.maxidx_of_term prop'))
@@ -1016,7 +953,15 @@ diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
 diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
 --- a/src/Pure/thm.ML
 +++ b/src/Pure/thm.ML
-@@ -202,6 +202,34 @@
+@@ -163,6 +163,7 @@
+   val symmetric: thm -> thm
+   val transitive: thm -> thm -> thm
+   val beta_conversion: bool -> conv
++  val normalise: thm -> thm
+   val eta_conversion: conv
+   val eta_long_conversion: conv
+   val abstract_rule: string -> cterm -> thm -> thm
+@@ -202,6 +203,34 @@
    val theory_names_of_arity: {long: bool} -> theory -> string * class -> string list
    val add_classrel: thm -> theory -> theory
    val add_arity: thm -> theory -> theory
@@ -1051,7 +996,38 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  end;
  
  structure Thm: THM =
-@@ -1797,47 +1825,117 @@
+@@ -1588,6 +1617,30 @@
+       prop = Logic.mk_equals (t, t')})
+   end;
+ 
++(*Beta-normalise a theorem and its flex-flex pairs without constructing
++  intermediate equality theorems.  The empty environment performs no schematic
++  substitution: it only contracts beta redexes. *)
++fun normalise (th as Thm (der, {cert, tags, maxidx, constraints, shyps, hyps, tpairs, prop})) =
++  let
++    val normt = Envir.beta_norm;
++    val prop' = normt prop;
++    val tpairs' = map (apply2 normt) tpairs;
++  in
++    if prop' = prop andalso tpairs' = tpairs then th
++    else
++      let
++        val thy = Context.certificate_theory cert handle ERROR msg =>
++          raise CONTEXT (msg, [], [], [th], NONE);
++        val env = Envir.empty maxidx;
++        fun zproof p = ZTerm.norm_proof thy env [full_prop_of th] p;
++        fun proof p = Proofterm.norm_proof_remove_types env p;
++      in
++        Thm (deriv_rule1 zproof proof der,
++          {cert = cert, tags = tags, maxidx = maxidx, constraints = constraints,
++           shyps = shyps, hyps = hyps, tpairs = tpairs', prop = prop'})
++      end
++  end;
++
+ fun eta_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =
+   let
+     fun zproof () =
+@@ -1797,47 +1850,117 @@
  
  
  
@@ -1208,7 +1184,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  
  
  (*Generalization of fixed variables
-@@ -1871,7 +1969,7 @@
+@@ -1871,7 +1994,7 @@
        val maxidx' = maxidx_tpairs tpairs' (maxidx_of_term prop');
  
        val zproof = ZTerm.generalize_proof (tfrees, frees) idx;
@@ -1217,7 +1193,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
      in
        Thm (deriv_rule1 zproof proof der,
         {cert = cert,
-@@ -2256,7 +2354,7 @@
+@@ -2256,7 +2379,7 @@
      end;
  
  (*Solve subgoal Bi of proof state B1...Bn/C by assumption. *)
@@ -1226,7 +1202,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
    let
      val Thm (der, {cert, maxidx, constraints, shyps, hyps, ...}) = state;
      val (context, cert') = make_context_certificate [state] opt_ctxt cert;
-@@ -2287,14 +2385,27 @@
+@@ -2287,14 +2410,27 @@
  
      val (close, asms, concl) = Logic.assum_problems (~1, Bi);
      val concl' = close concl;
@@ -1259,7 +1235,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  
  (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
    Checks if Bi's conclusion is alpha/eta-convertible to one of its assumptions*)
-@@ -2472,13 +2583,7 @@
+@@ -2472,13 +2608,7 @@
                in if x = y then Abs (x, T, term t) else Abs (y, T, Same.commit term t) end
            | term (t $ u) = (term t $ Same.commit term u handle Same.SAME => t $ term u)
            | term _ = raise Same.SAME;
@@ -1274,7 +1250,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
    end;
  
  
-@@ -2532,8 +2637,8 @@
+@@ -2532,8 +2662,8 @@
  *)
  local exception COMPOSE in
  
@@ -1285,7 +1261,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
    let
      val Thm (sder, {maxidx=smax, constraints = constraints2, shyps = shyps2, hyps = hyps2, ...}) = state
      and Thm (rder, {maxidx=rmax, constraints = constraints1, shyps = shyps1, hyps = hyps1,
-@@ -2581,22 +2686,26 @@
+@@ -2581,22 +2711,26 @@
              prop = Logic.list_implies normp,
              cert = cert})
        in Seq.cons th thq end handle COMPOSE => thq;
@@ -1319,7 +1295,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
            handle TERM _ => raise THM("bicompose: 1st premise", 0, [orule])
        end;
      val BBi = if lifted then strip_assums2 (B, Bi) else (B, Bi);
-@@ -2612,24 +2721,59 @@
+@@ -2612,24 +2746,59 @@
              fun tryasms [] _ = Seq.empty
                | tryasms (asm :: rest) n =
                    if Term.could_unify (asm, concl) then
@@ -1391,7 +1367,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  
      val env0 = Envir.empty (Int.max (rmax, smax));
    in
-@@ -2640,8 +2784,13 @@
+@@ -2640,8 +2809,13 @@
  
  end;
  
@@ -1407,7 +1383,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  
  (*Quick test whether rule is resolvable with the subgoal with hyps Hs
    and conclusion B.  If eres_flg then checks 1st premise of rule also*)
-@@ -2654,13 +2803,13 @@
+@@ -2654,13 +2828,13 @@
  
  (*Bi-resolution of a state with a list of (flag,rule) pairs.
    Puts the rule above:  rule/state.  Renames vars in the rules. *)
@@ -1423,7 +1399,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
              (state, (stpairs, Bs, Bi, C), true);
          fun res [] = Seq.empty
            | res ((eres_flg, rule)::brules) =
-@@ -2671,6 +2820,9 @@
+@@ -2671,6 +2845,9 @@
                                 res brules))
                else res brules
      in  Seq.flat (res brules)  end;

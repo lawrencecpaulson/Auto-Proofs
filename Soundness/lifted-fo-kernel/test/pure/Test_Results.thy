@@ -18,7 +18,8 @@ text \<open>
   variables, flattening, match mode, beta redexes in the state.  Every case prints
   its results in full (raw proposition with bound names, raw flex-flex pairs in
   order, maxidx, sort hypotheses, number of hypotheses and premises).  The output
-  must be identical with and without the patch.
+  should agree with the unpatched results, apart from beta redexes that the
+  trusted theorem normalizer may contract.
 \<close>
 
 typedecl i

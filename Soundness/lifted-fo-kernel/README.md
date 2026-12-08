@@ -119,8 +119,12 @@ implies_elim                                cut_tpair
    (`Thm.cut_tpair`). Pairs that are now solved are discharged by a derived
    equation; this is where inherited flex-flex pairs disappear.
 
-This keeps existing theorems unchanged. Whether `tpairs` should eventually be
-removed altogether is a separate question. Without `tpairs`, the two new
+The derived theorems are unchanged up to beta normalization. The trusted
+`Thm.normalise` operation contracts beta redexes in propositions and flex-flex
+pairs directly, without constructing conversion theorems. In particular, it
+may contract a redex in an unrelated premise that the original resolution
+left untouched. Whether `tpairs` should eventually be removed altogether is a
+separate question. Without `tpairs`, the two new
 primitives would not be needed either.
 
 ### Example 1: a new flex-flex pair
