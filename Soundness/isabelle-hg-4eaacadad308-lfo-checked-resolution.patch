@@ -1,0 +1,958 @@
+--- a/src/Pure/ROOT.ML
++++ b/src/Pure/ROOT.ML
+@@ -178,6 +178,7 @@
+ ML_file "defs.ML";
+ ML_file "pattern.ML";
+ ML_file "unify.ML";
++ML_file "lifted_fo_unify.ML";
+ ML_file "theory.ML";
+ ML_file "thm_name.ML";
+ ML_file "pure_deriv.ML";
+@@ -193,6 +194,7 @@
+ ML_file "facts.ML";
+ ML_file "global_theory.ML";
+ ML_file "pure_thy.ML";
++ML_file "resolution.ML";
+ ML_file "drule.ML";
+ ML_file "morphism.ML";
+ ML_file "variable.ML";
+--- a/src/Pure/pattern.ML
++++ b/src/Pure/pattern.ML
+@@ -17,6 +17,7 @@
+   val unify_trace_failure: bool Config.T
+   val unify_types: Context.generic -> typ * typ -> Envir.env -> Envir.env
+   val unify: Context.generic -> term * term -> Envir.env -> Envir.env
++  val rigid_head: Envir.env -> term -> bool
+   exception MATCH
+   val match: theory -> term * term -> Type.tyenv * Envir.tenv -> Type.tyenv * Envir.tenv
+   val first_order_match: theory -> term * term
+@@ -121,6 +122,16 @@
+   | ints_of _              = raise Pattern;
+ 
+ fun ints_of' env ts = ints_of (map (Envir.head_norm env) ts);
++
++fun rigid_head env t =
++  (case head_of (Envir.head_norm env t) of
++    Var _ => false
++  | Abs _ => false
++  | _ => true);
++
++fun rigid_occurs(F,t,env) = case strip_comb (strip_abs_body (Envir.head_norm env t)) of
++      (Var(G,_),ts) => F=G andalso forall (rigid_head env) ts
++    | (_,ts) => exists (fn u => rigid_occurs(F,u,env)) ts;
+ 
+ 
+ fun app (s,(i::is)) = app (s$Bound(i),is)
+@@ -267,7 +278,9 @@
+      else fold (unif context binders) (ss~~ts) env
+ 
+ and flexrigid context (params as (env,binders,F,Fty,is,t)) =
+-      if occurs(F,t,env) then (ocheck_fail context (F,t,binders,env); raise Unif)
++      if occurs(F,t,env) then
++        if rigid_occurs(F,t,env) then (ocheck_fail context (F,t,binders,env); raise Unif)
++        else raise Pattern
+       else (let val (u,env') = proj(t,env,binders,is)
+             in Envir.update ((F, Fty), mkabs (binders, is, u)) env' end
+             handle Unif => (proj_fail context params; raise Unif));
+--- a/src/Pure/unify.ML
++++ b/src/Pure/unify.ML
+@@ -131,13 +131,15 @@
+ 
+ Condition for detecting non-unifable terms: [ section 5.3 of Huet (1975) ]
+    a rigid path to the variable, appearing with no arguments.
+-Here completeness is sacrificed in order to reduce danger of divergence:
+-   reject ALL rigid paths to the variable.
++An applied self-occurrence is rigid only when all arguments have rigid heads.
++Otherwise it may disappear after substitution and beta-reduction, so continue
++with nonrigid search.
+ Could check for rigid paths to bound variables that are out of scope.
+ Not necessary because the assignment test looks at variable's ENTIRE rbinder.
+ 
+ Treatment of head(arg1,...,argn):
+-If head is a variable then no rigid path, switch to nonrigid search
++If head is an unassigned variable, reject an applied self-occurrence only
++when all arguments have rigid heads; otherwise switch to nonrigid search
+ for arg1,...,argn.
+ If head is an abstraction then possibly no rigid path (head could be a
+    constant function) so again use nonrigid search.  Happens only if
+@@ -171,7 +173,9 @@
+       | occur (t as f $ _) =  (*switch to nonrigid search?*)
+           (case head_of_in env f of
+             Var (w,_) => (*w is not assigned*)
+-              if Var_Name.eq (v, w) then Rigid
++              if Var_Name.eq (v, w) andalso
++                forall (Pattern.rigid_head env) (snd (strip_comb t))
++              then Rigid
+               else nonrigid t
+           | Abs _ => nonrigid t (*not in normal form*)
+           | _ => occomb t)
+@@ -411,10 +415,11 @@
+ 
+ (*force eta-expansion even if a type variable has been instantiated with a function type*)
+ fun eta_expand_dpair Es (rbinder, t, u) =
+-  let val j = length Es;
+-      val bs = map Bound (j - 1 downto 0);
+-  in
+-     (rev (map (pair "") Es) @ rbinder, list_comb (incr_boundvars j t, bs),
++  let
++    val j = length Es;
++    val bs = map Bound (j - 1 downto 0);
++  in
++    (rev (map (pair "") Es) @ rbinder, list_comb (incr_boundvars j t, bs),
+       list_comb (incr_boundvars j u, bs))
+   end;
+ 
+@@ -442,8 +447,8 @@
+   end;
+ 
+ 
+-(*If an argument contains a banned Bound, then it should be deleted.
+-  But if the only path is flexible, this is difficult; the code gives up!
++(*Deleting an argument containing a banned Bound may lose solutions.
++  If the Bound cannot safely be removed, keep the original flex-flex pair.
+   In \<lambda>x y. ?a x \<equiv>\<^sup>? \<lambda>x y. ?b (?c y) should we instantiate ?b or ?c *)
+ exception CHANGE_FAIL;   (*flexible occurrence of banned variable, or other reason to quit*)
+ 
+@@ -486,9 +491,12 @@
+       | change lev t = t;
+   in change 0 end;
+ 
+-(*Change indices, delete the argument if it contains a banned Bound*)
+-fun change_arg banned {j, t, T} args : flarg list =
+-  if rigid_bound (0, banned) t then args  (*delete argument!*)
++(*del means every argument has a rigid head after eta-contraction.
++  Otherwise the head may use a nonrigid argument to erase a banned Bound.
++  If change_bnos then encounters the Bound, CHANGE_FAIL makes clean_ffpair
++  retain the original flex-flex pair as a constraint.*)
++fun change_arg del banned {j, t, T} args : flarg list =
++  if del andalso rigid_bound (0, banned) t then args  (*delete argument!*)
+   else {j = j, t = change_bnos banned t, T = T} :: args;
+ 
+ 
+@@ -519,7 +527,10 @@
+     val (Var (v, T), ts) = strip_comb t;
+     val (Ts, U) = Envir.strip_type env T
+     and js = length ts - 1  downto 0;
+-    val args = sort_args (fold_rev (change_arg banned) (flexargs (js, ts, Ts)) [])
++    val del =
++      forall (fn t =>
++        (case head_of (Envir.eta_contract t) of Var _ => false | Abs _ => false | _ => true)) ts;
++    val args = sort_args (fold_rev (change_arg del banned) (flexargs (js, ts, Ts)) [])
+     val ts' = map #t args;
+   in
+     if decreasing (length Ts) args then (env, (list_comb (Var (v, T), ts')))
+--- /dev/null
++++ b/src/Pure/lifted_fo_unify.ML
+@@ -0,0 +1,289 @@
++(*
++ * Copyright (c) 2026 Apple Inc. All rights reserved.
++ * Copyright (c) 1986-2026 University of Cambridge,
++ *   Technische Universitaet Muenchen, and contributors.
++ *
++ * Parts of this file are derived from src/Pure/pattern.ML and src/Pure/unify.ML.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *)
++
++(*  Title:      Pure/lifted_fo_unify.ML
++
++The lifted first-order unifier.  Its fragment:
++
++  - first-order unification (bare variables bound to subterms of the input);
++  - the lifted rule: a variable applied to a run of distinct bound variables,
++    ?F (Bound (d+m-1)) ... (Bound d) =?= t, is solved by
++    ?F := %x(d+m-1) ... x(d). t', where t' is t with its loose bound variables
++    lowered by d, provided that t mentions no other bound variable.  Lifting
++    (Logic.lift_all) produces exactly such terms, nearly always with d = 0 and
++    all enclosing binders, where t' = t.
++
++For everything else the outer resolution layer runs Unify.unifiers.  The kernel
++checks its candidate data before constructing a theorem.
++*)
++
++signature LIFTED_FO_UNIFY =
++sig
++  datatype result = Solved of Envir.env | Clash | Outside
++  val unify: Context.generic -> Envir.env -> (term * term) list -> result
++end;
++
++structure Lifted_FO_Unify: LIFTED_FO_UNIFY =
++struct
++
++datatype result = Solved of Envir.env | Clash | Outside;
++
++exception OUT;          (* not in the fragment *)
++exception CLASH;        (* no unifier *)
++exception NONPATTERN;   (* Pattern.unify would raise Pattern: Unify.unifiers runs Huet *)
++
++(* ?v occurs in t, modulo assigned variables *)
++fun occurs env v =
++  let
++    fun occ (Var (w, T)) = (case Envir.lookup env (w, T) of SOME u => occ u | NONE => v = w)
++      | occ (t $ u) = occ t orelse occ u
++      | occ (Abs (_, _, t)) = occ t
++      | occ _ = false;
++  in occ end;
++
++(* %x_i1 ... x_im. t for is = [i1, ..., im] (indices into binders x_i) *)
++fun abstract binders is t =
++  fold_rev (fn i => fn b => let val (x, T) = nth binders i in Abs (x, T, b) end) is t;
++
++(* SOME d iff is = [d+m-1, ..., d+1, d] *)
++fun run is =
++  let
++    fun desc (i :: (rest as j :: _)) = i = j + 1 andalso desc rest
++      | desc _ = true;
++  in if desc is then SOME (if null is then 0 else List.last is) else NONE end;
++
++
++(** pattern order: Pattern.unify on the fragment **)
++
++(* arguments of a flex term (Pattern.ints_of') *)
++fun bounds env ts =
++  let
++    val is = map (fn t => (case Envir.head_norm env t of Bound i => i | _ => raise NONPATTERN)) ts;
++  in if has_duplicates (op =) is then raise NONPATTERN else is end;
++
++(* t has no Var and no beta-redex, and its loose bound variables lie in [lo, hi);
++   then Pattern.proj (pattern.ML:162) only renumbers them *)
++fun plain lo hi =
++  let
++    fun ok k (Bound i) = i < k orelse lo <= i - k andalso i - k < hi
++      | ok k (Abs (_, _, b)) = ok (k + 1) b
++      | ok _ (Var _) = false
++      | ok _ (Abs _ $ _) = false
++      | ok k (t $ u) = ok k t andalso ok k u
++      | ok _ _ = true;
++  in ok 0 end;
++
++(* ?F xs =?= t, t rigid (Pattern.flexrigid).  If xs are all the binders in order,
++   Pattern.proj leaves t alone; otherwise t must be plain *)
++fun flexrigid binders (F, T) is t env =
++  (case run is of
++    NONE => raise OUT
++  | SOME d =>
++      (*A self-occurrence below a flexible head may disappear after substitution;
++         let the general unifier decide, as in the patched Pattern.flexrigid.*)
++      if occurs env F t then raise OUT
++      else if d = 0 andalso length is = length binders then
++        Envir.update ((F, T), abstract binders is t) env
++      else if plain d (d + length is) t then
++        Envir.update ((F, T), abstract binders is (Term.incr_boundvars (~ d) t)) env
++      else raise OUT);
++
++(* ?F xs =?= ?G ys (Pattern.flexflex2): the larger variable is bound.  Only the case
++   where ys is a subset of xs, which doesn't need a new variable. *)
++fun flexflex binders (F, T, is) (G, U, js) env =
++  let
++    val ((X, XT, xs), (Y, YT, ys)) =
++      if Term_Ord.indexname_ord (G, F) = LESS then ((F, T, is), (G, U, js))
++      else ((G, U, js), (F, T, is));
++  in
++    (case run xs of
++      NONE => raise OUT
++    | SOME d =>
++        if subset (op =) (ys, xs) then
++          Envir.update ((X, XT),
++            abstract binders xs (list_comb (Var (Y, YT), map (fn j => Bound (j - d)) ys))) env
++        else raise OUT)
++  end;
++
++fun unif context binders (s, t) env =
++  (case (Envir.head_norm env s, Envir.head_norm env t) of
++    (Abs (x, T, s'), Abs (y, U, t')) =>
++      unif context ((if x = "" then y else x, T) :: binders) (s', t')
++        (Pattern.unify_types context (T, U) env)
++  | (Abs (x, T, s'), t') =>
++      unif context ((x, T) :: binders) (s', Term.incr_boundvars 1 t' $ Bound 0) env
++  | (s', Abs (y, U, t')) =>
++      unif context ((y, U) :: binders) (Term.incr_boundvars 1 s' $ Bound 0, t') env
++  | (s', t') => cases context binders (s', t') env)
++
++and cases context binders (s, t) env =
++  (case (strip_comb s, strip_comb t) of
++    ((Var (F, T), ss), (Var (G, U), ts)) =>
++      let val is = bounds env ss and js = bounds env ts in
++        if F = G then (if is = js then env else raise OUT)
++        else flexflex binders (F, T, is) (G, U, js) env
++      end
++  | ((Var F, ss), _) => flexrigid binders F (bounds env ss) t env
++  | (_, (Var F, ts)) => flexrigid binders F (bounds env ts) s env
++  | ((Const (a, T), ss), (Const (b, U), ts)) =>
++      if a = b then args context binders (ss, ts) (Pattern.unify_types context (T, U) env)
++      else raise CLASH
++  | ((Free (a, T), ss), (Free (b, U), ts)) =>
++      if a = b then args context binders (ss, ts) (Pattern.unify_types context (T, U) env)
++      else raise CLASH
++  | ((Bound i, ss), (Bound j, ts)) =>
++      if i = j then args context binders (ss, ts) env else raise CLASH
++  | ((Abs _, _), _) => raise OUT
++  | (_, (Abs _, _)) => raise OUT
++  | _ => raise CLASH)
++
++and args context binders (ss, ts) env =
++  if length ss = length ts then fold2 (fn s => fn t => unif context binders (s, t)) ss ts env
++  else raise OUT;
++
++
++(** Huet order: Unify.hounifiers (unify.ML:593) on first-order problems **)
++
++fun is_funT tyenv T = (case Type.devar tyenv T of Type ("fun", _) => true | _ => false);
++
++(* Envir.head_norm on the fragment: only an assigned bare variable is replaced.
++   An assigned head with arguments, or a beta-redex, is not in the fragment. *)
++fun hnorm env (t as Var v) = (case Envir.lookup env v of SOME u => hnorm env u | NONE => t)
++  | hnorm env (t as _ $ _) =
++      (case head_of t of
++        Var v => if is_some (Envir.lookup env v) then raise OUT else t
++      | Abs _ => raise OUT
++      | _ => t)
++  | hnorm _ t = t;
++
++fun changed env t = (case head_of t of Var v => is_some (Envir.lookup env v) | _ => false);
++
++(* assignment at an empty binder (unify.ML:211) *)
++fun assign context (v, T) u env =
++  if occurs env v u then raise OUT
++  else
++    Envir.update ((v, T), u)
++      (Pattern.unify_types context (Envir.body_type env T, Envir.fastype env [] u) env);
++
++(* SIMPL0 (unify.ML:250): simplify t0 =?= u0 under binder types Ts
++   (innermost first).  T0, U0 are the types of t0, u0.
++   Flex-flex pairs are postponed as (t, u, T0, U0). *)
++fun simpl0 context (Ts, t0, u0, T0, U0) (env as Envir.Envir {tyenv, ...}, ff) =
++  let val t = hnorm env t0 and u = hnorm env u0 in
++    if t aconv u then (env, ff)
++    else
++      (case (t, u) of
++        (Abs (_, T, t'), Abs (_, U, u')) =>
++          let
++            val env' = Pattern.unify_types context (T, U) env;
++            val B1 = #2 (dest_funT (Type.devar tyenv T0));
++            val B2 = #2 (dest_funT (Type.devar tyenv U0));
++          in simpl0 context (T :: Ts, t', u', B1, B2) (env', ff) end
++      | (Abs _, _) => raise OUT
++      | (_, Abs _) => raise OUT
++      | _ =>
++          if is_funT tyenv T0 orelse is_funT tyenv U0 then raise OUT
++          else
++            (case (head_of t, head_of u) of
++              (Var (v, T), Var (w, U)) =>
++                if null Ts andalso v <> w andalso (is_Var t orelse is_Var u) then
++                  (Pattern.unify_types context (Envir.body_type env T, Envir.body_type env U) env,
++                    (t, u, T0, U0) :: ff)
++                else raise OUT
++            | (Var v, _) =>
++                if null Ts andalso is_Var t then (assign context v u env, ff) else raise OUT
++            | (_, Var v) =>
++                if null Ts andalso is_Var u then (assign context v t env, ff) else raise OUT
++            | _ => #3 (rigid context Ts (t, u) (env, ff))))
++  end
++
++(* rigid-rigid pair: heads first, then the arguments from left to right
++   (SIMRANDS, "simplify operands").  Result: the types of both sides and the new state. *)
++and rigid context Ts (f $ a, g $ b) st =
++      let
++        val (Tf, Ug, st') = rigid context Ts (f, g) st;
++        val (A, Ta) = dest_funT Tf and (B, Ub) = dest_funT Ug;
++      in (Ta, Ub, simpl0 context (Ts, a, b, A, B) st') end
++  | rigid _ _ (_ $ _, _) _ = raise OUT
++  | rigid _ _ (_, _ $ _) _ = raise OUT
++  | rigid context _ (Const (a, T), Const (b, U)) (env, ff) =
++      if a = b then (T, U, (Pattern.unify_types context (T, U) env, ff)) else raise CLASH
++  | rigid context _ (Free (a, T), Free (b, U)) (env, ff) =
++      if a = b then (T, U, (Pattern.unify_types context (T, U) env, ff)) else raise CLASH
++  | rigid _ Ts (Bound i, Bound j) st =
++      if i = j then
++        let val B = nth Ts i handle General.Subscript => raise OUT
++        in (B, B, st) end
++      else raise CLASH
++  | rigid _ _ (Abs _, _) _ = raise OUT
++  | rigid _ _ (_, Abs _) _ = raise OUT
++  | rigid _ _ _ _ = raise CLASH;
++
++(* SIMPL (unify.ML:293): SIMPL0 on every pair,
++   repeated while a postponed pair's head variable gets assigned. *)
++fun simpl context (env, dps) =
++  let
++    val (env', ff) = fold_rev (fn (t, u, T, U) => simpl0 context ([], t, u, T, U)) dps (env, []);
++  in
++    if exists (fn (t, u, _, _) => changed env' t orelse changed env' u) ff
++    then simpl context (env', ff) else (env', ff)
++  end;
++
++(* clean_term [] keeps a flex term iff its variable gets all its arguments *)
++fun full_app env t =
++  (case strip_comb t of
++    (Var (_, T), ts) => length (Envir.binder_types env T) = length ts
++  | _ => false);
++
++(* ff_assign (unify.ML:419) at an empty binder *)
++fun ff_assign context env (Var (vT as (v, T)), u) =
++      if occurs env v u then NONE
++      else
++        SOME (Envir.vupdate (vT, u)
++          (Pattern.unify_types context (Envir.body_type env T, Envir.fastype env [] u) env))
++  | ff_assign _ _ _ = NONE;
++
++(* add_ffpair (unify.ML:556): solve ?v ts =?= ?w us for v <> w, ts and us closed and
++   of base type, by binding a bare variable to the other side (larger variable first). *)
++fun add_ffpair context (t0, u0, _, _) env =
++  let val t = hnorm env t0 and u = hnorm env u0 in
++    (case (head_of t, head_of u) of
++      (Var (v, _), Var (w, _)) =>
++        if v = w then (if t aconv u then env else raise OUT)
++        else
++          let val (t', u') = if Term_Ord.indexname_ord (v, w) = LESS then (u, t) else (t, u) in
++            if full_app env t' andalso full_app env u' then
++              (case get_first (ff_assign context env) [(t', u'), (u', t')] of
++                SOME env' => env'
++              | NONE => raise OUT)
++            else raise OUT
++          end
++    | _ => raise OUT)
++  end;
++
++fun huet context env tus =
++  let
++    val dps = map (fn (t, u) => (t, u, Envir.fastype env [] t, Envir.fastype env [] u)) tus;
++    val (env', ff) = simpl context (env, dps);
++  in fold_rev (add_ffpair context) ff env' end;
++
++
++(** lifted first-order unifier **)
++
++(* try pattern order, and Huet order where Pattern.unify would raise Pattern *)
++fun unify context env tus =
++  Solved (fold (unif context []) tus env handle NONPATTERN => huet context env tus)
++    handle
++      OUT => Outside
++    | CLASH => Clash
++    | Pattern.Unif => Clash  (* only raised by Pattern.unify_types *)
++    | exn => if Exn.is_interrupt exn then Exn.reraise exn else Outside;
++
++end;
+--- a/src/Pure/thm.ML
++++ b/src/Pure/thm.ML
+@@ -201,6 +201,25 @@
+   val theory_names_of_arity: {long: bool} -> theory -> string * class -> string list
+   val add_classrel: thm -> theory -> theory
+   val add_arity: thm -> theory -> theory
++  datatype unifier = Trivial | Lifted_FO
++  val bicompose_unifier: unifier -> Proof.context option ->
++    {flatten: bool, match: bool, incremented: bool} ->
++    bool * thm * int -> int -> thm -> thm Seq.seq
++  datatype resolution_attempt =
++    Proven of thm |
++    Needs_HO of
++      {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++       resume: (Envir.env * (term * term) list) -> thm option} |
++    Needs_Smash of
++      {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++       resume: Envir.env -> thm option}
++  val assumption_attempt: Proof.context option -> int -> thm -> resolution_attempt Seq.seq
++  val flexflex_attempt: Proof.context option -> thm -> resolution_attempt Seq.seq
++  val bicompose_attempt: Proof.context option ->
++    {flatten: bool, match: bool, incremented: bool} ->
++    bool * thm * int -> int -> thm -> resolution_attempt Seq.seq
++  val biresolution_attempt: Proof.context option -> bool -> (bool * thm) list ->
++    int -> thm -> resolution_attempt Seq.seq
+ end;
+ 
+ structure Thm: THM =
+@@ -1794,34 +1813,189 @@
+ 
+ 
+ 
++(**** Unification for the composition rules ****)
++
++(*The kernel performs only lifted first-order unification.  A problem outside
++  that fragment is returned to the resolution layer as a request.*)
++
++(*The outer unifier supplies data, never a theorem.  Check its environment before
++  chasing assignments, then check every original disagreement modulo the proposed
++  residual pairs.  The latter check is congruence on beta-normal terms, with
++  alpha/eta equality at leaves and flex-flex pairs closed over their binders. *)
++fun check_resolution_unifier context initial pairs (env, tpairs) =
++  let
++    val thy = Context.theory_of context;
++    val tyenv = Envir.type_env env;
++    val tenv = Envir.term_env env;
++    val maxidx = Envir.maxidx_of env;
++    val _ =
++      if Vartab.fold (fn (xi, entry) => fn ok =>
++          ok andalso Vartab.lookup tyenv xi = SOME entry)
++            (Envir.type_env initial) true andalso
++         Vartab.fold (fn (xi, entry) => fn ok =>
++          ok andalso Vartab.lookup tenv xi = SOME entry)
++            (Envir.term_env initial) true
++      then () else raise TERM ("unifier changed the prepared environment", []);
++    fun check_type path xi =
++      if member (op =) path xi then raise TERM ("cyclic type unifier", [])
++      else
++        (case Vartab.lookup tyenv xi of
++          NONE => ()
++        | SOME (_, T) =>
++            List.app (check_type (xi :: path) o #1) (Term.add_tvarsT T []));
++    fun check_term path xi =
++      if member (op =) path xi then raise TERM ("cyclic term unifier", [])
++      else
++        (case Vartab.lookup tenv xi of
++          NONE => ()
++        | SOME (_, t) =>
++            List.app (check_term (xi :: path) o #1) (Term.add_vars t []));
++    val _ = Vartab.fold (fn (xi, _) => fn () => check_type [] xi) tyenv ();
++    val _ = Vartab.fold (fn (xi, _) => fn () => check_term [] xi) tenv ();
++    val normT = Envir.norm_type tyenv;
++    val norm = Envir.norm_term env;
++    val _ =
++      if maxidx < Envir.maxidx_of initial then
++        raise TERM ("unifier index decreased", [])
++      else ();
++    val _ =
++      Vartab.fold (fn (xi as (_, i), (S, T)) => fn () =>
++        let val U = normT T in
++          if i < 0 orelse i > maxidx orelse Term.maxidx_of_typ T > maxidx orelse
++              not (Sign.of_sort thy (U, S))
++          then raise TERM ("invalid type unifier", [])
++          else
++            (global_ctyp_of thy (TVar (xi, S));
++             global_ctyp_of thy T; global_ctyp_of thy U; ())
++        end) tyenv ();
++    val _ =
++      Vartab.fold (fn (xi as (_, i), (T, t)) => fn () =>
++        let
++          val u = norm t;
++          val c = global_cterm_of thy u;
++        in
++          if i < 0 orelse i > maxidx orelse
++              Term.maxidx_of_typ T > maxidx orelse
++              Term.maxidx_of_term t > maxidx orelse
++              typ_of_cterm c <> normT T
++          then raise TERM ("invalid term unifier", [Var (xi, T), t])
++          else
++            (global_cterm_of thy (Var (xi, T));
++             global_cterm_of thy (Term.map_types normT t); ())
++        end) tenv ();
++    val _ = List.app (fn (t, u) =>
++      let
++        val ct = global_cterm_of thy (Term.map_types normT t);
++        val cu = global_cterm_of thy (Term.map_types normT u);
++      in
++        if maxidx < fold Term.maxidx_term [t, u] ~1 orelse
++            maxidx < Int.max (maxidx_of_cterm ct, maxidx_of_cterm cu) orelse
++            typ_of_cterm ct <> typ_of_cterm cu
++        then raise TERM ("invalid residual pair", [t, u]) else ()
++      end) tpairs;
++    val residual = map (apply2 norm) tpairs;
++    fun binders (Abs (_, T, b), Abs (_, U, c)) =
++          if T = U then T :: binders (b, c) else []
++      | binders _ = [];
++    fun strip 0 t = t
++      | strip n (Abs (_, _, t)) = strip (n - 1) t
++      | strip _ t = t;
++    fun drop_vacuous (t, u) =
++      let
++        val Ts = binders (t, u);
++        val n = length Ts;
++        val (bt, bu) = (strip n t, strip n u);
++        val deps =
++          map_index (fn (j, _) =>
++            Term.loose_bvar1 (bt, n - 1 - j) orelse
++            Term.loose_bvar1 (bu, n - 1 - j)) Ts;
++        fun drop (d :: ds) (Abs (x, T, b)) (Abs (_, _, c)) =
++              let val (b', c') = drop ds b c in
++                if d then (Abs (x, T, b'), Abs (x, T, c'))
++                else (Term.incr_boundvars ~1 b', Term.incr_boundvars ~1 c')
++              end
++          | drop _ b c = (b, c);
++      in drop deps t u end;
++    fun same (t, u) (v, w) =
++      Envir.aeconv (t, v) andalso Envir.aeconv (u, w);
++    fun check bs (t, u) =
++      Envir.aeconv (t, u) orelse
++      let
++        val p = drop_vacuous (Logic.rlist_abs (rev bs, t), Logic.rlist_abs (rev bs, u));
++      in
++        exists (fn q => same p (drop_vacuous q) orelse same (swap p) (drop_vacuous q))
++          residual orelse
++        (case (t, u) of
++          (Abs (x, T, b), Abs (_, U, c)) =>
++            T = U andalso check (bs @ [(x, T)]) (b, c)
++        | (Abs (x, T, b), _) =>
++            check (bs @ [(x, T)]) (b, Term.incr_boundvars 1 u $ Bound 0)
++        | (_, Abs (x, T, c)) =>
++            check (bs @ [(x, T)]) (Term.incr_boundvars 1 t $ Bound 0, c)
++        | (f $ a, g $ b) => check bs (f, g) andalso check bs (a, b)
++        | _ => false)
++      end;
++  in forall (check [] o apply2 norm) pairs end;
++
++(*Trivial accepts only main pairs that are alpha-eta-equal and retains the
++  remaining pairs.  It is used by the external derivation of HO results.*)
++datatype unifier = Trivial | Lifted_FO;
++
++datatype unification = Known of (Envir.env * (term * term) list) Seq.seq | Outside;
++
++(*npairs is the number of main pairs; the rest are inherited flex-flex pairs.*)
++fun kernel_unifiers Trivial npairs (_, env0, tus) =
++      let val (main, rest) = chop npairs tus
++      in Known (if forall Envir.aeconv main then Seq.single (env0, rest) else Seq.empty) end
++  | kernel_unifiers Lifted_FO npairs (context, env0, tus) =
++      if length tus > npairs then Outside
++      else
++        (case Lifted_FO_Unify.unify context env0 tus of
++          Lifted_FO_Unify.Solved env => Known (Seq.single (env, []))
++        | Lifted_FO_Unify.Clash => Known Seq.empty
++        | Lifted_FO_Unify.Outside => Outside);
++
++
++datatype resolution_attempt =
++  Proven of thm |
++  Needs_HO of
++    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++     resume: (Envir.env * (term * term) list) -> thm option} |
++  Needs_Smash of
++    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++     resume: Envir.env -> thm option};
++
++val proven =
++  Seq.map_filter (fn Proven th => SOME th | Needs_HO _ => NONE | Needs_Smash _ => NONE);
++
++
++
+ (**** Derived rules ****)
+ 
+-(*Smash unifies the list of term pairs leaving no flex-flex pairs.
+-  Instantiates the theorem and deletes trivial tpairs.  Resulting
+-  sequence may contain multiple elements if the tpairs are not all
+-  flex-flex.*)
+-fun flexflex_rule opt_ctxt =
+-  solve_constraints #> (fn th =>
+-    let
+-      val Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th;
+-      val (context, cert') = make_context_certificate [th] opt_ctxt cert;
+-    in
+-      Unify.smash_unifiers context tpairs (Envir.empty maxidx)
+-      |> Seq.map (fn env =>
+-          if Envir.is_empty env then th
++(*The outer layer proposes a substitution that solves every existing pair.
++  Check it here before using the original theorem-normalization backend.*)
++fun flexflex_attempt opt_ctxt th =
++  let
++    val th' = solve_constraints th;
++    val Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th';
++    val (context, cert') = make_context_certificate [th'] opt_ctxt cert;
++    val initial = Envir.empty maxidx;
++    fun resume env =
++      if check_resolution_unifier context initial tpairs (env, []) then
++        let
++          val tpairs' = tpairs |> map (apply2 (Envir.norm_term env))
++            |> filter_out (op aconv);
++        in
++          if Envir.is_empty env andalso length tpairs' = length tpairs then SOME th'
+           else
+             let
+-              val tpairs' = tpairs |> map (apply2 (Envir.norm_term env))
+-                (*remove trivial tpairs, of the form t \<equiv> t*)
+-                |> filter_out (op aconv);
+               val prop' = Envir.norm_term env prop;
+               val thy' = Context.certificate_theory cert' handle ERROR msg =>
+-                raise CONTEXT (msg, [], [], [th], Option.map Context.Proof opt_ctxt);
+-
+-              fun pure_proof p = Pure_Deriv.norm_proof thy' env [full_prop_of th] p;
++                raise CONTEXT (msg, [], [], [th'], Option.map Context.Proof opt_ctxt);
++              fun pure_proof p = Pure_Deriv.norm_proof thy' env [full_prop_of th'] p;
+               fun proof p = Proofterm.norm_proof_remove_types env p;
+             in
+-              Thm (deriv_rule1 pure_proof proof der,
++              SOME (Thm (deriv_rule1 pure_proof proof der,
+                {cert = cert',
+                 tags = [],
+                 maxidx = maxidx_tpairs tpairs' (maxidx_of_term prop'),
+@@ -1829,9 +2003,17 @@
+                 shyps = Envir.insert_sorts env shyps,
+                 hyps = hyps,
+                 tpairs = tpairs',
+-                prop = prop'})
+-            end)
+-    end);
++                prop = prop'}))
++            end
++        end
++      else NONE;
++  in
++    if null tpairs then Seq.single (Proven th')
++    else Seq.single (Needs_Smash
++      {context = context, env = initial, pairs = tpairs, resume = resume})
++  end;
++
++fun flexflex_rule opt_ctxt th = proven (flexflex_attempt opt_ctxt th);
+ 
+ 
+ (*Generalization of fixed variables
+@@ -2255,7 +2437,7 @@
+     end;
+ 
+ (*Solve subgoal Bi of proof state B1...Bn/C by assumption. *)
+-fun assumption opt_ctxt i state =
++fun assumption_attempt opt_ctxt i state =
+   let
+     val Thm (der, {cert, maxidx, constraints, shyps, hyps, ...}) = state;
+     val (context, cert') = make_context_certificate [state] opt_ctxt cert;
+@@ -2286,14 +2468,28 @@
+ 
+     val (close, asms, concl) = Logic.assum_problems (~1, Bi);
+     val concl' = close concl;
++    val env0 = Envir.empty maxidx;
+     fun addprfs [] _ = Seq.empty
+       | addprfs (asm :: rest) n = Seq.make (fn () => Seq.pull
+-          (Seq.mapp (newth n)
+-            (if Term.could_unify (asm, concl) then
+-              (Unify.unifiers (context, Envir.empty maxidx, (close asm, concl') :: tpairs))
+-             else Seq.empty)
+-            (addprfs rest (n + 1))))
++          (if Term.could_unify (asm, concl) then
++            (let val pairs = (close asm, concl') :: tpairs in
++              case kernel_unifiers Lifted_FO 1 (context, env0, pairs) of
++                Known unifiers =>
++                  Seq.mapp (Proven o newth n) unifiers (addprfs rest (n + 1))
++              | Outside =>
++                  Seq.cons
++                    (Needs_HO
++                      {context = context, env = env0, pairs = pairs,
++                       resume = fn candidate =>
++                         if check_resolution_unifier context env0 pairs candidate then
++                           SOME (newth n candidate)
++                         else NONE})
++                    (addprfs rest (n + 1))
++             end)
++           else addprfs rest (n + 1)))
+   in addprfs asms 1 end;
++
++fun assumption opt_ctxt i state = proven (assumption_attempt opt_ctxt i state);
+ 
+ (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
+   Checks if Bi's conclusion is alpha/eta-convertible to one of its assumptions*)
+@@ -2523,10 +2719,11 @@
+   nsubgoal is the number of new subgoals (written m above).
+   Curried so that resolution calls dest_state only once.
+ *)
++
+ local exception COMPOSE in
+ 
+-fun bicompose_aux opt_ctxt {flatten, match, incremented} (state, (stpairs, Bs, Bi, C), lifted)
+-    (eres_flg, orule, nsubgoal) =
++fun bicompose_aux unifier opt_ctxt {flatten, match, incremented}
++    (state, (stpairs, Bs, Bi, C), lifted) (eres_flg, orule, nsubgoal) =
+   let
+     val Thm (sder, {maxidx=smax, constraints = constraints2, shyps = shyps2, hyps = hyps2, ...}) = state
+     and Thm (rder, {maxidx=rmax, constraints = constraints1, shyps = shyps1, hyps = hyps1,
+@@ -2574,6 +2771,12 @@
+             prop = Logic.list_implies normp,
+             cert = cert})
+       in Seq.cons th thq end handle COMPOSE => thq;
++    fun resume initial pairs A make (candidate as (env, tpairs)) =
++      if check_resolution_unifier context initial pairs candidate then
++        (case Seq.pull (addth A (make tpairs) (candidate, Seq.empty)) of
++          SOME (th, _) => SOME th
++        | NONE => NONE)
++      else NONE;
+     val (rAs, B) = Logic.strip_prems (nsubgoal, [], rprop)
+        handle TERM _ => raise THM("bicompose: rule", 0, [orule, state]);
+     (*Modify assumptions, deleting n-th if n>0 for e-resolution*)
+@@ -2587,7 +2790,7 @@
+           | NONE => (As0, rder))
+         else (As0, rder);
+       in
+-        (if flatten then map (Logic.flatten_params n) As1 else As1, As1, rder', n)
++        (if flatten then map (Logic.flatten_params n) As1 else As1, As1, rder', n, As0)
+           handle TERM _ => raise THM("bicompose: 1st premise", 0, [orule])
+       end;
+     val BBi = if lifted then strip_assums2 (B, Bi) else (B, Bi);
+@@ -2603,24 +2806,63 @@
+             fun tryasms [] _ = Seq.empty
+               | tryasms (asm :: rest) n =
+                   if Term.could_unify (asm, concl) then
+-                    let val asm' = close asm in
+-                      (case Seq.pull (Unify.unifiers (context, env, (asm', concl') :: dpairs)) of
+-                        NONE => tryasms rest (n + 1)
+-                      | cell as SOME ((_, tpairs), _) =>
+-                          Seq.it_right (addth A (newAs (As, n, [BBi, (concl', asm')], tpairs)))
+-                            (Seq.make (fn () => cell),
+-                             Seq.make (fn () => Seq.pull (tryasms rest (n + 1)))))
++                    let
++                      val asm' = close asm;
++                      val pairs = (asm', concl') :: dpairs;
++                    in
++                      (case kernel_unifiers unifier 2 (context, env, pairs) of
++                        Known unifiers =>
++                          (case Seq.pull unifiers of
++                            NONE => tryasms rest (n + 1)
++                          | cell as SOME ((_, tpairs), _) =>
++                              Seq.map Proven
++                                (Seq.it_right
++                                  (fn ((env', tpairs'), thq) =>
++                                    let val (As', oldAs', rder', n', _) =
++                                      newAs (As, n, [BBi, (concl', asm')], tpairs')
++                                    in addth A (As', oldAs', rder', n') ((env', tpairs'), thq) end)
++                                  (Seq.make (fn () => cell), Seq.empty))
++                              |> (fn results => Seq.append results
++                                   (Seq.make (fn () => Seq.pull (tryasms rest (n + 1))))))
++                      | Outside =>
++                          Seq.cons
++                            (Needs_HO
++                              {context = context, env = env, pairs = pairs,
++                               resume = resume env pairs A
++                                 (fn tpairs' =>
++                                   let val (As', oldAs', rder', n', _) =
++                                     newAs (As, n, [BBi, (concl', asm')], tpairs')
++                                   in (As', oldAs', rder', n') end)})
++                            (Seq.make (fn () => Seq.pull (tryasms rest (n + 1)))))
+                     end
+                   else tryasms rest (n + 1);
+           in tryasms asms 1 end;
+ 
+      (*ordinary resolution*)
+     fun res env =
+-      (case Seq.pull (Unify.unifiers (context, env, dpairs)) of
+-        NONE => Seq.empty
+-      | cell as SOME ((_, tpairs), _) =>
+-          Seq.it_right (addth NONE (newAs (rev rAs, 0, [BBi], tpairs)))
+-            (Seq.make (fn () => cell), Seq.empty));
++      let val pairs = dpairs in
++        (case kernel_unifiers unifier 1 (context, env, pairs) of
++          Known unifiers =>
++            (case Seq.pull unifiers of
++              NONE => Seq.empty
++            | cell as SOME _ =>
++                Seq.map Proven
++                  (Seq.it_right
++                    (fn ((env', tpairs'), thq) =>
++                      let val (As', oldAs', rder', n', _) =
++                        newAs (rev rAs, 0, [BBi], tpairs')
++                      in addth NONE (As', oldAs', rder', n') ((env', tpairs'), thq) end)
++                    (Seq.make (fn () => cell), Seq.empty)))
++        | Outside =>
++            Seq.single
++              (Needs_HO
++                {context = context, env = env, pairs = pairs,
++                 resume = resume env pairs NONE
++                   (fn tpairs' =>
++                     let val (As', oldAs', rder', n', _) =
++                       newAs (rev rAs, 0, [BBi], tpairs')
++                     in (As', oldAs', rder', n') end)}))
++      end;
+ 
+     val env0 = Envir.empty (Int.max (rmax, smax));
+   in
+@@ -2631,8 +2873,13 @@
+ 
+ end;
+ 
+-fun bicompose opt_ctxt flags arg i state =
+-  bicompose_aux opt_ctxt flags (state, dest_state (state,i), false) arg;
++fun bicompose_unifier unifier opt_ctxt flags arg i state =
++  proven (bicompose_aux unifier opt_ctxt flags (state, dest_state (state,i), false) arg);
++
++val bicompose = bicompose_unifier Lifted_FO;
++
++fun bicompose_attempt opt_ctxt flags arg i state =
++  bicompose_aux Lifted_FO opt_ctxt flags (state, dest_state (state,i), false) arg;
+ 
+ (*Quick test whether rule is resolvable with the subgoal with hyps Hs
+   and conclusion B.  If eres_flg then checks 1st premise of rule also*)
+@@ -2645,13 +2892,13 @@
+ 
+ (*Bi-resolution of a state with a list of (flag,rule) pairs.
+   Puts the rule above:  rule/state.  Renames vars in the rules. *)
+-fun biresolution opt_ctxt match brules i state =
++fun biresolution_attempt opt_ctxt match brules i state =
+     let val (stpairs, Bs, Bi, C) = dest_state(state,i);
+         val lift = lift_rule (cprem_of state i);
+         val B = Logic.strip_assums_concl Bi;
+         val Hs = Logic.strip_assums_hyp Bi;
+         val compose =
+-          bicompose_aux opt_ctxt {flatten = true, match = match, incremented = true}
++          bicompose_aux Lifted_FO opt_ctxt {flatten = true, match = match, incremented = true}
+             (state, (stpairs, Bs, Bi, C), true);
+         fun res [] = Seq.empty
+           | res ((eres_flg, rule)::brules) =
+@@ -2662,6 +2909,9 @@
+                                res brules))
+               else res brules
+     in  Seq.flat (res brules)  end;
++
++fun biresolution opt_ctxt match brules i state =
++  proven (biresolution_attempt opt_ctxt match brules i state);
+ 
+ (*Resolution: exactly one resolvent must be produced*)
+ fun tha RSN (i, thb) =
+--- /dev/null
++++ b/src/Pure/resolution.ML
+@@ -0,0 +1,64 @@
++(*
++ * Copyright (c) 2026 Apple Inc. All rights reserved.
++ * Copyright (c) 1986-2026 University of Cambridge,
++ *   Technische Universitaet Muenchen, and contributors.
++ *
++ * Parts of this file are derived from src/Pure/thm.ML.
++ *
++ * SPDX-License-Identifier: BSD-3-Clause
++ *)
++
++(*  Title:      Pure/resolution.ML
++
++Higher-order resolution outside the theorem kernel.  The kernel returns
++prepared unification problems; it checks higher-order candidates and
++constructs the resolvents itself.
++*)
++
++structure Kernel_Thm = Thm;
++
++structure Thm =
++struct
++open Kernel_Thm;
++
++fun run_attempt (Proven th) = Seq.single th
++  | run_attempt (Needs_HO {context, env, pairs, resume}) =
++      let
++        fun result candidate =
++          resume candidate
++          handle exn =>
++            if Exn.is_interrupt exn then Exn.reraise exn
++            else NONE;
++      in Seq.map_filter result (Unify.unifiers (context, env, pairs)) end
++  | run_attempt (Needs_Smash {context, env, pairs, resume}) =
++      let
++        fun result candidate =
++          resume candidate
++          handle exn =>
++            if Exn.is_interrupt exn then Exn.reraise exn
++            else NONE;
++      in Seq.map_filter result (Unify.smash_unifiers context pairs env) end;
++
++fun assumption opt_ctxt i state =
++  Seq.maps run_attempt (Kernel_Thm.assumption_attempt opt_ctxt i state);
++
++fun bicompose opt_ctxt flags arg i state =
++  Seq.maps run_attempt (Kernel_Thm.bicompose_attempt opt_ctxt flags arg i state);
++
++fun biresolution opt_ctxt match brules i state =
++  Seq.maps run_attempt (Kernel_Thm.biresolution_attempt opt_ctxt match brules i state);
++
++fun flexflex_rule opt_ctxt th =
++  Seq.maps run_attempt (Kernel_Thm.flexflex_attempt opt_ctxt th);
++
++fun tha RSN (i, thb) =
++  (case Seq.chop 2 (biresolution NONE false [(false, tha)] i thb) of
++    ([th], _) => solve_constraints th
++  | ([], _) => raise THM ("RSN: no unifiers", i, [tha, thb])
++  | _ => raise THM ("RSN: multiple unifiers", i, [tha, thb]));
++
++fun tha RS thb = tha RSN (1, thb);
++
++end;
++
++local structure Pervasive: PERVASIVE_THM = Thm in open Pervasive end;
