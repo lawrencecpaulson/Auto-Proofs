@@ -11,8 +11,8 @@
 (*  Title:      Pure/resolution.ML
 
 Higher-order resolution outside the theorem kernel.  The kernel returns
-prepared unification problems; higher-order candidates are derived from
-primitive inferences by Derived_Resolution.
+prepared unification problems; it checks higher-order candidates and
+constructs the resolvents itself.
 *)
 
 structure Kernel_Thm = Thm;
@@ -28,8 +28,18 @@ fun derive args =
   handle exn => if Exn.is_interrupt exn then Exn.reraise exn else NONE;
 
 fun run_attempt (Proven th) = Seq.single th
-  | run_attempt (Needs_HO {context, env, pairs, make_args}) =
-      Seq.map_filter (derive o make_args) (Unify.unifiers (context, env, pairs));
+  | run_attempt (Needs_HO {context, env, pairs, resume}) =
+      let
+        fun result candidate =
+          resume candidate
+          handle exn =>
+            if Exn.is_interrupt exn then Exn.reraise exn
+            else NONE;
+      in Seq.map_filter result (Unify.unifiers (context, env, pairs)) end
+  | run_attempt (Needs_HO_Derived {context, env, pairs, make_args}) =
+      let
+        fun result candidate = derive (make_args candidate);
+      in Seq.map_filter result (Unify.unifiers (context, env, pairs)) end;
 
 fun assumption opt_ctxt i state =
   Seq.maps run_attempt (Kernel_Thm.assumption_attempt opt_ctxt i state);

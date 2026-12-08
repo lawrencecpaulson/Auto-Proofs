@@ -80,6 +80,19 @@ val _ = @{assert} (length huet > 1 andalso length huet_pending = 1 andalso
   forall pending huet_pending);
 val _ = @{assert} (length fo = 1 andalso length fo_attempts = 1 andalso
   not (exists pending fo_attempts));
+(*The outer layer can supply candidates, but cannot claim an unproved equality
+  or a cyclic substitution as a kernel result.*)
+val (env0, pairs, resume) =
+  (case huet_pending of
+    [Kernel_Thm.Needs_HO {env, pairs, resume, ...}] => (env, pairs, resume)
+  | _ => raise Fail "expected one higher-order resolution request");
+val _ = @{assert} (not (Option.isSome (resume (env0, []))));
+val _ = @{assert} (Option.isSome (resume (env0, pairs)));
+val v = hd (Term.add_vars (#1 (hd pairs)) []);
+val cyclic = Envir.update (v, Var v) env0;
+val _ = @{assert} ((resume (cyclic, pairs); false) handle TERM _ => true);
+val ill_typed = Envir.update (v, @{term a}) env0;
+val _ = @{assert} ((resume (ill_typed, pairs); false) handle TERM _ => true);
 end
 \<close>
 
