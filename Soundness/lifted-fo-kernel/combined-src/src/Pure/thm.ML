@@ -217,9 +217,19 @@ sig
    {context: Context.generic, state: thm, n: int, Bs: term list, C: term, env: Envir.env,
     tpairs: (term * term) list}
   type flexflex_args = {context: Context.generic, th: thm, env: Envir.env}
-  datatype hook_args =
+  datatype derivation_args =
     Res of res_args | Assumption of assumption_args | Flexflex of flexflex_args
-  val install_derive_hook: (hook_args -> thm option) -> unit
+  datatype resolution_attempt =
+    Proven of thm |
+    Needs_HO of
+      {context: Context.generic, env: Envir.env, pairs: (term * term) list,
+       make_args: (Envir.env * (term * term) list) -> derivation_args}
+  val assumption_attempt: Proof.context option -> int -> thm -> resolution_attempt Seq.seq
+  val bicompose_attempt: Proof.context option ->
+    {flatten: bool, match: bool, incremented: bool} ->
+    bool * thm * int -> int -> thm -> resolution_attempt Seq.seq
+  val biresolution_attempt: Proof.context option -> bool -> (bool * thm) list ->
+    int -> thm -> resolution_attempt Seq.seq
 end;
 
 structure Thm: THM =
@@ -1817,11 +1827,8 @@ fun equal_elim th1 th2 =
 
 (**** Unification for the composition rules ****)
 
-(*The only unifier trusted by the kernel is the lifted first-order unifier
-  (Lifted_FO_Unify).  Every other unifier result (Pattern.unify, Huet's
-  algorithm, flex-flex smashing) is untrusted: the kernel dispatches to
-  derive_hook, which derives the theorem outside the kernel from the primitive
-  rules (Derived_Resolution).*)
+(*The kernel performs only lifted first-order unification.  A problem outside
+  that fragment is returned to the resolution layer as a request.*)
 
 (* flex-flex pairs as premises *)
 
@@ -1879,28 +1886,24 @@ fun cut_tpair thE th =
   end;
 
 
-(*The kernel's unifier modes.  Lifted_FO: the lifted first-order unifier, falling
-  back to the untrusted Unify.unifiers outside its fragment.  Trivial: only
-  accepts main pairs that are alpha-eta-equal and the remaining pairs become the
-  flex-flex pairs.*)
+(*Trivial accepts only main pairs that are alpha-eta-equal and retains the
+  remaining pairs.  It is used by the external derivation of HO results.*)
 datatype unifier = Trivial | Lifted_FO;
 
-(*npairs: the number of main pairs at the head of tus (2 for elim-resolution,
-  else 1); the rest are inherited flex-flex pairs.  Result: whether the
-  unifiers are trusted, and the unifiers.*)
+datatype unification = Known of (Envir.env * (term * term) list) Seq.seq | Outside;
+
+(*npairs is the number of main pairs; the rest are inherited flex-flex pairs.*)
 fun kernel_unifiers Trivial npairs (_, env0, tus) =
       let val (main, rest) = chop npairs tus
-      in (true, if forall Envir.aeconv main then Seq.single (env0, rest) else Seq.empty) end
-  | kernel_unifiers Lifted_FO npairs (params as (context, env0, tus)) =
-      if length tus > npairs then (false, Unify.unifiers params)
+      in Known (if forall Envir.aeconv main then Seq.single (env0, rest) else Seq.empty) end
+  | kernel_unifiers Lifted_FO npairs (context, env0, tus) =
+      if length tus > npairs then Outside
       else
         (case Lifted_FO_Unify.unify context env0 tus of
-          Lifted_FO_Unify.Solved env => (true, Seq.single (env, []))
-        | Lifted_FO_Unify.Clash => (true, Seq.empty)
-        | Lifted_FO_Unify.Outside => (false, Unify.unifiers params));
+          Lifted_FO_Unify.Solved env => Known (Seq.single (env, []))
+        | Lifted_FO_Unify.Clash => Known Seq.empty
+        | Lifted_FO_Unify.Outside => Outside);
 
-
-(* the hook for untrusted unifier results *)
 
 type res_args =
  {context: Context.generic, opt_ctxt: Proof.context option, flatten: bool, match: bool,
@@ -1913,40 +1916,26 @@ type assumption_args =
 type flexflex_args = {context: Context.generic, th: thm, env: Envir.env};
 
 (*Res: bicompose, Assumption: assumption, Flexflex: flexflex_rule*)
-datatype hook_args =
+datatype derivation_args =
   Res of res_args | Assumption of assumption_args | Flexflex of flexflex_args;
 
-val derive_hook = Unsynchronized.ref (NONE: (hook_args -> thm option) option);
+datatype resolution_attempt =
+  Proven of thm |
+  Needs_HO of
+    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
+     make_args: (Envir.env * (term * term) list) -> derivation_args};
 
-(*Installed once, when Pure loads Derived_Resolution.*)
-fun install_derive_hook f =
-  (case ! derive_hook of
-    NONE => derive_hook := SOME f
-  | SOME _ => raise Fail "Thm.install_derive_hook: already installed");
-
-fun call_derive_hook args =
-  (case ! derive_hook of
-    NONE => NONE
-  | SOME f => f args);
+val proven = Seq.map_filter (fn Proven th => SOME th | Needs_HO _ => NONE);
 
 
 
 (**** Derived rules ****)
 
-(*Smash unifies the list of term pairs leaving no flex-flex pairs.
-  Instantiates the theorem and deletes trivial tpairs.  Resulting
-  sequence may contain multiple elements if the tpairs are not all
-  flex-flex.*)
-fun flexflex_rule opt_ctxt =
-  solve_constraints #> (fn th =>
-    let
-      val Thm (_, {cert, maxidx, tpairs, ...}) = th;
-      val (context, _) = make_context_certificate [th] opt_ctxt cert;
-      (*Remove trivial pairs even when the unifier leaves the environment empty.*)
-      fun derive env =
-        if Envir.is_empty env andalso not (exists (op aconv) tpairs) then SOME th
-        else call_derive_hook (Flexflex {context = context, th = th, env = env});
-    in Seq.map_filter derive (Unify.smash_unifiers context tpairs (Envir.empty maxidx)) end);
+(*The outer resolution layer implements flex-flex smashing.  The core exposes
+  only the already-solved case.*)
+fun flexflex_rule _ th =
+  let val th' = solve_constraints th
+  in if null (tpairs_of th') then Seq.single th' else Seq.empty end;
 
 
 (*Generalization of fixed variables
@@ -2365,7 +2354,7 @@ fun incr_indexes i (thm as Thm (der, {cert, maxidx, constraints, shyps, hyps, tp
     end;
 
 (*Solve subgoal Bi of proof state B1...Bn/C by assumption. *)
-fun assumption opt_ctxt i state =
+fun assumption_attempt opt_ctxt i state =
   let
     val Thm (der, {cert, maxidx, constraints, shyps, hyps, ...}) = state;
     val (context, cert') = make_context_certificate [state] opt_ctxt cert;
@@ -2394,23 +2383,29 @@ fun assumption opt_ctxt i state =
           cert = cert'})
       end;
 
-    (*untrusted unifiers: the theorem is derived by derive_hook*)
-    fun derive n (env, tpairs) =
-      call_derive_hook (Assumption {context = context, state = state, n = n, Bs = Bs, C = C,
-        env = env, tpairs = tpairs});
-
     val (close, asms, concl) = Logic.assum_problems (~1, Bi);
     val concl' = close concl;
     val env0 = Envir.empty maxidx;
     fun addprfs [] _ = Seq.empty
       | addprfs (asm :: rest) n = Seq.make (fn () => Seq.pull
           (if Term.could_unify (asm, concl) then
-            (case kernel_unifiers Lifted_FO 1 (context, env0, (close asm, concl') :: tpairs) of
-              (true, unifiers) => Seq.mapp (newth n) unifiers (addprfs rest (n + 1))
-            | (false, unifiers) =>
-                Seq.append (Seq.map_filter (derive n) unifiers) (addprfs rest (n + 1)))
+            (let val pairs = (close asm, concl') :: tpairs in
+              case kernel_unifiers Lifted_FO 1 (context, env0, pairs) of
+                Known unifiers =>
+                  Seq.mapp (Proven o newth n) unifiers (addprfs rest (n + 1))
+              | Outside =>
+                  Seq.cons
+                    (Needs_HO
+                      {context = context, env = env0, pairs = pairs,
+                       make_args = fn (env, tpairs) =>
+                         Assumption {context = context, state = state, n = n, Bs = Bs, C = C,
+                           env = env, tpairs = tpairs}})
+                    (addprfs rest (n + 1))
+             end)
            else addprfs rest (n + 1)))
   in addprfs asms 1 end;
+
+fun assumption opt_ctxt i state = proven (assumption_attempt opt_ctxt i state);
 
 (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
   Checks if Bi's conclusion is alpha/eta-convertible to one of its assumptions*)
@@ -2691,17 +2686,12 @@ fun bicompose_aux unifier opt_ctxt {flatten, match, incremented}
             prop = Logic.list_implies normp,
             cert = cert})
       in Seq.cons th thq end handle COMPOSE => thq;
-    (*untrusted unifiers: the theorem is derived by derive_hook*)
-    fun derive (As, oldAs, n, As0) ((env, tpairs), thq) =
-      (case call_derive_hook (Res
-          {context = context, opt_ctxt = opt_ctxt, flatten = flatten, match = match,
-           lifted = lifted, eres = eres_flg, state = state, orule = orule,
-           nsubgoal = nsubgoal, nlift = nlift, smax = smax, Bs = Bs, C = C, As0 = As0,
-           As = As, oldAs = oldAs, n = n, env = env, tpairs = tpairs}) of
-        SOME th => Seq.cons th thq
-      | NONE => thq);
-    fun add trusted A (As, oldAs, rder', n, As0) =
-      if trusted then addth A (As, oldAs, rder', n) else derive (As, oldAs, n, As0);
+    fun request_args (As, oldAs, _, n, As0) (env, tpairs) =
+      Res
+        {context = context, opt_ctxt = opt_ctxt, flatten = flatten, match = match,
+         lifted = lifted, eres = eres_flg, state = state, orule = orule,
+         nsubgoal = nsubgoal, nlift = nlift, smax = smax, Bs = Bs, C = C, As0 = As0,
+         As = As, oldAs = oldAs, n = n, env = env, tpairs = tpairs};
     val (rAs, B) = Logic.strip_prems (nsubgoal, [], rprop)
        handle TERM _ => raise THM("bicompose: rule", 0, [orule, state]);
     (*Modify assumptions, deleting n-th if n>0 for e-resolution*)
@@ -2733,27 +2723,56 @@ fun bicompose_aux unifier opt_ctxt {flatten, match, incremented}
                   if Term.could_unify (asm, concl) then
                     let
                       val asm' = close asm;
-                      val (trusted, unifiers) =
-                        kernel_unifiers unifier 2 (context, env, (asm', concl') :: dpairs);
+                      val pairs = (asm', concl') :: dpairs;
                     in
-                      (case Seq.pull unifiers of
-                        NONE => tryasms rest (n + 1)
-                      | cell as SOME ((_, tpairs), _) =>
-                          Seq.it_right (add trusted A (newAs (As, n, [BBi, (concl', asm')], tpairs)))
-                            (Seq.make (fn () => cell),
-                             Seq.make (fn () => Seq.pull (tryasms rest (n + 1)))))
+                      (case kernel_unifiers unifier 2 (context, env, pairs) of
+                        Known unifiers =>
+                          (case Seq.pull unifiers of
+                            NONE => tryasms rest (n + 1)
+                          | cell as SOME ((_, tpairs), _) =>
+                              Seq.map Proven
+                                (Seq.it_right
+                                  (fn ((env', tpairs'), thq) =>
+                                    let val (As', oldAs', rder', n', _) =
+                                      newAs (As, n, [BBi, (concl', asm')], tpairs')
+                                    in addth A (As', oldAs', rder', n') ((env', tpairs'), thq) end)
+                                  (Seq.make (fn () => cell), Seq.empty))
+                              |> (fn results => Seq.append results
+                                   (Seq.make (fn () => Seq.pull (tryasms rest (n + 1))))))
+                      | Outside =>
+                          Seq.cons
+                            (Needs_HO
+                              {context = context, env = env, pairs = pairs,
+                               make_args = fn (env', tpairs') =>
+                                 request_args
+                                   (newAs (As, n, [BBi, (concl', asm')], tpairs'))
+                                   (env', tpairs')})
+                            (Seq.make (fn () => Seq.pull (tryasms rest (n + 1)))))
                     end
                   else tryasms rest (n + 1);
           in tryasms asms 1 end;
 
      (*ordinary resolution*)
     fun res env =
-      let val (trusted, unifiers) = kernel_unifiers unifier 1 (context, env, dpairs) in
-        (case Seq.pull unifiers of
-          NONE => Seq.empty
-        | cell as SOME ((_, tpairs), _) =>
-            Seq.it_right (add trusted NONE (newAs (rev rAs, 0, [BBi], tpairs)))
-              (Seq.make (fn () => cell), Seq.empty))
+      let val pairs = dpairs in
+        (case kernel_unifiers unifier 1 (context, env, pairs) of
+          Known unifiers =>
+            (case Seq.pull unifiers of
+              NONE => Seq.empty
+            | cell as SOME _ =>
+                Seq.map Proven
+                  (Seq.it_right
+                    (fn ((env', tpairs'), thq) =>
+                      let val (As', oldAs', rder', n', _) =
+                        newAs (rev rAs, 0, [BBi], tpairs')
+                      in addth NONE (As', oldAs', rder', n') ((env', tpairs'), thq) end)
+                    (Seq.make (fn () => cell), Seq.empty)))
+        | Outside =>
+            Seq.single
+              (Needs_HO
+                {context = context, env = env, pairs = pairs,
+                 make_args = fn (env', tpairs') =>
+                   request_args (newAs (rev rAs, 0, [BBi], tpairs')) (env', tpairs')}))
       end;
 
     val env0 = Envir.empty (Int.max (rmax, smax));
@@ -2766,9 +2785,12 @@ fun bicompose_aux unifier opt_ctxt {flatten, match, incremented}
 end;
 
 fun bicompose_unifier unifier opt_ctxt flags arg i state =
-  bicompose_aux unifier opt_ctxt flags (state, dest_state (state,i), false) arg;
+  proven (bicompose_aux unifier opt_ctxt flags (state, dest_state (state,i), false) arg);
 
 val bicompose = bicompose_unifier Lifted_FO;
+
+fun bicompose_attempt opt_ctxt flags arg i state =
+  bicompose_aux Lifted_FO opt_ctxt flags (state, dest_state (state,i), false) arg;
 
 (*Quick test whether rule is resolvable with the subgoal with hyps Hs
   and conclusion B.  If eres_flg then checks 1st premise of rule also*)
@@ -2781,7 +2803,7 @@ fun could_bires (Hs, B, eres_flg, rule) =
 
 (*Bi-resolution of a state with a list of (flag,rule) pairs.
   Puts the rule above:  rule/state.  Renames vars in the rules. *)
-fun biresolution opt_ctxt match brules i state =
+fun biresolution_attempt opt_ctxt match brules i state =
     let val (stpairs, Bs, Bi, C) = dest_state(state,i);
         val lift = lift_rule (cprem_of state i);
         val B = Logic.strip_assums_concl Bi;
@@ -2798,6 +2820,9 @@ fun biresolution opt_ctxt match brules i state =
                                res brules))
               else res brules
     in  Seq.flat (res brules)  end;
+
+fun biresolution opt_ctxt match brules i state =
+  proven (biresolution_attempt opt_ctxt match brules i state);
 
 (*Resolution: exactly one resolvent must be produced*)
 fun tha RSN (i, thb) =

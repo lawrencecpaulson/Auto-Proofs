@@ -1,0 +1,12 @@
+chapter Lifted_FO_Kernel
+
+session Lifted_FO_Kernel_Test in pure = Pure +
+  options [document = false]
+  theories
+    Test_Results
+    Test_Trusted
+
+session Lifted_FO_Kernel_Test_HOL in hol = HOL +
+  options [document = false]
+  theories
+    Test_HOL

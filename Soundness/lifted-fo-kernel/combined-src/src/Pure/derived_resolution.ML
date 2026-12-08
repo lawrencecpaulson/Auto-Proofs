@@ -31,9 +31,45 @@ Theorems are rebuilt as follows:
      (Thm.adjust_maxidx_thm) and bound names (Thm.renamed_prop).
 *)
 
+(*The few conversions needed below are built directly from Thm primitives.
+  This keeps the derivation independent of Conv, which is loaded after Drule.*)
+structure Resolution_Conv =
+struct
+val all_conv = Thm.reflexive;
+
+fun combination_conv cv1 cv2 ct =
+  let val (f, x) = Thm.dest_comb ct
+  in Thm.combination (cv1 f) (cv2 x) end;
+fun arg_conv cv = combination_conv all_conv cv;
+
+fun implies_conv cv1 cv2 ct =
+  combination_conv (arg_conv cv1) cv2 ct;
+fun implies_concl_conv cv = arg_conv cv;
+
+fun implies_cong ct thA thB =
+  let val cimp = Thm.dest_fun (Thm.dest_fun ct)
+  in Thm.combination (Thm.combination (Thm.reflexive cimp) thA) thB end;
+
+fun prems_conv 0 _ ct = all_conv ct
+  | prems_conv n cv ct =
+      (case try Thm.dest_implies ct of
+        NONE => all_conv ct
+      | SOME (A, B) => implies_cong ct (cv A) (prems_conv (n - 1) cv B));
+
+fun concl_conv 0 cv ct = cv ct
+  | concl_conv n cv ct =
+      (case try Thm.dest_implies ct of
+        NONE => cv ct
+      | SOME (A, B) => implies_cong ct (all_conv A) (concl_conv (n - 1) cv B));
+
+fun fconv_rule cv th =
+  let val eq = cv (Thm.cprop_of th)
+  in if Thm.is_reflexive eq then th else Thm.equal_elim eq th end;
+end;
+
 signature DERIVED_RESOLUTION =
 sig
-  val derive: Thm.hook_args -> thm
+  val derive: Thm.derivation_args -> thm
 end;
 
 structure Derived_Resolution: DERIVED_RESOLUTION =
@@ -55,7 +91,9 @@ fun ctyp_of context T = Thm.global_ctyp_of (Context.theory_of context) T;
 val beta = Thm.beta_conversion true;
 
 (* premise i *)
-fun prem_conv i cv = Conv.concl_conv (i - 1) (Conv.implies_conv cv Conv.all_conv);
+fun prem_conv i cv =
+  Resolution_Conv.concl_conv (i - 1)
+    (Resolution_Conv.implies_conv cv Resolution_Conv.all_conv);
 
 (* below parameters and the first n assumptions, like norm_term_skip *)
 fun skip_conv 0 cv ct = cv ct
@@ -63,14 +101,15 @@ fun skip_conv 0 cv ct = cv ct
       (case Thm.term_of ct of
         Const ("Pure.all", _) $ Abs (x, _, _) =>
           let val (cy, cb) = Thm.dest_abs_global (Thm.dest_arg ct)
-          in Conv.arg_conv (K (Thm.abstract_rule x cy (skip_conv n cv cb))) ct end
-      | Const ("Pure.imp", _) $ _ $ _ => Conv.implies_concl_conv (skip_conv (n - 1) cv) ct
+          in Resolution_Conv.arg_conv (K (Thm.abstract_rule x cy (skip_conv n cv cb))) ct end
+      | Const ("Pure.imp", _) $ _ $ _ =>
+          Resolution_Conv.implies_concl_conv (skip_conv (n - 1) cv) ct
       | _ => cv ct);
 
-val beta_fix = Conv.fconv_rule beta;
-fun beta_concl n = Conv.fconv_rule (Conv.concl_conv n beta);
-fun beta_prem i = Conv.fconv_rule (prem_conv i beta);
-fun beta_prems m skip = Conv.fconv_rule (Conv.prems_conv m (skip_conv skip beta));
+val beta_fix = Resolution_Conv.fconv_rule beta;
+fun beta_concl n = Resolution_Conv.fconv_rule (Resolution_Conv.concl_conv n beta);
+fun beta_prem i = Resolution_Conv.fconv_rule (prem_conv i beta);
+fun beta_prems m skip = Resolution_Conv.fconv_rule (Resolution_Conv.prems_conv m (skip_conv skip beta));
 
 
 (** certified instantiation from the untrusted env **)
@@ -269,7 +308,7 @@ fun derive_eq context eqs t cs =
                     end))
       end
     and comb cfs names (f $ a) cs =
-          Conv.combination_conv (comb cfs names f) (deq cfs names a) cs
+          Resolution_Conv.combination_conv (comb cfs names f) (deq cfs names a) cs
       | comb _ _ _ cs = Thm.reflexive cs;
     val names =
       Name.build_context
@@ -475,7 +514,8 @@ fun derive_res ({context, opt_ctxt, flatten, match, lifted, eres, state, orule, 
                   (Thm.trivial cA)
                 |> instantiate context env []
                 |> beta_prems 1 skip_rule
-                |> Conv.fconv_rule (Conv.concl_conv 1 (skip_conv skip_rule beta));
+                |> Resolution_Conv.fconv_rule
+                    (Resolution_Conv.concl_conv 1 (skip_conv skip_rule beta));
             in
               compose opt_ctxt {flatten = false, eres = false, skip = 0} (flat_imp, 1) (i + j) th
             end;
@@ -541,14 +581,5 @@ fun derive_flexflex ({context, th, env}: Thm.flexflex_args) =
 fun derive (Thm.Res args) = derive_res args
   | derive (Thm.Assumption args) = derive_assumption args
   | derive (Thm.Flexflex args) = derive_flexflex args;
-
-
-(** hook **)
-
-(* An exception (other than an interrupt) means that no theorem is derived, which is
-   potentially incomplete but sound. *)
-val _ =
-  Thm.install_derive_hook (fn args =>
-    SOME (derive args) handle exn => if Exn.is_interrupt exn then Exn.reraise exn else NONE);
 
 end;

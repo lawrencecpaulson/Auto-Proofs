@@ -8,13 +8,15 @@ first-order unifier. "Lifted" means that the first-order fragment has been exten
 with support for terms produced by `Logic.lift_all`. Within its fragment, the
 unifier returns the same solutions as unpatched `Unify.unifiers`, so that existing proofs are unaffected.
 Every other unifier result is re-derived outside the kernel from the existing
-primitive rules plus two new rules for flex-flex pairs.
+primitive rules plus two new rules for flex-flex pairs. There is no callback
+or hook from the kernel to the higher-order unifier.
 
 Contents:
 
 | Path | What |
 | --- | --- |
 | `isabelle2026-lifted-fo-kernel.patch` | changeset against `src/Pure` of Isabelle2026 |
+| `combined-src/src/Pure/resolution.ML` | outer resolution interface and higher-order unifier dispatch |
 | `test/` | sessions `Lifted_FO_Kernel_Test` (Pure) and `Lifted_FO_Kernel_Test_HOL` |
 | `LICENSE_BSD3` | License (BSD-3-Clause) |
 | `LICENSE_ISABELLE` | Isabelle's copyright notice |
@@ -27,46 +29,36 @@ In unpatched Isabelle2026, `Thm.bicompose`, `Thm.assumption` and `Thm.flexflex_r
 `Unify.unifiers` (`Pattern.unify`, falling back to Huet's algorithm) and
 `Unify.smash_unifiers`. With the patch:
 
-1. **Composition and assumption** (`Thm.kernel_unifiers`). A call without
-   inherited flex-flex pairs first goes to the lifted first-order unifier
-   (`lifted_fo_unify.ML`), the *fast path*:
-   - `Solved`: the kernel builds the theorem exactly as before;
+1. **Composition and assumption.** The core in `thm.ML` tries the lifted
+   first-order unifier (`lifted_fo_unify.ML`):
+   - `Solved`: the core builds the theorem exactly as before;
    - `Clash`: no result;
-   - `Outside`, and every call with inherited flex-flex pairs:
-     `Unify.unifiers` runs as before, but its results are untrusted. The
-     kernel hands each of them to a hook (`Thm.derive_hook`), and
-     `Derived_Resolution`
-     (`derived_resolution.ML`) derives the theorem from the primitives.
-2. **`Thm.flexflex_rule`.** All of its results are derived
-   (by the same hook).
+   - `Outside`, and every call with inherited flex-flex pairs: the core
+     returns a prepared `Needs_HO` request, including the environment,
+     term pairs, and context needed to derive a candidate.
+   The outer interface in `resolution.ML` passes that request to
+   `Unify.unifiers` and calls `Derived_Resolution.derive` directly for each
+   candidate. A failed derivation yields no theorem.
+2. **`Thm.flexflex_rule`.** The outer interface runs
+   `Unify.smash_unifiers` and derives each candidate. The core handles only
+   the already-solved case.
 3. **Two new primitives** for flex-flex pairs:
    `Thm.assume_tpair` (`t ≡ u` under the flex-flex pair `t ≡ u`) and
    `Thm.cut_tpair` (discharge a flex-flex pair by a proof of the equation).
-4. **A unifier argument for `bicompose`.** The new
-   `Thm.bicompose_unifier` is `Thm.bicompose` but with a choice of unifier as first argument. `Thm.bicompose` is
-   `Thm.bicompose_unifier Thm.Lifted_FO`. Derivations use the other
-   choice, `Thm.Trivial`. `Derived_Resolution` first instantiates the
-   theorems with the untrusted unifier's result. So `Thm.Trivial`
-   just checks the main pairs for alpha-eta equality
-   and returns the environment unchanged.
+4. **A unifier argument for core `bicompose`.** The core's
+   `bicompose_unifier Trivial` checks that the main pairs are alpha-eta-equal
+   and keeps the remaining pairs as flex-flex pairs.
+   `Derived_Resolution` instantiates the rule and state with an untrusted
+   candidate, proves the required equality from the residual pairs, and
+   calls this trivial core composition. The ordinary `Thm.bicompose`,
+   `Thm.biresolution`, `Thm.assumption`, `Thm.flexflex_rule`, `RS`, and `RSN`
+   are defined by the outer `Thm` wrapper in `resolution.ML`.
 
-**Trusted code** (code lines without comments and blank lines):
-
-| | lines |
-| --- | ---: |
-| added: lifted first-order unifier (`lifted_fo_unify.ML`) | 201 |
-| added: `assume_tpair`, `cut_tpair` | 41 |
-| added: dispatch, trivial unifier | 11 |
-| **added, total** | **253** |
-| hook types and reference, signature (cannot affect soundness) | 30 |
-| call sites: routing added, `flexflex_rule` construction deleted | net +1 |
-| no longer trusted: `unify.ML` | 435 |
-| no longer trusted: unification half of `pattern.ML` | about 200 |
-
-Overall, `thm.ML` grows by 83 code lines. Still trusted: `Type.unify` and
-`Pattern.unify_types`, `Envir`, `Pattern.match`, and certification
-(`Thm.cterm_of`). `derived_resolution.ML` (385 code
-lines) is untrusted.
+The trusted call graph in `thm.ML` reaches `Lifted_FO_Unify`, but not
+`Unify.unifiers`, `Unify.smash_unifiers`, or `Derived_Resolution`.
+Still trusted are `Type.unify`, `Pattern.unify_types`, `Envir`,
+`Pattern.match`, and certification (`Thm.cterm_of`). Both
+`resolution.ML` and `derived_resolution.ML` are outside that call graph.
 
 
 How flex-flex pairs are handled
@@ -246,10 +238,13 @@ unification calls.  Its environment equals Huet's up to normalisation.
 Implementation notes
 --------------------
 
-In the current implementation the kernel uses a hook to fall back to
-derived resolution, when the lifted first-order unifier doesn't succeed.
-This is to achieve minimal changes in the interface of `Thm.bicompose` and functions using it.
-Potentially, the hook could be avoided by restructuring the interface of `Thm.bicompose` and (at least) of `drule.ML`.
+The core reports a pending higher-order problem as data and never invokes
+an external callback. `Derived_Resolution` loads before the outer wrapper
+and has a small local set of conversions built directly from `Thm`
+primitives. This avoids a load-order cycle with `drule.ML` and `conv.ML`.
+The derivation module remains useful: it proves that each untrusted
+candidate justifies its resulting theorem, including inherited flex-flex
+pairs and beta-eta conversions.
 
 AI has been used to aid in writing the implementation, documentation, and running the experiments.
 
@@ -294,6 +289,10 @@ bin/isabelle build -b HOL-Library
 # the tests (patched Isabelle2026)
 bin/isabelle build -d test Lifted_FO_Kernel_Test Lifted_FO_Kernel_Test_HOL
 ```
+
+For command-line experiments with a copied macOS installation, copy its
+`Contents/Resources` tree to an ordinary directory and give the copy its own
+heap location. See [ISABELLE_COPY_NOTES.md](../ISABELLE_COPY_NOTES.md).
 
 The test theories print to the output panel, or append to the file named by
 the environment variable `LFO_TEST_OUT` if it is set.
