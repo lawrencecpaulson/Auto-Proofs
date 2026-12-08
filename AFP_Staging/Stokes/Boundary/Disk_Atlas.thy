@@ -2,49 +2,52 @@ theory Disk_Atlas
   imports Boundary_Charts
 begin
 
+lemma  matrix_id' [simp]: "matrix_det (matrix (\<lambda>v. v)) = 1"
+  by (metis det_I eq_id_iff matrix_id_mat_1)
+
 text \<open>Two Cayley charts for the closed unit disk.  Both charts use the
   inward half-plane as coordinate model.  Their transition on the
   overlap is complex inversion.\<close>
 
 definition disk_carrier :: "complex set" where
-  "disk_carrier = cball 0 1"
+  "disk_carrier \<equiv> cball 0 1"
 
 definition disk_puncture :: "bool \<Rightarrow> complex" where
-  "disk_puncture b = (if b then 1 else -1)"
+  "disk_puncture b \<equiv> (if b then 1 else -1)"
 
 definition disk_domain :: "bool \<Rightarrow> complex set" where
-  "disk_domain b = disk_carrier - {disk_puncture b}"
+  "disk_domain b \<equiv> disk_carrier - {disk_puncture b}"
 
 definition disk_mobius :: "complex \<Rightarrow> complex" where
-  "disk_mobius z = (1 - z) / (1 + z)"
+  "disk_mobius z \<equiv> (1 - z) / (1 + z)"
 
 definition disk_cayley :: "bool \<Rightarrow> complex \<Rightarrow> complex" where
-  "disk_cayley b z =
+  "disk_cayley b z \<equiv>
     (if b then (1 + z) / (1 - z)
       else (1 - z) / (1 + z))"
 
 definition disk_uncayley :: "bool \<Rightarrow> complex \<Rightarrow> complex" where
-  "disk_uncayley b w =
+  "disk_uncayley b w \<equiv>
     (if b then (w - 1) / (w + 1)
       else (1 - w) / (1 + w))"
 
 definition complex_to_halfspace ::
     "complex \<Rightarrow> real \<times> (real ^ 1)" where
-  "complex_to_halfspace z = (Re z, vec (Im z))"
+  "complex_to_halfspace z \<equiv> (Re z, vec (Im z))"
 
 definition halfspace_to_complex ::
     "real \<times> (real ^ 1) \<Rightarrow> complex" where
-  "halfspace_to_complex x =
+  "halfspace_to_complex x \<equiv>
     Complex (fst x) ((snd x) $ 1)"
 
 definition disk_to_chart ::
     "bool \<Rightarrow> complex \<Rightarrow> real \<times> (real ^ 1)" where
-  "disk_to_chart b z =
+  "disk_to_chart b z \<equiv>
     complex_to_halfspace (disk_cayley b z)"
 
 definition disk_from_chart ::
     "bool \<Rightarrow> real \<times> (real ^ 1) \<Rightarrow> complex" where
-  "disk_from_chart b x =
+  "disk_from_chart b x \<equiv>
     disk_uncayley b (halfspace_to_complex x)"
 
 lemma halfspace_complex_inverse [simp]:
@@ -54,8 +57,7 @@ lemma halfspace_complex_inverse [simp]:
 
 lemma complex_halfspace_inverse [simp]:
   "complex_to_halfspace (halfspace_to_complex x) = x"
-  by (cases x)
-     (simp add: halfspace_to_complex_def
+  by (simp add: halfspace_to_complex_def
        complex_to_halfspace_def vector_one_nth)
 
 lemma complex_in_closed_halfspace:
@@ -97,72 +99,30 @@ lemma disk_domain_open:
 lemma disk_puncture_outside:
   assumes "z \<in> disk_domain b"
   shows "(if b then 1 - z else 1 + z) \<noteq> 0"
-  using assms by (cases b)
-    (auto simp: disk_domain_iff disk_puncture_def
+  using assms 
+  by (auto simp: disk_domain_iff disk_puncture_def
       add_eq_0_iff2 neg_eq_iff_add_eq_0)
 
 lemma disk_mobius_involutive:
   assumes nz: "1 + z \<noteq> 0"
   shows "disk_mobius (disk_mobius z) = z"
-proof -
-  have top: "1 - disk_mobius z =
-      (2 * z) / (1 + z)"
-    using nz
-    by (simp add: disk_mobius_def
-      diff_divide_eq_iff algebra_simps)
-  have bot: "1 + disk_mobius z =
-      2 / (1 + z)"
-    using nz
-    by (simp add: disk_mobius_def
-      add_divide_eq_iff algebra_simps)
-  have "disk_mobius (disk_mobius z) =
-      (1 - disk_mobius z) /
-        (1 + disk_mobius z)"
-    by (simp add: disk_mobius_def)
-  also have "\<dots> = ((2 * z) / (1 + z)) /
-      (2 / (1 + z))"
-    by (simp add: top bot)
-  also have "\<dots> = z"
-    using nz
-    by (simp add: divide_divide_eq_left')
-  finally show ?thesis .
-qed
+  using nz by (simp add: disk_mobius_def divide_simps)
 
 lemma disk_cayley_as_mobius:
   "disk_cayley b z =
     disk_mobius (if b then - z else z)"
-  by (cases b)
-    (simp_all add: disk_cayley_def disk_mobius_def)
+  by (simp add: disk_cayley_def disk_mobius_def)
 
 lemma disk_uncayley_as_mobius:
   "disk_uncayley b w =
     (if b then - disk_mobius w else disk_mobius w)"
-  by (cases b)
-    (simp_all add: disk_uncayley_def disk_mobius_def
-      minus_divide_left)
+  by  (simp add: disk_uncayley_def disk_mobius_def minus_divide_left)
 
 lemma disk_uncayley_cayley:
   assumes "z \<in> disk_domain b"
   shows "disk_uncayley b (disk_cayley b z) = z"
-proof (cases b)
-  case True
-  have nz: "1 - z \<noteq> 0"
-    using disk_puncture_outside[OF assms] True by simp
-  show ?thesis
-    using True nz
-    by (simp add: disk_cayley_as_mobius
-      disk_uncayley_as_mobius
-      disk_mobius_involutive)
-next
-  case False
-  have nz: "1 + z \<noteq> 0"
-    using disk_puncture_outside[OF assms] False by simp
-  show ?thesis
-    using False nz
-    by (simp add: disk_cayley_as_mobius
-      disk_uncayley_as_mobius
-      disk_mobius_involutive)
-qed
+  using disk_puncture_outside[OF assms] disk_uncayley_as_mobius
+  using disk_cayley_as_mobius disk_mobius_involutive by auto 
 
 lemma right_halfplane_not_minus_one:
   assumes "0 \<le> Re w"
@@ -172,24 +132,12 @@ lemma right_halfplane_not_minus_one:
 lemma disk_cayley_uncayley:
   assumes "0 \<le> Re w"
   shows "disk_cayley b (disk_uncayley b w) = w"
-proof (cases b)
-  case True
-  have nz: "w + 1 \<noteq> 0"
+proof -
+  have "w + 1 \<noteq> 0"
     by (rule right_halfplane_not_minus_one[OF assms])
-  show ?thesis
-    using True nz
-    by (simp add: disk_cayley_as_mobius
-      disk_uncayley_as_mobius
-      disk_mobius_involutive add.commute)
-next
-  case False
-  have nz: "w + 1 \<noteq> 0"
-    by (rule right_halfplane_not_minus_one[OF assms])
-  show ?thesis
-    using False nz
-    by (simp add: disk_cayley_as_mobius
-      disk_uncayley_as_mobius
-      disk_mobius_involutive add.commute)
+  then show ?thesis
+    by (simp add: disk_cayley_as_mobius disk_uncayley_as_mobius 
+        disk_mobius_involutive add.commute)
 qed
 
 lemma disk_cayley_in_halfplane:
@@ -201,30 +149,14 @@ proof -
   have num: "0 \<le> 1 - (norm z)\<^sup>2"
     using norm by (simp add: abs_square_le_1)
   show ?thesis
-  proof (cases b)
-    case True
-    then show ?thesis
-      using num disk_cayley_Re_true[of z]
-      by simp
-  next
-    case False
-    then show ?thesis
-      using num disk_cayley_Re_false[of z]
-      by simp
-  qed
+    using num disk_cayley_Re_true[of z] disk_cayley_Re_false[of z]
+    by (metis divide_nonneg_nonneg norm_ge_zero zero_le_power_eq_numeral)
 qed
 
 lemma disk_mobius_not_minus_one:
   assumes nz: "1 + w \<noteq> 0"
   shows "disk_mobius w \<noteq> -1"
-proof -
-  have "1 + disk_mobius w = 2 / (1 + w)"
-    using nz
-    by (simp add: disk_mobius_def
-      add_divide_eq_iff algebra_simps)
-  then show ?thesis
-    using nz by (auto simp: add_eq_0_iff2)
-qed
+  using disk_mobius_def disk_mobius_involutive nz by force
 
 lemma disk_mobius_norm_le_one:
   assumes re: "0 \<le> Re w"
@@ -304,25 +236,15 @@ qed
 
 lemma disk_from_chart_continuous:
   "continuous_on
-    (closed_halfspace :: (real \<times> (real ^ 1)) set)
+    closed_halfspace
     (disk_from_chart b)"
 proof -
   have nz: "\<And>x. x \<in>
-      (closed_halfspace :: (real \<times> (real ^ 1)) set)
+      closed_halfspace
       \<Longrightarrow> 1 + halfspace_to_complex x \<noteq> 0"
-  proof -
-    fix x :: "real \<times> (real ^ 1)"
-    assume x: "x \<in> closed_halfspace"
-    have re: "0 \<le> Re (halfspace_to_complex x)"
-      using x by (simp add: closed_halfspace_def
-        halfspace_to_complex_def)
-    have "halfspace_to_complex x + 1 \<noteq> 0"
-      by (rule right_halfplane_not_minus_one[OF re])
-    then show "1 + halfspace_to_complex x \<noteq> 0"
-      by (simp add: add.commute)
-  qed
+    by (metis add.commute complex_halfspace_inverse complex_in_closed_halfspace right_halfplane_not_minus_one)
   have cont: "continuous_on
-      (closed_halfspace :: (real \<times> (real ^ 1)) set)
+      closed_halfspace
       halfspace_to_complex"
     unfolding halfspace_to_complex_def
     by (intro continuous_intros)
@@ -330,7 +252,7 @@ proof -
   proof (cases b)
     case True
     have "continuous_on
-        (closed_halfspace :: (real \<times> (real ^ 1)) set)
+        closed_halfspace
         (\<lambda>x. (halfspace_to_complex x - 1) /
           (halfspace_to_complex x + 1))"
       by (intro continuous_intros cont)
@@ -341,7 +263,7 @@ proof -
   next
     case False
     have "continuous_on
-        (closed_halfspace :: (real \<times> (real ^ 1)) set)
+        closed_halfspace
         (\<lambda>x. (1 - halfspace_to_complex x) /
           (1 + halfspace_to_complex x))"
       by (intro continuous_intros cont)
@@ -397,7 +319,7 @@ qed
 
 lemma disk_chart_homeomorphism:
   "homeomorphism (disk_domain b)
-    (closed_halfspace :: (real \<times> (real ^ 1)) set)
+    closed_halfspace
     (disk_to_chart b) (disk_from_chart b)"
   by (rule homeomorphismI)
     (auto intro: disk_to_chart_continuous
@@ -407,7 +329,7 @@ lemma disk_chart_homeomorphism:
 
 lemma disk_halfspace_chart:
   "halfspace_chart disk_carrier (disk_domain b)
-    (closed_halfspace :: (real \<times> (real ^ 1)) set)
+    closed_halfspace
     (disk_to_chart b) (disk_from_chart b)"
   by (unfold_locales)
     (auto intro: disk_domain_open
@@ -440,24 +362,9 @@ lemma disk_halfspace_atlas:
     (\<lambda>_. closed_halfspace ::
       (real \<times> (real ^ 1)) set)
     disk_to_chart disk_from_chart"
-proof (rule halfspace_atlas.intro)
-  show "disk_carrier \<subseteq>
-      (\<Union>i\<in>(UNIV::bool set). disk_domain i)"
-    using disk_domain_cover by auto
-  show "\<And>i. i \<in> (UNIV::bool set) \<Longrightarrow>
-      halfspace_chart disk_carrier
-        (disk_domain i) closed_halfspace
-        (disk_to_chart i) (disk_from_chart i)"
-    by (rule disk_halfspace_chart)
-  show "\<And>i j p.
-    i \<in> (UNIV::bool set) \<Longrightarrow>
-    j \<in> UNIV \<Longrightarrow>
-    p \<in> disk_domain i \<Longrightarrow>
-    p \<in> disk_domain j \<Longrightarrow>
-    (fst (disk_to_chart i p) = 0
-      \<longleftrightarrow> fst (disk_to_chart j p) = 0)"
-    by (simp add: disk_chart_face_iff)
-qed
+  using disk_domain_cover
+  by (intro disk_halfspace_chart halfspace_atlas.intro)
+     (auto simp: disk_chart_face_iff)
 
 lemma disk_boundary_carrier:
   "halfspace_atlas.boundary_carrier
@@ -509,7 +416,7 @@ lemma disk_cayley_other:
 definition disk_transition_extension ::
     "real \<times> (real ^ 1) \<Rightarrow>
       real \<times> (real ^ 1)" where
-  "disk_transition_extension x =
+  "disk_transition_extension x \<equiv>
     complex_to_halfspace
       (inverse (halfspace_to_complex x))"
 
@@ -620,21 +527,13 @@ proof -
     using y by (simp add: disk.boundary_overlap_def)
   show ?thesis
   proof
-    assume zero: "((0::real),y) = 0"
-    have ji: "j = (\<not> i)"
-      using ij by (cases i; cases j) auto
-    have "disk_from_chart i (0,y) =
-        disk_from_chart i 0"
-      using zero by metis
-    also have "\<dots> = disk_puncture j"
-      by (simp add: ji disk_from_chart_zero)
-    finally have "disk_from_chart i (0,y) =
-        disk_puncture j" .
-    with in_j show False
-      by (simp add: disk_domain_def)
+    assume "((0::real),y) = 0"
+    then show False
+      using ij disk_domain_iff disk_from_chart_zero in_j by force
   qed
 qed
 
+(*FIXME: too many explicit types*)
 lemma disk_C2_halfspace_atlas:
   "C2_halfspace_atlas disk_carrier
     (UNIV::bool set)
@@ -642,69 +541,47 @@ lemma disk_C2_halfspace_atlas:
     (\<lambda>_. closed_halfspace ::
       (real \<times> (real ^ 1)) set)
     disk_to_chart disk_from_chart"
-proof (rule C2_halfspace_atlas.intro)
-  show "halfspace_atlas disk_carrier
-      (UNIV::bool set) disk_domain
-      (\<lambda>_. closed_halfspace ::
-        (real \<times> (real ^ 1)) set)
-      disk_to_chart disk_from_chart"
-    by (rule disk_halfspace_atlas)
+proof (intro disk_halfspace_atlas C2_halfspace_atlas.intro)
   show "C2_halfspace_atlas_axioms
-      (UNIV::bool set) disk_domain
+      UNIV disk_domain
       (\<lambda>_. closed_halfspace ::
         (real \<times> (real ^ 1)) set)
       disk_to_chart disk_from_chart"
   proof (rule C2_halfspace_atlas_axioms.intro)
-  interpret disk: halfspace_atlas
-    disk_carrier "UNIV::bool set"
-    disk_domain
-    "\<lambda>_. closed_halfspace ::
+    interpret disk: halfspace_atlas
+      disk_carrier "UNIV::bool set"
+      disk_domain
+      "\<lambda>_. closed_halfspace ::
       (real \<times> (real ^ 1)) set"
-    disk_to_chart disk_from_chart
-    by (rule disk_halfspace_atlas)
-  fix i j :: bool and y :: "real ^ 1"
-  assume i: "i \<in> (UNIV::bool set)"
-    and j: "j \<in> (UNIV::bool set)"
-    and y: "y \<in> disk.boundary_overlap i j"
-  show "\<exists>U F. open U \<and> (0,y) \<in> U \<and>
+      disk_to_chart disk_from_chart
+      by (rule disk_halfspace_atlas)
+    fix i j :: bool and y :: "real ^ 1"
+    assume y: "y \<in> disk.boundary_overlap i j"
+    show "\<exists>U F. open U \<and> (0,y) \<in> U \<and>
       Ck_on 2 F U \<and>
       (\<forall>x\<in>U \<inter> closed_halfspace.
         disk_from_chart i x \<in> disk_domain j
           \<longrightarrow>
-        F x = disk_to_chart j
-          (disk_from_chart i x))"
-  proof (cases "i = j")
-    case True
-    have eq: "disk_to_chart j
-        (disk_from_chart i x) = x"
-      if x: "x \<in> closed_halfspace" for x
-      using True disk_to_from[OF x]
-      by simp
-    have c2: "Ck_on 2 id
-        (UNIV :: (real \<times> (real ^ 1)) set)"
-      by (simp add: id_def Ck_on_id)
-    show ?thesis
-      by (intro exI[of _ UNIV]
-          exI[of _ id])
-        (auto simp: eq intro: c2)
-  next
-    case False
-    have nz: "((0::real),y) \<noteq> 0"
-      by (rule disk_boundary_overlap_nonzero
-        [OF False y])
-    have eq: "disk_to_chart j
-        (disk_from_chart i x) =
+        F x = disk_to_chart j (disk_from_chart i x))"
+    proof (cases "i = j")
+      case True
+      have eq: "disk_to_chart j (disk_from_chart i x) = x"
+        if x: "x \<in> closed_halfspace" for x
+        using True disk_to_from[OF x]
+        by simp
+      then show ?thesis
+        by (metis Ck_on_id UNIV_I inf_top_left open_UNIV)
+    next
+      case False
+      have nz: "((0::real),y) \<noteq> 0"
+        by (rule disk_boundary_overlap_nonzero [OF False y])
+      have eq: "disk_to_chart j (disk_from_chart i x) =
         disk_transition_extension x"
-      if x: "x \<in> closed_halfspace" for x
-      using False disk_other_chart_transition[OF x, of i]
-      by (cases i; cases j)
-        simp_all
-    show ?thesis
-      by (intro exI[of _ "UNIV - {0}"]
-          exI[of _ disk_transition_extension])
-        (auto simp: nz eq
-          intro: disk_transition_extension_C2)
-  qed
+        if x: "x \<in> closed_halfspace" for x
+        using False x by (smt (cvc5, best) disk_other_chart_transition)
+      show ?thesis
+        using Ck_on_open disk_transition_extension_C2 eq nz by auto
+    qed
   qed
 qed
 
@@ -714,35 +591,12 @@ lemma complex_inverse_face_coefficient:
   shows "- (inverse (Complex 0 u) *
       inverse (Complex 0 u)) =
     of_real (inverse (u\<^sup>2))"
-proof -
-  have inv: "inverse (Complex 0 u) =
-      Complex 0 (- inverse u)"
-    using u
-    by (simp add: complex_eq_iff
-      inverse_complex.sel power2_eq_square
-      divide_inverse)
-  have cancel: "u * (u *
-      (inverse u * inverse u)) = 1"
-  proof -
-    have "u * (u * (inverse u * inverse u)) =
-        (u * inverse u) * (u * inverse u)"
-      by (simp add: mult_ac)
-    also have "\<dots> = 1"
-      using u by simp
-    finally show ?thesis .
-  qed
-  show ?thesis
-    using u cancel
-    by (simp add: inv complex_eq_iff
-      divide_inverse inverse_mult_distrib
-      power2_eq_square mult_ac)
-qed
+  using u
+  by (simp add: complex_eq_iff inverse_complex.sel power2_eq_square divide_inverse)
 
 lemma complex_halfspace_real_scale:
   fixes r :: real and h :: "real \<times> (real ^ 1)"
-  shows "complex_to_halfspace
-      (of_real r * halfspace_to_complex h) =
-    r *\<^sub>R h"
+  shows "complex_to_halfspace (of_real r * halfspace_to_complex h) = r *\<^sub>R h"
   by (cases h)
     (simp add: complex_to_halfspace_def
       halfspace_to_complex_def
@@ -752,12 +606,10 @@ lemma complex_halfspace_real_scale:
 lemma disk_transition_face_has_derivative:
   fixes u :: real
   assumes u: "u \<noteq> 0"
-  shows "(disk_transition_extension has_derivative
-      (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h))
+  shows "(disk_transition_extension has_derivative (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h))
     (at (0, vec u))"
 proof -
-  let ?x = "(0,vec u) ::
-    real \<times> (real ^ 1)"
+  let ?x = "(0,vec u) :: real \<times> (real ^ 1)"
   let ?w = "halfspace_to_complex ?x"
   have w: "?w = Complex 0 u"
     by (simp add: halfspace_to_complex_def)
@@ -798,44 +650,15 @@ proof -
       of_real (inverse (u\<^sup>2))"
     using complex_inverse_face_coefficient[OF u]
     by (simp add: w)
-  have lin_eq: "(\<lambda>h. complex_to_halfspace
-        (- (inverse ?w *
-          halfspace_to_complex h * inverse ?w))) =
-      (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h)"
-  proof (rule ext)
-    fix h :: "real \<times> (real ^ 1)"
-    have alg: "- (inverse ?w *
-        halfspace_to_complex h * inverse ?w) =
-        of_real (inverse (u\<^sup>2)) *
-          halfspace_to_complex h"
-    proof -
-      have "- (inverse ?w *
-          halfspace_to_complex h * inverse ?w) =
-          (- (inverse ?w * inverse ?w)) *
-            halfspace_to_complex h"
-        by (simp add: mult_ac)
-      also have "\<dots> = of_real (inverse (u\<^sup>2)) *
-          halfspace_to_complex h"
-        using coeff by simp
-      finally show ?thesis .
-    qed
-    have "complex_to_halfspace
-        (- (inverse ?w *
-          halfspace_to_complex h * inverse ?w)) =
-        complex_to_halfspace
-          (of_real (inverse (u\<^sup>2)) *
-            halfspace_to_complex h)"
-      by (simp only: alg)
-    also have "\<dots> =
-        inverse (u\<^sup>2) *\<^sub>R h"
-      by (rule complex_halfspace_real_scale)
-    finally show "complex_to_halfspace
-        (- (inverse ?w *
-          halfspace_to_complex h * inverse ?w)) =
-        inverse (u\<^sup>2) *\<^sub>R h" .
-  qed
-  show ?thesis
-    using dF lin_eq by simp
+  have alg: "- (inverse ?w * halfspace_to_complex h * inverse ?w) =
+               of_real (inverse (u\<^sup>2)) * halfspace_to_complex h" for h
+    using local.coeff
+    by (metis mult.commute mult.left_commute mult_minus_right)
+  have "complex_to_halfspace (- (inverse ?w * halfspace_to_complex h * inverse ?w)) =
+        inverse (u\<^sup>2) *\<^sub>R h" for h
+    using alg complex_halfspace_real_scale by presburger 
+  then show ?thesis
+    using dF by simp
 qed
 
 lemma cart_map_of_product_has_derivative_scale:
@@ -869,24 +692,16 @@ proof -
     by (rule bounded_linear.has_derivative
       [OF product_to_cart_bounded_linear])
       simp
-  have dp': "(product_to_cart
-      has_derivative product_to_cart)
-    (at (f (cart_to_product ?x)))"
-    using dp by simp
   have d2: "(cart_map_of_product f
       has_derivative
       (\<lambda>h. product_to_cart
         (r *\<^sub>R cart_to_product h)))
       (at ?x)"
     unfolding cart_map_of_product_def
-    using has_derivative_compose[OF d1 dp']
+    using has_derivative_compose[OF d1] dp
     by (simp add: o_def)
-  have eq: "(\<lambda>h. product_to_cart
-        (r *\<^sub>R cart_to_product h)) =
-      (\<lambda>h. r *\<^sub>R h)"
-    by (rule ext)
-      (simp add: product_to_cart_def
-        cart_to_product_def vec_eq_iff
+  have eq: "(\<lambda>h. product_to_cart (r *\<^sub>R cart_to_product h)) = (\<lambda>h. r *\<^sub>R h)"
+    by (force simp: product_to_cart_def cart_to_product_def vec_eq_iff
         split: sum.splits)
   show ?thesis
     using d2 eq by metis
@@ -901,12 +716,9 @@ lemma disk_transition_face_positive_jacobian:
       (at (product_to_cart (0,vec u))))"
 proof -
   let ?r = "inverse (u\<^sup>2)"
-  have r: "0 < ?r"
-    using u by simp
   have d: "(cart_map_of_product
       disk_transition_extension has_derivative
-      (\<lambda>h. ?r *\<^sub>R h))
-      (at (product_to_cart (0,vec u)))"
+      (\<lambda>h. ?r *\<^sub>R h)) (at (product_to_cart (0,vec u)))"
     by (rule cart_map_of_product_has_derivative_scale
       [OF disk_transition_face_has_derivative[OF u]])
   have eq: "jacobian
@@ -916,14 +728,13 @@ proof -
     using frechet_derivative_at[OF d]
     by (simp add: jacobian_def)
   show ?thesis
-    using r
-    by (auto simp: eq intro: mult_pos_pos)
+    using u by (auto simp: eq intro: mult_pos_pos)
 qed
 
-lemma disk_carrier_compact:
-  "compact disk_carrier"
+lemma disk_carrier_compact: "compact disk_carrier"
   by (simp add: disk_carrier_def)
 
+(*FIXME: a messy proof – are all those types necessary? *)
 lemma disk_positively_oriented_C2_halfspace_atlas:
   "positively_oriented_C2_halfspace_atlas
     disk_carrier (UNIV::bool set)
@@ -971,51 +782,32 @@ proof (rule positively_oriented_C2_halfspace_atlas.intro)
       have c2: "Ck_on 2 id
           (UNIV :: (real \<times> (real ^ 1)) set)"
         by (simp add: id_def Ck_on_id)
-      have map_id: "cart_map_of_product
-          (id :: real \<times> (real ^ 1) \<Rightarrow>
-            real \<times> (real ^ 1)) = id"
-        by (rule ext)
-          (simp add: cart_map_of_product_def)
       have pos: "0 < Determinants.det
           (jacobian (cart_map_of_product id)
             (at (product_to_cart (0,y))))"
-        by (simp add: map_id jacobian_def)
+        by (simp add: jacobian_def cart_map_of_product_def)
       show ?thesis
-        by (intro exI[of _ UNIV]
-            exI[of _ id])
-          (auto simp: eq intro: c2 pos)
+        by (force simp: eq intro: c2 pos)
     next
       case False
       have nz: "((0::real),y) \<noteq> 0"
-        by (rule disk_boundary_overlap_nonzero
-          [OF False y])
+        by (rule disk_boundary_overlap_nonzero [OF False y])
       have un: "y $ 1 \<noteq> 0"
-      proof
-        assume "y $ 1 = 0"
-        then have "y = 0"
-          by (metis vector_one_nth vec_0)
-        with nz show False
-          by (simp add: zero_prod_def)
-      qed
+        using nz by (metis vec_0 vector_one_nth zero_prod_def)
       have eq: "disk.coordinate_transition i j x =
           disk_transition_extension x"
         if x: "x \<in> closed_halfspace" for x
         using False disk_other_chart_transition[OF x, of i]
-        by (cases i; cases j)
-          (simp_all add: disk.coordinate_transition_def)
+        by (cases i; cases j) (simp_all add: disk.coordinate_transition_def)
       have pos: "0 < Determinants.det
           (jacobian
             (cart_map_of_product
               disk_transition_extension)
             (at (product_to_cart (0,y))))"
-        using disk_transition_face_positive_jacobian
-            [OF un]
+        using disk_transition_face_positive_jacobian [OF un]
         by (simp add: vector_one_nth)
       show ?thesis
-        by (intro exI[of _ "UNIV - {0}"]
-            exI[of _ disk_transition_extension])
-          (auto simp: nz eq
-            intro: disk_transition_extension_C2 pos)
+        using disk_transition_extension_C2 eq nz pos by auto
     qed
   qed
 qed

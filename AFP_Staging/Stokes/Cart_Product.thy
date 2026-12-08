@@ -285,8 +285,7 @@ definition cart_map_of_product ::
     "((real \<times> (real ^ 'n::finite)) \<Rightarrow>
       (real \<times> (real ^ 'n))) \<Rightarrow>
       real ^ (unit + 'n) \<Rightarrow> real ^ (unit + 'n)"
-  where "cart_map_of_product f v =
-    product_to_cart (f (cart_to_product v))"
+  where "cart_map_of_product \<equiv> \<lambda>f v. product_to_cart (f (cart_to_product v))"
 
 lemma cart_map_of_product_at [simp]:
   "cart_map_of_product f (product_to_cart p) =
