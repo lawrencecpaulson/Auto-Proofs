@@ -20,8 +20,8 @@ The lifted first-order unifier.  Its fragment:
     (Logic.lift_all) produces exactly such terms, nearly always with d = 0 and
     all enclosing binders, where t' = t.
 
-For everything else the kernel runs Unify.unifiers (untrusted), and obtains the
-theorem from Derived_Resolution.
+For everything else the outer resolution layer runs Unify.unifiers.  The kernel
+checks its candidate data before constructing a theorem.
 *)
 
 signature LIFTED_FO_UNIFY =

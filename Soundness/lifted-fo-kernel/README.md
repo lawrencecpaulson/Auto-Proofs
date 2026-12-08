@@ -1,138 +1,74 @@
 Higher-order unification outside the Isabelle kernel
 ====================================================
 
-This package removes higher-order unification (Huet's algorithm in
-`unify.ML` and the unification half of `pattern.ML`) from the trusted part
-of Isabelle/Pure's inference kernel. The kernel keeps a small "lifted"
-first-order unifier. "Lifted" means that the first-order fragment has been extended
-with support for terms produced by `Logic.lift_all`. Within its fragment, the
-unifier returns the same solutions as unpatched `Unify.unifiers`, so that existing proofs are unaffected.
-For bicomposition, an outer higher-order unifier supplies only candidate data;
-the kernel checks it and builds the resolvent through the same path as the
-first-order case. Assumption and flex-flex results are still derived outside
-the kernel from primitive rules. There is no callback
-or hook from the kernel to the higher-order unifier.
+This package removes higher-order unification (`unify.ML` and the unification
+part of `pattern.ML`) from Isabelle/Pure's inference kernel. The kernel keeps a
+small lifted first-order unifier. The outer resolution layer runs higher-order
+unification when needed and supplies candidate substitutions and residual term
+pairs. The kernel checks those candidates and constructs every theorem itself.
+There is no callback or hook from the kernel to the higher-order unifier.
 
 Contents:
 
 | Path | What |
 | --- | --- |
 | `isabelle2026-lifted-fo-kernel.patch` | changeset against `src/Pure` of Isabelle2026 |
-| `combined-src/src/Pure/resolution.ML` | outer resolution interface and higher-order unifier dispatch |
+| `combined-src/src/Pure/` | patched source files, including the outer `resolution.ML` |
 | `test/` | sessions `Lifted_FO_Kernel_Test` (Pure) and `Lifted_FO_Kernel_Test_HOL` |
-| `LICENSE_BSD3` | License (BSD-3-Clause) |
-| `LICENSE_ISABELLE` | Isabelle's copyright notice |
+| `LICENSE_BSD3`, `LICENSE_ISABELLE` | License notices |
 
 
 The change
 ----------
 
-In unpatched Isabelle2026, `Thm.bicompose`, `Thm.assumption` and `Thm.flexflex_rule` trust
-`Unify.unifiers` (`Pattern.unify`, falling back to Huet's algorithm) and
-`Unify.smash_unifiers`. With the patch:
+Unpatched Isabelle2026 calls `Unify.unifiers` or `Unify.smash_unifiers` from
+`thm.ML` during bicomposition, assumption, and flex-flex resolution. With this
+patch, `thm.ML` first tries `Lifted_FO_Unify` for bicomposition and assumption:
 
-1. **Composition and assumption.** The core in `thm.ML` tries the lifted
-   first-order unifier (`lifted_fo_unify.ML`):
-   - `Solved`: the core builds the theorem exactly as before;
-   - `Clash`: no result;
-   - `Outside`, and every call with inherited flex-flex pairs: the core
-     returns a prepared `Needs_HO` request, including the environment,
-     term pairs, and context needed to derive a candidate.
-   The outer interface in `resolution.ML` passes that request to
-   `Unify.unifiers`. For bicomposition, the kernel validates each candidate
-   substitution and residual-pair list, then resumes at its existing `addth`
-   backend. Assumption candidates are derived through
-   `Derived_Resolution.derive`. Rejected candidates yield no theorem.
-2. **`Thm.flexflex_rule`.** The outer interface runs
-   `Unify.smash_unifiers` and derives each candidate. The core handles only
-   the already-solved case.
-3. **Two new primitives** for flex-flex pairs:
-   `Thm.assume_tpair` (`t ≡ u` under the flex-flex pair `t ≡ u`) and
-   `Thm.cut_tpair` (discharge a flex-flex pair by a proof of the equation).
-4. **One composition backend.** Both the lifted first-order result and a
-   verified higher-order candidate use `addth` in `thm.ML`. The outer
-   `Thm` wrapper in `resolution.ML` defines the ordinary `Thm.bicompose`,
-   `Thm.biresolution`, `Thm.assumption`, `Thm.flexflex_rule`, `RS`, and `RSN`.
-   The separate `bicompose_unifier Trivial` remains available for existing
-   callers and tests.
+- `Solved`: construct the theorem through the existing kernel backend.
+- `Clash`: produce no result.
+- `Outside`, or a problem with inherited term pairs: return an immutable
+  request to the outer `resolution.ML` layer.
+
+The outer layer runs `Unify.unifiers` and returns only a candidate environment
+and residual pairs. The kernel checks them, then uses its existing bicomposition
+or assumption backend. For flex-flex resolution, the outer layer runs
+`Unify.smash_unifiers`; the kernel checks the proposed environment against
+**all** original pairs before normalizing the theorem. The same checking path
+is used for every higher-order result. Failed candidates produce no theorem.
+
+The outer `Thm` wrapper in `resolution.ML` supplies the ordinary
+`Thm.bicompose`, `Thm.biresolution`, `Thm.assumption`, `Thm.flexflex_rule`,
+`RS`, and `RSN` operations. `bicompose_unifier Trivial` remains available for
+existing callers and tests. No external code constructs or returns a theorem
+for an untrusted unifier.
 
 The trusted call graph in `thm.ML` reaches `Lifted_FO_Unify`, but not
-`Unify.unifiers`, `Unify.smash_unifiers`, or `Derived_Resolution`.
-Still trusted are `Type.unify`, `Pattern.unify_types`, `Envir`,
-`Pattern.match`, and certification (`Thm.cterm_of`). Both
-`resolution.ML` and `derived_resolution.ML` are outside that call graph.
+`Unify.unifiers` or `Unify.smash_unifiers`. Other trusted operations still
+include `Type.unify`, `Pattern.unify_types`, `Envir`, `Pattern.match`, and term
+certification.
 
 
-How flex-flex pairs are handled
--------------------------------
+Checking a higher-order candidate
+---------------------------------
 
-Huet's algorithm can leave flex-flex pairs such as `?F a =?= ?G b` unsolved.
-The unpatched kernel then builds the resolvent under the implicit assumption that
-these pairs hold, and records them in the `tpairs` of the theorem. The same
-holds for flex-flex pairs that the theorems already carried.
+The kernel captures the original equations and the environment used to prepare
+each request. It checks that a candidate environment preserves the prepared
+assignments, is acyclic and well typed, respects sort constraints and variable
+indices, and that residual pairs have matching certified types.
 
-With the patch, these assumptions become explicit. They do not become `⟹`
-premises or `hyps`, but stay in the existing slot for flex-flex pairs,
-`tpairs`. Logically, a theorem `B` with `tpairs` `[(t, u)]` stands for
-`t ≡ u ⟹ B`. The two new primitives are the analogues of existing rules for
-`⟹` premises:
+For bicomposition and assumption, each original equation must follow after
+substitution from the residual pairs by alpha/eta conversion, application and
+abstraction congruence. Under abstractions the checker closes a disagreement
+over its enclosing binders, dropping vacuous binders for comparison with the
+unifier's residual pairs. For example, `P (?F a) =?= P (?G b)` follows from a
+residual pair `?F a =?= ?G b`. The residual pair remains a `tpair` obligation
+in the resulting theorem; the check does not claim it is solved.
 
-| for `⟹` premises                 | for `tpairs` |
-| ---                               | --- |
-| `Thm.trivial`: `⊢ A ⟹ A`         | `Thm.assume_tpair`: `⊢ t ≡ u`, with `t ≡ u` as a tpair |
-| `Thm.implies_elim` (modus ponens) | `Thm.cut_tpair thE th`: discharges the tpair `t ≡ u` of `th` with `thE: ⊢ t ≡ u` |
-
-### Schematics of the new rules
-
-Let `hyps = Γ`, `tpairs = Δ`, `prop = B`. We'll write:
-`Γ ⊢ Δ ⟹ B` .
-
-The new rules and their existing counterparts:
-
-```
-trivial                                     assume_tpair
-
- ──────────                                 ──────────────────
-  ⊢ A ⟹ A                                    ⊢ [t≡u] ⟹ t ≡ u
-
- (A: prop)                                  (t ≡ u: prop, i.e. t and u have the same type)
-```
-
-```
-implies_elim                                cut_tpair
-
- Γ₂ ⊢ A ⟹ B     Γ₁ ⊢ A                      Γ₂ ⊢ [t≡u, Δ₂] ⟹ B     Γ₁ ⊢ [Δ₁] ⟹ t ≡ u
- ──────────────────────                     ──────────────────────────────────────────
-      Γ₁∪Γ₂ ⊢ B                                     Γ₁∪Γ₂ ⊢ [Δ₁, Δ₂] ⟹ B
-```
-
-### Checking a higher-order candidate
-
-The kernel captures the original disagreement pairs and the environment it
-used to prepare a `Needs_HO` request. The outer layer may return a substitution
-and a list of residual pairs; it cannot supply a theorem or a certificate.
-The kernel checks that the new environment preserves the prepared assignments,
-is acyclic and well typed, respects sort constraints and variable indices, and
-that its residual pairs have matching certified types.
-
-For each original pair, the kernel normalizes both sides with the candidate
-substitution and checks equality by alpha/eta conversion, application and
-abstraction congruence, and the residual pairs (in either orientation). Under
-abstractions it closes a disagreement over the enclosing binders, dropping
-vacuous binders as the higher-order unifier does. It can eta-expand one side
-when only the other is an abstraction. For example, if the original pair is
-`P (?F a) =?= P (?G b)` and the residual list contains `?F a =?= ?G b`,
-congruence verifies the pair. A candidate that fails any check is discarded.
-
-After verification, `addth` creates the resolvent using the same premise
-flattening, bound-variable renaming, flex-flex pair normalization, theorem
-metadata, and proof-object construction as the first-order route.
-
-`Derived_Resolution` remains responsible for the separate assumption and
-flex-flex operations. Its `assume_tpair` and `cut_tpair` derivations explain
-how an assumed flex-flex equation can be used or discharged by primitive
-inference. The trusted `Thm.normalise` operation contracts beta redexes in
-propositions and flex-flex pairs directly.
+For flex-flex resolution, `smash_unifiers` proposes a substitution with no
+residual equations. The kernel validates the environment and checks that it
+makes every original pair alpha/eta equal. Only then does the original
+normalization backend instantiate the theorem and remove trivial pairs.
 
 Evidence
 --------
@@ -189,10 +125,10 @@ Implementation notes
 
 The kernel reports a pending higher-order problem as data and never invokes
 an external callback. The response is untrusted environment and residual-pair
-data, checked inside `thm.ML` before the shared `addth` backend can run. The
-higher-order unifier in `unify.ML` remains outside the trusted call graph.
-`Derived_Resolution` loads before the outer wrapper and is used for assumption
-and flex-flex resolution.
+data, checked inside `thm.ML` before a theorem-construction backend can run.
+The higher-order unifier in `unify.ML` remains outside the trusted call graph.
+The external reconstruction code and its `assume_tpair` and `cut_tpair`
+primitives have been removed.
 
 The earlier design derived bicomposition outside the kernel. It passed HOL and
 HOL-Library, but required a long reconstruction path that repeated premise
@@ -229,5 +165,8 @@ License
 BSD-3-Clause. Parts of
 `lifted_fo_unify.ML` follow `src/Pure/pattern.ML` and `src/Pure/unify.ML`
 closely: the pattern order follows `Pattern.unify`, and the Huet order
-follows `Unify.hounifiers`. `derived_resolution.ML` repeats code from
-`src/Pure/thm.ML`. These parts include material from the Isabelle sources, Copyright (c) 1986-2026 University of Cambridge, Technische Universitaet Muenchen, and contributors, used under Isabelle's license (`LICENSE_ISABELLE`). The file headers mark them.
+follows `Unify.hounifiers`. Parts of `resolution.ML` and `thm.ML` adapt
+Isabelle's original resolution code. These parts include material from the
+Isabelle sources, Copyright (c) 1986-2026 University of Cambridge,
+Technische Universitaet Muenchen, and contributors, used under Isabelle's
+license (`LICENSE_ISABELLE`). The file headers mark them.

@@ -1,6 +1,6 @@
 diff -ruN a/src/Pure/ROOT.ML b/src/Pure/ROOT.ML
---- a/src/Pure/ROOT.ML
-+++ b/src/Pure/ROOT.ML
+--- a/src/Pure/ROOT.ML	2026-10-19 10:35:01
++++ b/src/Pure/ROOT.ML	2026-12-08 14:08:15
 @@ -176,6 +176,7 @@
  ML_file "defs.ML";
  ML_file "pattern.ML";
@@ -9,357 +9,17 @@ diff -ruN a/src/Pure/ROOT.ML b/src/Pure/ROOT.ML
  ML_file "theory.ML";
  ML_file "term_sharing.ML";
  ML_file "term_xml.ML";
-@@ -191,6 +192,8 @@
+@@ -191,6 +192,7 @@
  ML_file "facts.ML";
  ML_file "global_theory.ML";
  ML_file "pure_thy.ML";
-+ML_file "derived_resolution.ML";
 +ML_file "resolution.ML";
  ML_file "drule.ML";
  ML_file "morphism.ML";
  ML_file "variable.ML";
-diff -ruN a/src/Pure/derived_resolution.ML b/src/Pure/derived_resolution.ML
---- a/src/Pure/derived_resolution.ML
-+++ b/src/Pure/derived_resolution.ML
-@@ -0,0 +1,335 @@
-+(*
-+ * Copyright (c) 2026 Apple Inc. All rights reserved.
-+ * Copyright (c) 1986-2026 University of Cambridge,
-+ *   Technische Universitaet Muenchen, and contributors.
-+ *
-+ * Parts of this file are derived from src/Pure/thm.ML.
-+ *
-+ * SPDX-License-Identifier: BSD-3-Clause
-+ *)
-+
-+(*  Title:      Pure/derived_resolution.ML
-+
-+Untrusted derivation for assumption and flex-flex resolution.  For
-+bicomposition the kernel checks the unifier and constructs the resolvent
-+directly.
-+*)
-+
-+signature DERIVED_RESOLUTION =
-+sig
-+  val derive: Thm.derivation_args -> thm
-+end;
-+
-+structure Derived_Resolution: DERIVED_RESOLUTION =
-+struct
-+
-+exception DERIVE of string;
-+
-+
-+(** basics **)
-+
-+fun eq_tpairs ((t, u), (t', u')) = t aconv t' andalso u aconv u';
-+
-+fun cterm_of context t = Thm.global_cterm_of (Context.theory_of context) t;
-+fun ctyp_of context T = Thm.global_ctyp_of (Context.theory_of context) T;
-+
-+
-+(** beta equality for terms **)
-+
-+val beta = Thm.beta_conversion true;
-+
-+(** certified instantiation from the untrusted env **)
-+
-+(* Thm.instantiate_beta contracts redexes created at heads of applications.
-+   Callers normalise the remaining parts. *)
-+fun instantiate context env th =
-+  let
-+    val tyenv = Envir.type_env env;
-+    val tenv = Envir.term_env env;
-+    val normT = Envir.norm_type tyenv;
-+    val ts = Thm.prop_of th :: Thm.terms_of_tpairs (Thm.tpairs_of th);
-+    val instT =
-+      if Vartab.is_empty tyenv then []
-+      else
-+        fold Term.add_tvars ts [] |> map_filter (fn v as (xi, _) =>
-+          if Vartab.defined tyenv xi then SOME (v, ctyp_of context (normT (TVar v))) else NONE);
-+    val inst =
-+      fold Term.add_vars ts [] |> map_filter (fn (xi, T) =>
-+        if Vartab.defined tenv xi then
-+          SOME ((xi, normT T), cterm_of context (Envir.norm_term env (Var (xi, T))))
-+        else NONE);
-+  in
-+    if null instT andalso null inst then th
-+    else Thm.instantiate_beta (TVars.make instT, Vars.make inst) th
-+  end;
-+
-+(** equations from flex-flex pairs **)
-+
-+(* the common (outermost) binders of a closed pair *)
-+fun binders (Abs (_, T, b), Abs (_, T', b')) =
-+      if T <> T' then [] else T :: binders (b, b')
-+  | binders _ = [];
-+
-+(* dependent_binders: for each binder, whether at least one side depends on it *)
-+fun dependent_binders (l, r) =
-+  let
-+    val Ts = binders (l, r);
-+    val n = length Ts;
-+    fun body 0 t = t
-+      | body j (Abs (_, _, b)) = body (j - 1) b
-+      | body _ t = t;
-+    val (bl, br) = (body n l, body n r);
-+    fun used k = Term.loose_bvar1 (bl, k) orelse Term.loose_bvar1 (br, k);
-+  in map_index (fn (j, _) => used (n - 1 - j)) Ts end;
-+
-+(* drop_vacuous: drop the binders neither side depends on.  derive_eq attempts to look
-+   up for each disagreement pair the expected flex-flex pair it corresponds to.
-+   The two can only be compared after removing vacuous binders: Unify stores a pair
-+   under the binders clean_ffpair keeps, or under all of them, while derive_eq uses
-+   all enclosing binders of a disagreement pair. *)
-+fun drop_vacuous deps (l, r) =
-+  let
-+    fun body (d :: ds) (Abs (x, T, b)) (Abs (_, _, b')) =
-+          let val (c, c') = body ds b b' in
-+            if d then (Abs (x, T, c), Abs (x, T, c'))
-+            else (Term.incr_boundvars ~1 c, Term.incr_boundvars ~1 c')
-+          end
-+      | body _ b b' = (b, b');
-+  in body deps l r end;
-+
-+(* the expected flex-flex pairs, each as an assumed equation and with the vacuous binders
-+   dropped *)
-+type tpair_eq = {deps: bool list, nonvacuous: term * term, thm: thm};
-+
-+fun tpair_eqs context pairs : tpair_eq list =
-+  pairs |> map (fn pair =>
-+    let val deps = dependent_binders pair in
-+      {deps = deps, nonvacuous = drop_vacuous deps pair,
-+       thm = Thm.assume_tpair (cterm_of context (Logic.mk_equals pair))}
-+    end);
-+
-+
-+(* |- s == t for eta-equal s, t *)
-+fun eta_eq cs ct =
-+  if Thm.term_of cs aconv Thm.term_of ct then Thm.reflexive cs
-+  else
-+    Thm.transitive (Thm.eta_conversion cs) (Thm.symmetric (Thm.eta_conversion ct))
-+      handle THM _ => raise DERIVE "eta_eq";
-+
-+(* thE: |- (%ys. s0) == (%ys. t0); both sides are closed; deps: for each binder in ys
-+   (outermost first), whether it is non-vacuous; xs: frees for the non-vacuous binders.
-+   Instantiate ys (with xs at the non-vacuous binders, fresh frees at the others) and
-+   beta-reduce, yielding: |- s == t where s is the term of cs. *)
-+fun instance thE deps xs cs =
-+  let
-+    fun frees [] _ = []
-+      | frees (_ :: deps') cl =
-+          let val (cy, cb) = Thm.dest_abs_global cl in cy :: frees deps' cb end;
-+    (* a non-vacuous binder gets the next of xs, a vacuous one a fresh free *)
-+    fun args (true :: deps') (_ :: ys) (x :: xs') = x :: args deps' ys xs'
-+      | args (false :: deps') (y :: ys) xs' = y :: args deps' ys xs'
-+      | args [] _ [] = []
-+      | args _ _ _ = raise DERIVE "arity";
-+    val th1 =
-+      fold (fn x => fn th => Thm.combination th (Thm.reflexive x))
-+        (args deps (frees deps (Thm.lhs_of thE)) xs) thE;
-+    val th2 =
-+      Thm.transitive (Thm.symmetric (beta (Thm.lhs_of th1)))
-+        (Thm.transitive th1 (beta (Thm.rhs_of th1)));
-+  in Thm.transitive (eta_eq cs (Thm.lhs_of th2)) th2 end;
-+
-+(* conversion of cs to |- s == t' with t' alpha-eta-equal to the target t.  Equal parts
-+   are decomposed by congruence down to the disagreements.  A disagreement pair with a
-+   flex left side, closed over the frees of the enclosing non-vacuous binders, is looked
-+   up in eqs (in either orientation).  If it's not found, it is assumed as a new flex-flex
-+   pair (fallback), weakening the theorem. *)
-+fun derive_eq context eqs t cs =
-+  let
-+    (* cfs: the frees of the enclosing binders, innermost first *)
-+    fun closed cfs (s, t) = fold (fn cx => apply2 (Term.lambda (Thm.term_of cx))) cfs (s, t);
-+    fun lookup cfs t cs =
-+      let val s = Thm.term_of cs in
-+        if null eqs orelse not (is_Var (Term.head_of s)) then NONE
-+        else
-+          let
-+            (* s is no abstraction: exactly the binders of cfs are common to both sides *)
-+            val c = closed cfs (s, t);
-+            val deps = dependent_binders c;
-+            val c' = drop_vacuous deps c;
-+            val xs = map_filter (fn (d, x) => if d then SOME x else NONE) (deps ~~ rev cfs);
-+            fun eq (s, t) (r, r') = Envir.aeconv (s, r) andalso Envir.aeconv (t, r');
-+            fun try ({deps = deps', nonvacuous, thm}: tpair_eq) =
-+              (if eq c' nonvacuous then SOME (instance thm deps' xs cs)
-+               else if eq (swap c') nonvacuous then
-+                 SOME (instance (Thm.symmetric thm) deps' xs cs)
-+               else NONE)
-+              handle DERIVE _ => NONE | THM _ => NONE | CTERM _ => NONE | TERM _ => NONE;
-+          in get_first try eqs end
-+      end;
-+    fun fallback cfs t cs =
-+      let
-+        val c = closed cfs (Thm.term_of cs, t);
-+        val thE = Thm.assume_tpair (cterm_of context (Logic.mk_equals c));
-+        val deps = map (K true) (binders c);
-+      in
-+        if length deps = length cfs then instance thE deps (rev cfs) cs
-+        else raise DERIVE "fallback binders"
-+      end;
-+    (* binders are opened with frees named by variant: variants of the bound names, fresh
-+       for names (defined at the end), which holds the free names of both sides.  That is
-+       enough for Thm.abstract_rule: the flex-flex pairs of a derived equation only contain
-+       frees of the two sides *)
-+    fun variant x = Name.variant (if x = "" then "x" else x);
-+    fun deq cfs names t cs =
-+      let val s = Thm.term_of cs in
-+        if s aconv t then Thm.reflexive cs
-+        else
-+          (case lookup cfs t cs of
-+            SOME th => th
-+          | NONE =>
-+              (case (s, t) of
-+                (Abs (x, T, _), Abs (_, U, b)) =>
-+                  if T <> U then fallback cfs t cs
-+                  else
-+                    let
-+                      val (y, names') = variant x names;
-+                      val (cy, cb) = Thm.dest_abs_fresh y cs;
-+                    in
-+                      Thm.abstract_rule x cy
-+                        (deq (cy :: cfs) names' (Term.subst_bound (Free (y, T), b)) cb)
-+                    end
-+              | (Abs (x, T, _), _) =>
-+                  (* eta-expand the target; its exact form does not matter *)
-+                  deq cfs names (Abs (x, T, Term.incr_boundvars 1 t $ Bound 0)) cs
-+              | (_, Abs (x, U, _)) =>
-+                  let
-+                    val y = #1 (variant x names);
-+                    val cy = cterm_of context (Free (y, U));
-+                    val cs' = Thm.lambda cy (Thm.apply cs cy);
-+                  in Thm.transitive (eta_eq cs cs') (deq cfs names t cs') end
-+              | _ =>
-+                  if Envir.aeconv (s, t) then Thm.eta_conversion cs
-+                  else
-+                    let val (h, ss) = strip_comb s and (h', ts) = strip_comb t in
-+                      if (is_Const h orelse is_Free h) andalso h aconv h'
-+                        andalso length ss = length ts
-+                      then comb cfs names t cs
-+                      else fallback cfs t cs
-+                    end))
-+      end
-+    and comb cfs names (f $ a) cs =
-+          let val (cf, ca) = Thm.dest_comb cs
-+          in Thm.combination (comb cfs names f cf) (deq cfs names a ca) end
-+      | comb _ _ _ cs = Thm.reflexive cs;
-+    val names =
-+      Name.build_context
-+        (Term.declare_free_names (Thm.term_of cs) #> Term.declare_free_names t);
-+  in deq [] names t cs end;
-+
-+(* |- a == b for an extra flex-flex pair a =?= b of th (typically an instantiated
-+   pair inherited from rule or state, which Unify.unifiers simplified further):
-+   derive_eq between the beta-normal forms of a and b, using the expected pairs *)
-+fun derive_pair context eqs (a, b) =
-+  let
-+    val ea = beta (cterm_of context a) and eb = beta (cterm_of context b);
-+    val e = derive_eq context eqs (Thm.term_of (Thm.rhs_of eb)) (Thm.rhs_of ea);
-+    (* the right side of e is only alpha-eta-equal to that of eb *)
-+    val e' = Thm.transitive e (eta_eq (Thm.rhs_of e) (Thm.rhs_of eb));
-+  in Thm.transitive ea (Thm.transitive e' (Thm.symmetric eb)) end;
-+
-+(* make the flex-flex pairs of th the list target: discharge the extra ones by derive_pair,
-+   then restore the order by cutting every expected pair with its own assumption (cut_tpair
-+   puts the pairs of its first argument first).  If that does not succeed (the kernel's
-+   list can contain a pair twice, when two pairs become equal after normalisation, but
-+   cut_tpair merges equal pairs), th keeps the pairs it has. *)
-+fun fix_tpairs context eqs target th =
-+  if eq_list eq_tpairs (Thm.tpairs_of th, target) then th
-+  else
-+    let
-+      val extra = filter_out (member eq_tpairs target) (Thm.tpairs_of th);
-+      val th1 = fold (fn p => Thm.cut_tpair (derive_pair context eqs p)) extra th;
-+    in
-+      if eq_list eq_tpairs (Thm.tpairs_of th1, target) then th1
-+      else fold (fn {thm, ...} => Thm.cut_tpair thm) (rev eqs) th1
-+    end;
-+
-+(* rename to use the bound names of target (potentially after beta); or th unchanged *)
-+fun finish target th =
-+  if Thm.prop_of th aconv target then Thm.renamed_prop target th
-+  else
-+    let val th' = Thm.normalise th in
-+      if Thm.prop_of th' aconv target then Thm.renamed_prop target th' else th
-+    end;
-+
-+
-+(** targets for derive_eq **)
-+
-+(* t with its conclusion (after the outer parameters and nasms assumptions; all
-+   assumptions if nasms = ~1) replaced by its j-th assumption (j >= 1) *)
-+fun concl_to_asm nasms j t =
-+  let
-+    fun params ((all as Const ("Pure.all", _)) $ Abs (x, T, b)) = all $ Abs (x, T, params b)
-+      | params t = imps nasms [] t
-+    and imps n hs (Const ("Pure.imp", _) $ A $ B) =
-+          if n <> 0 then Logic.mk_implies (A, imps (n - 1) (A :: hs) B) else nth (rev hs) (j - 1)
-+      | imps _ hs _ = nth (rev hs) (j - 1);
-+  in params t end;
-+
-+(* premise i replaced by f of it *)
-+fun replace_prem i f t =
-+  let val (A, B) = Logic.dest_implies t in
-+    if i = 1 then Logic.mk_implies (f A, B)
-+    else Logic.mk_implies (A, replace_prem (i - 1) f B)
-+  end;
-+
-+
-+fun derive_assumption ({context, state, n, Bs, C, env, tpairs}: Thm.assumption_args) =
-+  let
-+    val i = length Bs + 1;
-+    val empty = Envir.is_empty env;
-+    val normt = Envir.norm_term env;
-+    val target = if empty then Logic.list_implies (Bs, C) else normt (Logic.list_implies (Bs, C));
-+    val ntpairs = if empty then tpairs else map (apply2 normt) tpairs;
-+    val eqs = tpair_eqs context ntpairs;
-+    (* assumption n of subgoal i alpha-eta-equal to its conclusion *)
-+    fun aligned st =
-+      let val (close, asms, concl) = Logic.assum_problems (~1, Logic.nth_prem (i, Thm.prop_of st))
-+      in Envir.aeconv (close (nth asms (n - 1)), close concl) end;
-+    val state_inst = if empty then state else instantiate context env state |> Thm.normalise;
-+    val state_norm = if aligned state_inst then state_inst else Thm.normalise state_inst;
-+    val state_aligned =
-+      if aligned state_norm then state_norm
-+      else
-+        let val prop = Thm.prop_of state_norm in
-+          Thm.equal_elim
-+            (derive_eq context eqs (replace_prem i (concl_to_asm ~1 n) prop)
-+              (Thm.cprop_of state_norm))
-+            state_norm
-+        end;
-+  in
-+    Thm.eq_assumption i state_aligned
-+    |> fix_tpairs context eqs ntpairs
-+    |> Thm.adjust_maxidx_thm (Envir.maxidx_of env)
-+    |> finish target
-+  end;
-+
-+fun derive_flexflex ({context, th, env}: Thm.flexflex_args) =
-+  let
-+    val normt = Envir.norm_term env;
-+    val tpairs' = Thm.tpairs_of th |> map (apply2 normt) |> filter_out (op aconv);
-+    val prop' = normt (Thm.prop_of th);
-+    val eqs = tpair_eqs context tpairs';
-+  in
-+    instantiate context env th
-+    |> Thm.normalise
-+    |> fix_tpairs context eqs tpairs'
-+    |> Thm.adjust_maxidx_thm
-+        (fold Term.maxidx_term (Thm.terms_of_tpairs tpairs') (Term.maxidx_of_term prop'))
-+    |> finish prop'
-+  end;
-+
-+
-+fun derive (Thm.Assumption args) = derive_assumption args
-+  | derive (Thm.Flexflex args) = derive_flexflex args;
-+
-+end;
 diff -ruN a/src/Pure/lifted_fo_unify.ML b/src/Pure/lifted_fo_unify.ML
---- a/src/Pure/lifted_fo_unify.ML
-+++ b/src/Pure/lifted_fo_unify.ML
+--- a/src/Pure/lifted_fo_unify.ML	1970-01-01 01:00:00
++++ b/src/Pure/lifted_fo_unify.ML	2026-12-08 14:08:22
 @@ -0,0 +1,289 @@
 +(*
 + * Copyright (c) 2026 Apple Inc. All rights reserved.
@@ -383,8 +43,8 @@ diff -ruN a/src/Pure/lifted_fo_unify.ML b/src/Pure/lifted_fo_unify.ML
 +    (Logic.lift_all) produces exactly such terms, nearly always with d = 0 and
 +    all enclosing binders, where t' = t.
 +
-+For everything else the kernel runs Unify.unifiers (untrusted), and obtains the
-+theorem from Derived_Resolution.
++For everything else the outer resolution layer runs Unify.unifiers.  The kernel
++checks its candidate data before constructing a theorem.
 +*)
 +
 +signature LIFTED_FO_UNIFY =
@@ -651,8 +311,8 @@ diff -ruN a/src/Pure/lifted_fo_unify.ML b/src/Pure/lifted_fo_unify.ML
 +
 +end;
 diff -ruN a/src/Pure/pattern.ML b/src/Pure/pattern.ML
---- a/src/Pure/pattern.ML
-+++ b/src/Pure/pattern.ML
+--- a/src/Pure/pattern.ML	2026-10-19 10:35:01
++++ b/src/Pure/pattern.ML	2026-12-08 14:04:25
 @@ -17,6 +17,7 @@
    val unify_trace_failure: bool Config.T
    val unify_types: Context.generic -> typ * typ -> Envir.env -> Envir.env
@@ -691,9 +351,9 @@ diff -ruN a/src/Pure/pattern.ML b/src/Pure/pattern.ML
              in Envir.update ((F, Fty), mkabs (binders, is, u)) env' end
              handle Unif => (proj_fail context params; raise Unif));
 diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
---- a/src/Pure/resolution.ML
-+++ b/src/Pure/resolution.ML
-@@ -0,0 +1,80 @@
+--- a/src/Pure/resolution.ML	1970-01-01 01:00:00
++++ b/src/Pure/resolution.ML	2026-12-08 14:05:29
+@@ -0,0 +1,65 @@
 +(*
 + * Copyright (c) 2026 Apple Inc. All rights reserved.
 + * Copyright (c) 1986-2026 University of Cambridge,
@@ -717,12 +377,6 @@ diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
 +struct
 +open Kernel_Thm;
 +
-+(*A failed derivation simply rejects that untrusted candidate.  Interrupts
-+  must retain their ordinary meaning.*)
-+fun derive args =
-+  SOME (Derived_Resolution.derive args)
-+  handle exn => if Exn.is_interrupt exn then Exn.reraise exn else NONE;
-+
 +fun run_attempt (Proven th) = Seq.single th
 +  | run_attempt (Needs_HO {context, env, pairs, resume}) =
 +      let
@@ -732,10 +386,14 @@ diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
 +            if Exn.is_interrupt exn then Exn.reraise exn
 +            else NONE;
 +      in Seq.map_filter result (Unify.unifiers (context, env, pairs)) end
-+  | run_attempt (Needs_HO_Derived {context, env, pairs, make_args}) =
++  | run_attempt (Needs_Smash {context, env, pairs, resume}) =
 +      let
-+        fun result candidate = derive (make_args candidate);
-+      in Seq.map_filter result (Unify.unifiers (context, env, pairs)) end;
++        fun result candidate =
++          resume candidate
++          handle exn =>
++            if Exn.is_interrupt exn then Exn.reraise exn
++            else NONE;
++      in Seq.map_filter result (Unify.smash_unifiers context pairs env) end;
 +
 +fun assumption opt_ctxt i state =
 +  Seq.maps run_attempt (Kernel_Thm.assumption_attempt opt_ctxt i state);
@@ -747,20 +405,7 @@ diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
 +  Seq.maps run_attempt (Kernel_Thm.biresolution_attempt opt_ctxt match brules i state);
 +
 +fun flexflex_rule opt_ctxt th =
-+  let
-+    val th' = solve_constraints th;
-+    val tpairs = tpairs_of th';
-+    val context =
-+      (case opt_ctxt of
-+        SOME ctxt => Context.Proof ctxt
-+      | NONE => Context.Theory (theory_of_thm th'));
-+    fun result env =
-+      if Envir.is_empty env andalso not (exists (op aconv) tpairs) then SOME th'
-+      else derive (Flexflex {context = context, th = th', env = env});
-+  in
-+    Seq.map_filter result
-+      (Unify.smash_unifiers context tpairs (Envir.empty (maxidx_of th')))
-+  end;
++  Seq.maps run_attempt (Kernel_Thm.flexflex_attempt opt_ctxt th);
 +
 +fun tha RSN (i, thb) =
 +  (case Seq.chop 2 (biresolution NONE false [(false, tha)] i thb) of
@@ -775,41 +420,26 @@ diff -ruN a/src/Pure/resolution.ML b/src/Pure/resolution.ML
 +structure Basic_Thm: BASIC_THM = Thm;
 +open Basic_Thm;
 diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
---- a/src/Pure/thm.ML
-+++ b/src/Pure/thm.ML
-@@ -163,6 +163,7 @@
-   val symmetric: thm -> thm
-   val transitive: thm -> thm -> thm
-   val beta_conversion: bool -> conv
-+  val normalise: thm -> thm
-   val eta_conversion: conv
-   val eta_long_conversion: conv
-   val abstract_rule: string -> cterm -> thm -> thm
-@@ -202,6 +203,32 @@
+--- a/src/Pure/thm.ML	2026-10-27 10:16:09
++++ b/src/Pure/thm.ML	2026-12-08 14:08:15
+@@ -202,6 +202,25 @@
    val theory_names_of_arity: {long: bool} -> theory -> string * class -> string list
    val add_classrel: thm -> theory -> theory
    val add_arity: thm -> theory -> theory
-+  val assume_tpair: cterm -> thm
-+  val cut_tpair: thm -> thm -> thm
 +  datatype unifier = Trivial | Lifted_FO
 +  val bicompose_unifier: unifier -> Proof.context option ->
 +    {flatten: bool, match: bool, incremented: bool} ->
 +    bool * thm * int -> int -> thm -> thm Seq.seq
-+  type assumption_args =
-+   {context: Context.generic, state: thm, n: int, Bs: term list, C: term, env: Envir.env,
-+    tpairs: (term * term) list}
-+  type flexflex_args = {context: Context.generic, th: thm, env: Envir.env}
-+  datatype derivation_args =
-+    Assumption of assumption_args | Flexflex of flexflex_args
 +  datatype resolution_attempt =
 +    Proven of thm |
 +    Needs_HO of
 +      {context: Context.generic, env: Envir.env, pairs: (term * term) list,
 +       resume: (Envir.env * (term * term) list) -> thm option} |
-+    Needs_HO_Derived of
++    Needs_Smash of
 +      {context: Context.generic, env: Envir.env, pairs: (term * term) list,
-+       make_args: (Envir.env * (term * term) list) -> derivation_args}
++       resume: Envir.env -> thm option}
 +  val assumption_attempt: Proof.context option -> int -> thm -> resolution_attempt Seq.seq
++  val flexflex_attempt: Proof.context option -> thm -> resolution_attempt Seq.seq
 +  val bicompose_attempt: Proof.context option ->
 +    {flatten: bool, match: bool, incremented: bool} ->
 +    bool * thm * int -> int -> thm -> resolution_attempt Seq.seq
@@ -818,265 +448,15 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  end;
  
  structure Thm: THM =
-@@ -1588,6 +1615,30 @@
-       prop = Logic.mk_equals (t, t')})
-   end;
- 
-+(*Beta-normalise a theorem and its flex-flex pairs without constructing
-+  intermediate equality theorems.  The empty environment performs no schematic
-+  substitution: it only contracts beta redexes. *)
-+fun normalise (th as Thm (der, {cert, tags, maxidx, constraints, shyps, hyps, tpairs, prop})) =
-+  let
-+    val normt = Envir.beta_norm;
-+    val prop' = normt prop;
-+    val tpairs' = map (apply2 normt) tpairs;
-+  in
-+    if prop' = prop andalso tpairs' = tpairs then th
-+    else
-+      let
-+        val thy = Context.certificate_theory cert handle ERROR msg =>
-+          raise CONTEXT (msg, [], [], [th], NONE);
-+        val env = Envir.empty maxidx;
-+        fun zproof p = ZTerm.norm_proof thy env [full_prop_of th] p;
-+        fun proof p = Proofterm.norm_proof_remove_types env p;
-+      in
-+        Thm (deriv_rule1 zproof proof der,
-+          {cert = cert, tags = tags, maxidx = maxidx, constraints = constraints,
-+           shyps = shyps, hyps = hyps, tpairs = tpairs', prop = prop'})
-+      end
-+  end;
-+
- fun eta_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =
-   let
-     fun zproof () =
-@@ -1797,49 +1848,118 @@
+@@ -1797,36 +1816,189 @@
  
  
  
--(**** Derived rules ****)
 +(**** Unification for the composition rules ****)
- 
--(*Smash unifies the list of term pairs leaving no flex-flex pairs.
--  Instantiates the theorem and deletes trivial tpairs.  Resulting
--  sequence may contain multiple elements if the tpairs are not all
--  flex-flex.*)
--fun flexflex_rule opt_ctxt =
--  solve_constraints #> (fn th =>
--    let
--      val Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th;
--      val (context, cert') = make_context_certificate [th] opt_ctxt cert;
--    in
--      Unify.smash_unifiers context tpairs (Envir.empty maxidx)
--      |> Seq.map (fn env =>
--          let
--            val tpairs' = tpairs |> map (apply2 (Envir.norm_term env))
--              (*remove trivial tpairs, of the form t \<equiv> t*)
--              |> filter_out (op aconv);
--          in
--          if Envir.is_empty env andalso length tpairs' = length tpairs then th
--          else
++
 +(*The kernel performs only lifted first-order unification.  A problem outside
 +  that fragment is returned to the resolution layer as a request.*)
 +
-+(* flex-flex pairs as premises *)
-+
-+(*The equation t \<equiv> u under the flex-flex pair t \<equiv> u, i.e. A \<Longrightarrow> A with the
-+  premise A kept as a tpair (cf. trivial).  The proof is reflexivity: like
-+  bicompose_proof, it is valid once the tpairs are solved.  Any equation is
-+  accepted, not only flex-flex ones: a pair without a unifier makes the theorem
-+  vacuous, never unsound.*)
-+fun assume_tpair (ct as Cterm {cert, t = A, T, maxidx, sorts}) =
-+  (case A of
-+    Const ("Pure.eq", _) $ t $ u =>
-+      if T <> propT then raise THM ("assume_tpair: prop", 0, [])
-+      else
-+        let
-+          fun zproof () =
-             let
--              val prop' = Envir.norm_term env prop;
--              val thy' = Context.certificate_theory cert' handle ERROR msg =>
--                raise CONTEXT (msg, [], [], [th], Option.map Context.Proof opt_ctxt);
-+              val thy = Context.certificate_theory cert handle ERROR msg =>
-+                raise CONTEXT (msg, [], [ct], [], NONE);
-+            in ZTerm.reflexive_proof thy (fastype_of t) t end;
-+          fun proof () = Proofterm.reflexive_proof;
-+        in
-+          Thm (deriv_rule0 zproof proof,
-+           {cert = cert,
-+            tags = [],
-+            maxidx = maxidx,
-+            constraints = [],
-+            shyps = sorts,
-+            hyps = [],
-+            tpairs = [(t, u)],
-+            prop = A})
-+        end
-+  | _ => raise THM ("assume_tpair: not an equation", 0, []));
- 
--              fun zproof p = ZTerm.norm_proof thy' env [full_prop_of th] p;
--              fun proof p = Proofterm.norm_proof_remove_types env p;
--            in
--              Thm (deriv_rule1 zproof proof der,
--               {cert = cert',
--                tags = [],
--                maxidx = maxidx_tpairs tpairs' (maxidx_of_term prop'),
--                constraints = insert_constraints_env thy' env constraints,
--                shyps = Envir.insert_sorts env shyps,
--                hyps = hyps,
--                tpairs = tpairs',
--                prop = prop'})
--            end
--          end)
--    end);
-+(*Discharge the flex-flex pair t \<equiv> u of th by thE: \<turnstile> t \<equiv> u (cut on a
-+  premise).  The tpairs of thE come first.  If th has no such pair, this only
-+  adds the tpairs of thE.  The proof term is that of th: as for assume_tpair,
-+  tpairs do not occur in proof terms; the oracles and theorems used by thE are
-+  still recorded.*)
-+fun cut_tpair thE th =
-+  let
-+    val Thm (derE, {maxidx = maxidxE, constraints = constraintsE, shyps = shypsE,
-+      hyps = hypsE, tpairs = tpairsE, prop = propE, ...}) = thE;
-+    val Thm (der, {maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th;
-+    val p = Logic.dest_equals propE handle TERM _ => raise THM ("cut_tpair", 0, [thE, th]);
-+  in
-+    Thm (deriv_rule2 (fn prf => fn _ => prf) (fn prf => fn _ => prf) der derE,
-+     {cert = join_certificate2 (th, thE),
-+      tags = [],
-+      maxidx = Int.max (maxidx, maxidxE),
-+      constraints = union_constraints constraints constraintsE,
-+      shyps = Sorts.union shyps shypsE,
-+      hyps = union_hyps hyps hypsE,
-+      tpairs = union_tpairs (filter_out (fn q => eq_tpairs (q, p)) tpairs) tpairsE,
-+      prop = prop})
-+  end;
- 
- 
-+(*Trivial accepts only main pairs that are alpha-eta-equal and retains the
-+  remaining pairs.  It is used by the external derivation of HO results.*)
-+datatype unifier = Trivial | Lifted_FO;
-+
-+datatype unification = Known of (Envir.env * (term * term) list) Seq.seq | Outside;
-+
-+(*npairs is the number of main pairs; the rest are inherited flex-flex pairs.*)
-+fun kernel_unifiers Trivial npairs (_, env0, tus) =
-+      let val (main, rest) = chop npairs tus
-+      in Known (if forall Envir.aeconv main then Seq.single (env0, rest) else Seq.empty) end
-+  | kernel_unifiers Lifted_FO npairs (context, env0, tus) =
-+      if length tus > npairs then Outside
-+      else
-+        (case Lifted_FO_Unify.unify context env0 tus of
-+          Lifted_FO_Unify.Solved env => Known (Seq.single (env, []))
-+        | Lifted_FO_Unify.Clash => Known Seq.empty
-+        | Lifted_FO_Unify.Outside => Outside);
-+
-+
-+type assumption_args =
-+ {context: Context.generic, state: thm, n: int, Bs: term list, C: term, env: Envir.env,
-+  tpairs: (term * term) list};
-+type flexflex_args = {context: Context.generic, th: thm, env: Envir.env};
-+
-+(*Assumption: assumption, Flexflex: flexflex_rule*)
-+datatype derivation_args =
-+  Assumption of assumption_args | Flexflex of flexflex_args;
-+
-+datatype resolution_attempt =
-+  Proven of thm |
-+  Needs_HO of
-+    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
-+     resume: (Envir.env * (term * term) list) -> thm option} |
-+  Needs_HO_Derived of
-+    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
-+     make_args: (Envir.env * (term * term) list) -> derivation_args};
-+
-+val proven =
-+  Seq.map_filter (fn Proven th => SOME th | Needs_HO _ => NONE | Needs_HO_Derived _ => NONE);
-+
-+
-+
-+(**** Derived rules ****)
-+
-+(*The outer resolution layer implements flex-flex smashing.  The core exposes
-+  only the already-solved case.*)
-+fun flexflex_rule _ th =
-+  let val th' = solve_constraints th
-+  in if null (tpairs_of th') then Seq.single th' else Seq.empty end;
-+
-+
- (*Generalization of fixed variables
-            A
-   --------------------
-@@ -1871,7 +1991,7 @@
-       val maxidx' = maxidx_tpairs tpairs' (maxidx_of_term prop');
- 
-       val zproof = ZTerm.generalize_proof (tfrees, frees) idx;
--      val proof = Proofterm.generalize_proof (tfrees, frees) idx (full_prop_of th);
-+      val proof = Proofterm.generalize_proof (tfrees, frees) idx prop;
-     in
-       Thm (deriv_rule1 zproof proof der,
-        {cert = cert,
-@@ -2256,7 +2376,7 @@
-     end;
- 
- (*Solve subgoal Bi of proof state B1...Bn/C by assumption. *)
--fun assumption opt_ctxt i state =
-+fun assumption_attempt opt_ctxt i state =
-   let
-     val Thm (der, {cert, maxidx, constraints, shyps, hyps, ...}) = state;
-     val (context, cert') = make_context_certificate [state] opt_ctxt cert;
-@@ -2287,15 +2407,28 @@
- 
-     val (close, asms, concl) = Logic.assum_problems (~1, Bi);
-     val concl' = close concl;
-+    val env0 = Envir.empty maxidx;
-     fun addprfs [] _ = Seq.empty
-       | addprfs (asm :: rest) n = Seq.make (fn () => Seq.pull
--          (Seq.mapp (newth n)
--            (if Term.could_unify (asm, concl) then
--              (Unify.unifiers (context, Envir.empty maxidx, (close asm, concl') :: tpairs))
--             else Seq.empty)
--            (addprfs rest (n + 1))))
-+          (if Term.could_unify (asm, concl) then
-+            (let val pairs = (close asm, concl') :: tpairs in
-+              case kernel_unifiers Lifted_FO 1 (context, env0, pairs) of
-+                Known unifiers =>
-+                  Seq.mapp (Proven o newth n) unifiers (addprfs rest (n + 1))
-+              | Outside =>
-+                  Seq.cons
-+                    (Needs_HO_Derived
-+                      {context = context, env = env0, pairs = pairs,
-+                       make_args = fn (env, tpairs) =>
-+                         Assumption {context = context, state = state, n = n, Bs = Bs, C = C,
-+                           env = env, tpairs = tpairs}})
-+                    (addprfs rest (n + 1))
-+             end)
-+           else addprfs rest (n + 1)))
-   in addprfs asms 1 end;
- 
-+fun assumption opt_ctxt i state = proven (assumption_attempt opt_ctxt i state);
-+
- (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
-   Checks if Bi's conclusion is alpha/eta-convertible to one of its assumptions*)
- fun eq_assumption i state =
-@@ -2472,13 +2605,7 @@
-               in if x = y then Abs (x, T, term t) else Abs (y, T, Same.commit term t) end
-           | term (t $ u) = (term t $ Same.commit term u handle Same.SAME => t $ term u)
-           | term _ = raise Same.SAME;
--        val zterm =
--          ZTerm.subst_term_same Same.same (fn ((x, i), T) =>
--            if i = ~1 then raise Same.SAME
--            else
--              let val y = perhaps (Symtab.lookup vars) x
--              in if x = y then raise Same.SAME else ZTerm.ZVar ((y, i), T) end);
--      in SOME (term, zterm) end
-+      in SOME term end
-   end;
- 
- 
-@@ -2530,10 +2657,129 @@
-   nsubgoal is the number of new subgoals (written m above).
-   Curried so that resolution calls dest_state only once.
- *)
 +(*The outer unifier supplies data, never a theorem.  Check its environment before
 +  chasing assignments, then check every original disagreement modulo the proposed
 +  residual pairs.  The latter check is congruence on beta-normal terms, with
@@ -1196,6 +576,186 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
 +      end;
 +  in forall (check [] o apply2 norm) pairs end;
 +
++(*Trivial accepts only main pairs that are alpha-eta-equal and retains the
++  remaining pairs.  It is used by the external derivation of HO results.*)
++datatype unifier = Trivial | Lifted_FO;
++
++datatype unification = Known of (Envir.env * (term * term) list) Seq.seq | Outside;
++
++(*npairs is the number of main pairs; the rest are inherited flex-flex pairs.*)
++fun kernel_unifiers Trivial npairs (_, env0, tus) =
++      let val (main, rest) = chop npairs tus
++      in Known (if forall Envir.aeconv main then Seq.single (env0, rest) else Seq.empty) end
++  | kernel_unifiers Lifted_FO npairs (context, env0, tus) =
++      if length tus > npairs then Outside
++      else
++        (case Lifted_FO_Unify.unify context env0 tus of
++          Lifted_FO_Unify.Solved env => Known (Seq.single (env, []))
++        | Lifted_FO_Unify.Clash => Known Seq.empty
++        | Lifted_FO_Unify.Outside => Outside);
++
++
++datatype resolution_attempt =
++  Proven of thm |
++  Needs_HO of
++    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++     resume: (Envir.env * (term * term) list) -> thm option} |
++  Needs_Smash of
++    {context: Context.generic, env: Envir.env, pairs: (term * term) list,
++     resume: Envir.env -> thm option};
++
++val proven =
++  Seq.map_filter (fn Proven th => SOME th | Needs_HO _ => NONE | Needs_Smash _ => NONE);
++
++
++
+ (**** Derived rules ****)
+ 
+-(*Smash unifies the list of term pairs leaving no flex-flex pairs.
+-  Instantiates the theorem and deletes trivial tpairs.  Resulting
+-  sequence may contain multiple elements if the tpairs are not all
+-  flex-flex.*)
+-fun flexflex_rule opt_ctxt =
+-  solve_constraints #> (fn th =>
+-    let
+-      val Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th;
+-      val (context, cert') = make_context_certificate [th] opt_ctxt cert;
+-    in
+-      Unify.smash_unifiers context tpairs (Envir.empty maxidx)
+-      |> Seq.map (fn env =>
+-          let
+-            val tpairs' = tpairs |> map (apply2 (Envir.norm_term env))
+-              (*remove trivial tpairs, of the form t \<equiv> t*)
+-              |> filter_out (op aconv);
+-          in
+-          if Envir.is_empty env andalso length tpairs' = length tpairs then th
++(*The outer layer proposes a substitution that solves every existing pair.
++  Check it here before using the original theorem-normalization backend.*)
++fun flexflex_attempt opt_ctxt th =
++  let
++    val th' = solve_constraints th;
++    val Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, prop, ...}) = th';
++    val (context, cert') = make_context_certificate [th'] opt_ctxt cert;
++    val initial = Envir.empty maxidx;
++    fun resume env =
++      if check_resolution_unifier context initial tpairs (env, []) then
++        let
++          val tpairs' = tpairs |> map (apply2 (Envir.norm_term env))
++            |> filter_out (op aconv);
++        in
++          if Envir.is_empty env andalso length tpairs' = length tpairs then SOME th'
+           else
+             let
+               val prop' = Envir.norm_term env prop;
+               val thy' = Context.certificate_theory cert' handle ERROR msg =>
+-                raise CONTEXT (msg, [], [], [th], Option.map Context.Proof opt_ctxt);
+-
+-              fun zproof p = ZTerm.norm_proof thy' env [full_prop_of th] p;
++                raise CONTEXT (msg, [], [], [th'], Option.map Context.Proof opt_ctxt);
++              fun zproof p = ZTerm.norm_proof thy' env [full_prop_of th'] p;
+               fun proof p = Proofterm.norm_proof_remove_types env p;
+             in
+-              Thm (deriv_rule1 zproof proof der,
++              SOME (Thm (deriv_rule1 zproof proof der,
+                {cert = cert',
+                 tags = [],
+                 maxidx = maxidx_tpairs tpairs' (maxidx_of_term prop'),
+@@ -1834,12 +2006,19 @@
+                 shyps = Envir.insert_sorts env shyps,
+                 hyps = hyps,
+                 tpairs = tpairs',
+-                prop = prop'})
++                prop = prop'}))
+             end
+-          end)
+-    end);
++        end
++      else NONE;
++  in
++    if null tpairs then Seq.single (Proven th')
++    else Seq.single (Needs_Smash
++      {context = context, env = initial, pairs = tpairs, resume = resume})
++  end;
+ 
++fun flexflex_rule opt_ctxt th = proven (flexflex_attempt opt_ctxt th);
+ 
++
+ (*Generalization of fixed variables
+            A
+   --------------------
+@@ -1871,7 +2050,7 @@
+       val maxidx' = maxidx_tpairs tpairs' (maxidx_of_term prop');
+ 
+       val zproof = ZTerm.generalize_proof (tfrees, frees) idx;
+-      val proof = Proofterm.generalize_proof (tfrees, frees) idx (full_prop_of th);
++      val proof = Proofterm.generalize_proof (tfrees, frees) idx prop;
+     in
+       Thm (deriv_rule1 zproof proof der,
+        {cert = cert,
+@@ -2256,7 +2435,7 @@
+     end;
+ 
+ (*Solve subgoal Bi of proof state B1...Bn/C by assumption. *)
+-fun assumption opt_ctxt i state =
++fun assumption_attempt opt_ctxt i state =
+   let
+     val Thm (der, {cert, maxidx, constraints, shyps, hyps, ...}) = state;
+     val (context, cert') = make_context_certificate [state] opt_ctxt cert;
+@@ -2287,15 +2466,29 @@
+ 
+     val (close, asms, concl) = Logic.assum_problems (~1, Bi);
+     val concl' = close concl;
++    val env0 = Envir.empty maxidx;
+     fun addprfs [] _ = Seq.empty
+       | addprfs (asm :: rest) n = Seq.make (fn () => Seq.pull
+-          (Seq.mapp (newth n)
+-            (if Term.could_unify (asm, concl) then
+-              (Unify.unifiers (context, Envir.empty maxidx, (close asm, concl') :: tpairs))
+-             else Seq.empty)
+-            (addprfs rest (n + 1))))
++          (if Term.could_unify (asm, concl) then
++            (let val pairs = (close asm, concl') :: tpairs in
++              case kernel_unifiers Lifted_FO 1 (context, env0, pairs) of
++                Known unifiers =>
++                  Seq.mapp (Proven o newth n) unifiers (addprfs rest (n + 1))
++              | Outside =>
++                  Seq.cons
++                    (Needs_HO
++                      {context = context, env = env0, pairs = pairs,
++                       resume = fn candidate =>
++                         if check_resolution_unifier context env0 pairs candidate then
++                           SOME (newth n candidate)
++                         else NONE})
++                    (addprfs rest (n + 1))
++             end)
++           else addprfs rest (n + 1)))
+   in addprfs asms 1 end;
+ 
++fun assumption opt_ctxt i state = proven (assumption_attempt opt_ctxt i state);
++
+ (*Solve subgoal Bi of proof state B1...Bn/C by assumption.
+   Checks if Bi's conclusion is alpha/eta-convertible to one of its assumptions*)
+ fun eq_assumption i state =
+@@ -2472,13 +2665,7 @@
+               in if x = y then Abs (x, T, term t) else Abs (y, T, Same.commit term t) end
+           | term (t $ u) = (term t $ Same.commit term u handle Same.SAME => t $ term u)
+           | term _ = raise Same.SAME;
+-        val zterm =
+-          ZTerm.subst_term_same Same.same (fn ((x, i), T) =>
+-            if i = ~1 then raise Same.SAME
+-            else
+-              let val y = perhaps (Symtab.lookup vars) x
+-              in if x = y then raise Same.SAME else ZTerm.ZVar ((y, i), T) end);
+-      in SOME (term, zterm) end
++      in SOME term end
+   end;
+ 
+ 
+@@ -2530,10 +2717,11 @@
+   nsubgoal is the number of new subgoals (written m above).
+   Curried so that resolution calls dest_state only once.
+ *)
++
  local exception COMPOSE in
  
 -fun bicompose_aux opt_ctxt {flatten, match, incremented} (state, (stpairs, Bs, Bi, C), lifted)
@@ -1205,7 +765,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
    let
      val Thm (sder, {maxidx=smax, constraints = constraints2, shyps = shyps2, hyps = hyps2, ...}) = state
      and Thm (rder, {maxidx=rmax, constraints = constraints1, shyps = shyps1, hyps = hyps1,
-@@ -2581,22 +2827,26 @@
+@@ -2581,22 +2769,26 @@
              prop = Logic.list_implies normp,
              cert = cert})
        in Seq.cons th thq end handle COMPOSE => thq;
@@ -1239,7 +799,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
            handle TERM _ => raise THM("bicompose: 1st premise", 0, [orule])
        end;
      val BBi = if lifted then strip_assums2 (B, Bi) else (B, Bi);
-@@ -2612,24 +2862,63 @@
+@@ -2612,24 +2804,63 @@
              fun tryasms [] _ = Seq.empty
                | tryasms (asm :: rest) n =
                    if Term.could_unify (asm, concl) then
@@ -1315,7 +875,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  
      val env0 = Envir.empty (Int.max (rmax, smax));
    in
-@@ -2640,9 +2929,14 @@
+@@ -2640,9 +2871,14 @@
  
  end;
  
@@ -1332,7 +892,7 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
  (*Quick test whether rule is resolvable with the subgoal with hyps Hs
    and conclusion B.  If eres_flg then checks 1st premise of rule also*)
  fun could_bires (Hs, B, eres_flg, rule) =
-@@ -2654,13 +2948,13 @@
+@@ -2654,13 +2890,13 @@
  
  (*Bi-resolution of a state with a list of (flag,rule) pairs.
    Puts the rule above:  rule/state.  Renames vars in the rules. *)
@@ -1348,19 +908,19 @@ diff -ruN a/src/Pure/thm.ML b/src/Pure/thm.ML
              (state, (stpairs, Bs, Bi, C), true);
          fun res [] = Seq.empty
            | res ((eres_flg, rule)::brules) =
-@@ -2672,6 +2966,9 @@
+@@ -2671,6 +2907,9 @@
+                                res brules))
                else res brules
      in  Seq.flat (res brules)  end;
- 
++
 +fun biresolution opt_ctxt match brules i state =
 +  proven (biresolution_attempt opt_ctxt match brules i state);
-+
+ 
  (*Resolution: exactly one resolvent must be produced*)
  fun tha RSN (i, thb) =
-   (case Seq.chop 2 (biresolution NONE false [(false, tha)] i thb) of
 diff -ruN a/src/Pure/unify.ML b/src/Pure/unify.ML
---- a/src/Pure/unify.ML
-+++ b/src/Pure/unify.ML
+--- a/src/Pure/unify.ML	2026-10-19 10:35:01
++++ b/src/Pure/unify.ML	2026-12-08 14:04:25
 @@ -128,13 +128,15 @@
  
  Condition for detecting non-unifable terms: [ section 5.3 of Huet (1975) ]
