@@ -1,0 +1,83 @@
+--- a/src/Pure/unify.ML
++++ b/src/Pure/unify.ML
+@@ -339,3 +339,3 @@
+-  As in Huet's procedure, each variable X is assigned before SIMPL is called;
+-  u is normalized in the environment env0 before the copy.   *)
+-fun matchcopy context vname env0 =
++  MATCH checks completed assignments for cycles; checked LFO resolution
++  validates each candidate against its original equations.   *)
++fun matchcopy context vname =
+@@ -343,3 +343 @@
+-    fun mc X (rbinder, targs, u, ed as (env, dpairs)) : (Envir.env * dpair list) Seq.seq =
+-      if is_some (Envir.lookup env X) then Seq.single (env, (rbinder, list_comb (Var X, targs), u) :: dpairs)
+-      else
++    fun mc (rbinder, targs, u, ed as (env, dpairs)) : (term * (Envir.env * dpair list)) Seq.seq =
+@@ -348,4 +346,5 @@
+-        (*Copy uarg into the new variable G*)
+-        fun copycons (G, uarg) (env, dpairs) =
+-          mc (dest_Var G) (rbinder, targs, eta_norm env (rbinder, Envir.head_norm env0 uarg),
+-            (env, dpairs));
++        (*Produce copies of uarg and cons them in front of uargs*)
++        fun copycons uarg (uargs, (env, dpairs)) =
++          Seq.map (fn (uarg', ed') => (uarg' :: uargs, ed'))
++            (mc (rbinder, targs, eta_norm env (rbinder, Envir.head_norm env uarg),
++              (env, dpairs)));
+@@ -353,2 +352,2 @@
+-        fun copyargs [] ed = Seq.single ed
+-          | copyargs (arg :: args) ed = Seq.maps (copycons arg) (copyargs args ed);
++        fun copyargs [] = Seq.cons ([], ed) Seq.empty
++          | copyargs (uarg :: uargs) = Seq.maps (copycons uarg) (copyargs uargs);
+@@ -356,0 +356 @@
++        fun joinargs (uargs', ed') = (list_comb (uhead, uargs'), ed');
+@@ -359 +358,0 @@
+-        fun assign t env = Envir.update (X, types_abs (Ts, t)) env;
+@@ -372,2 +371 @@
+-                val (env2, frigid, fflex) =
+-                  SIMPL context (assign (list_comb (head, args)) env', dp :: dpairs);
++                val (env2, frigid, fflex) = SIMPL context (env', dp :: dpairs);
+@@ -376 +374 @@
+-                SOME ((env2, frigid @ fflex), tail)
++                SOME ((list_comb (head, args), (env2, frigid @ fflex)), tail)
+@@ -379,6 +376,0 @@
+-        (*imitation, with new variables for the arguments*)
+-        fun imitate () =
+-          let val (env', args) = make_args vname (Ts, env, map (curry (fastype env) rbinder) uargs) in
+-            copyargs (map head_of args ~~ uargs)
+-              (assign (list_comb (uhead, args)) env', dpairs)
+-          end;
+@@ -395,2 +387,2 @@
+-         Const _ => imitate ()
+-             | Free _  => imitate ()
++         Const _ => Seq.map joinargs (copyargs uargs)
++             | Free _  => Seq.map joinargs (copyargs uargs)
+@@ -401,8 +393,2 @@
+-          let
+-            val (env', Y) =
+-              Envir.genvar vname (env, (Ts @ [T]) ---> fastype env ((a, T) :: rbinder, body));
+-          in
+-            mc (dest_Var Y)
+-              ((a, T) :: rbinder, (map (incr_boundvars 1) targs) @ [Bound 0], body,
+-                (assign (Abs (a, T, Logic.combound (Y, 0, length Ts + 1))) env', dpairs))
+-          end
++          Seq.map (fn (body', ed') => (Abs (a, T, body'), ed'))
++            (mc ((a, T) :: rbinder, (map (incr_boundvars 1) targs) @ [Bound 0], body, ed))
+@@ -415 +401 @@
+-          in Seq.single (assign tabs env', (rbinder, tsub, u) :: dpairs) end
++          in Seq.single (tabs, (env', (rbinder, tsub, u) :: dpairs)) end
+@@ -436,3 +422,13 @@
+-    val (Var (vT as (v, _)), targs) = strip_comb t;
+-  in matchcopy context (#1 v) env vT (rbinder, targs, u, (env, dpairs)) end;
+-
++    val (Var (vT as (v, T)), targs) = strip_comb t;
++    val Ts = Envir.binder_types env T;
++    fun new_dset (u', (env', dpairs')) =
++      let val candidate = types_abs (Ts, u') in
++        (case Envir.lookup env' vT of
++          NONE =>
++            if occurs_terms (Unsynchronized.ref [], env', v, [candidate]) then NONE
++            else SOME (Envir.update (vT, candidate) env', dpairs')
++        | SOME s => SOME (env', ([], s, candidate) :: dpairs'))
++      end;
++  in
++    Seq.map_filter new_dset (matchcopy context (#1 v) (rbinder, targs, u, (env, dpairs)))
++  end;

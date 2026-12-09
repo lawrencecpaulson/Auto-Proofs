@@ -26,6 +26,8 @@ this machine, so small differences are not significant.
 | Same stack, patch 04 retained, patch 05's η-expansion removed | 31.138 s | — |
 | Current checked-resolution/LFO split, before memoization | over 20 s | — |
 | Current checked-resolution/LFO split, with the supplemental patch below | over 60 s | 0.232 s |
+| Experimental guarded late assignment, earlier theorem kernel | 2.740 s | builds |
+| Experimental guarded late assignment, LFO and verifier memoization | 14.942 s | builds |
 
 The compact-column times use the checked-in eight-symbol Boolean theory.
 Its 18-symbol predecessor, with the same 92-node term structure, took
@@ -40,6 +42,22 @@ applying that order only to large rigid terms made the small regression time
 out at 60 s. Delaying imitation's assignment until a final `SIMPL` produced
 bound-variable typing exceptions in HOL. These search-order variants were
 reverted.
+
+A replay of the exact prepared higher-order unification problem confirmed
+that patch 04 increases search cost before theorem checking. Enumerating the
+first 32,000 candidates took 2.153 s with the pre-04 matcher and 30.299 s
+with patch 04. The first 500 candidates had approximately 2 substitution
+entries each before patch 04 and 474 after it. Compacting completed candidates
+left the full step at 31.473 s, showing that the dominant search cost had
+already been paid. These results explain why post-processing the substitution
+is insufficient.
+
+An [experimental guarded late-assignment patch](EXPERIMENTAL-lfo-guarded-late-matchcopy.md)
+restored the fast search and rejected the [upstream cyclic example](Unify_Cycle_Regression/).
+The vulnerable pre-04 copy accepted the bad resolution step, whereas the
+experimental copy and the current LFO copy rejected it. That single regression
+does not establish the alternative matcher as a standalone soundness fix; the
+LFO kernel's independent candidate checker remains essential.
 
 The checked-resolution kernel adds a separate cost. On the first 500 candidates
 of the captured step, its original verifier took 11.193 s; with
@@ -62,8 +80,9 @@ kernel.
 
 ## Next work
 
-Find a sound way to reduce patch 04's search cost while retaining its early
-binding check. The full HOL-only capture still takes over 60 seconds with the
-LFO split and verifier memoization. Also run broader performance and
-correctness builds before integrating the supplemental patch into a release
+Assess the guarded late-assignment experiment for use specifically with
+the LFO kernel, including broader correctness and performance builds. Improve
+its 14.942-second full-step time if possible. Do not use it as a standalone
+replacement for patch 04 without a separate soundness argument. Also run
+broader builds before integrating the verifier-memoization patch into a release
 patch. Keep to one Isabelle build at a time.
