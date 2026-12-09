@@ -86,6 +86,13 @@ therefore has strong evidence of the same candidate order; its extra time is
 per-candidate work, including the LFO kernel checker. `Seq.maps` consumes
 the candidates lazily and stops at the first final theorem.
 
+On the guarded late LFO copy, a phase audit measured 2.200 s to enumerate
+32,771 raw `Unify.unifiers` results, 14.343 s to obtain that many checked
+intermediate theorems, and 14.432 s to obtain the first final theorem. The
+roughly 12-second gap lies in checking candidates and constructing their
+intermediate theorems, not in the subsequent application of the equality
+fact. The current audit does not separate checking from theorem construction.
+
 An [experimental guarded late-assignment patch](EXPERIMENTAL-lfo-guarded-late-matchcopy.md)
 restored the fast search and rejected the [upstream cyclic example](Unify_Cycle_Regression/).
 The vulnerable pre-04 copy accepted the bad resolution step, whereas the
