@@ -46,12 +46,17 @@ reverted.
 
 A replay of the exact prepared higher-order unification problem confirmed
 that patch 04 increases search cost before theorem checking. Enumerating the
-first 32,000 candidates took 2.153 s with the pre-04 matcher and 30.299 s
-with patch 04. The first 500 candidates had approximately 2 substitution
-entries each before patch 04 and 474 after it. Compacting completed candidates
-left the full step at 31.473 s, showing that the dominant search cost had
-already been paid. These results explain why post-processing the substitution
-is insufficient.
+first 32,000 sequence elements took 2.153 s with the pre-04 matcher and
+30.299 s with patch 04. A separate audit normalized each element's bindings
+of the two original schematic variables, canonically renamed fresh variables,
+and compared the results. All 32,000 were distinct under both patch 04 and
+the experimental guarded late matcher. With the guarded matcher, all 32,000
+also passed the LFO kernel checker and produced distinct theorem statements.
+The patch 04 audit measured distinct substitutions, not theorem acceptance.
+The first 500 candidates had approximately 2 substitution entries each before
+patch 04 and 474 after it. Compacting completed candidates left the full step
+at 31.473 s, showing that the dominant search cost had already been paid.
+These results explain why post-processing the substitution is insufficient.
 
 An [experimental guarded late-assignment patch](EXPERIMENTAL-lfo-guarded-late-matchcopy.md)
 restored the fast search and rejected the [upstream cyclic example](Unify_Cycle_Regression/).
