@@ -1,0 +1,3 @@
+session Hermite_Resolution_Full_Regression = HOL +
+  options [timeout = 90, threads = 2, parallel_proofs = 0]
+  theories Hermite_Resolution_Full_Regression

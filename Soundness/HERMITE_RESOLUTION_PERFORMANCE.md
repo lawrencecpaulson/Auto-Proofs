@@ -14,9 +14,10 @@ resolvent is produced. Timing is printed, not asserted.
 
 ## Controlled measurements
 
-The full captured problem was tested separately in a temporary HOL-only session
-with a 60-second command timeout. These are single CPU-time measurements on
-this machine, so small differences are not significant.
+The [full captured problem](Hermite_Resolution_Full_Regression/) is now a
+standalone HOL-only session with a 60-second command timeout. These are single
+elapsed-time measurements on this machine, so small differences are not
+significant.
 
 | Source | Full captured step | Small regression |
 | --- | ---: | ---: |
