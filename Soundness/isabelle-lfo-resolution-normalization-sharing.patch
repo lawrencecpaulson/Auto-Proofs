@@ -1,0 +1,42 @@
+--- a/src/Pure/thm.ML
++++ b/src/Pure/thm.ML
+@@ -1857,6 +1857,30 @@
+     val _ = Vartab.fold (fn (xi, _) => fn () => check_term [] xi) tenv ();
+     val normT = Envir.norm_type tyenv;
+     val norm = Envir.norm_term env;
++    (*Many proposed unifiers have long chains of shared variable assignments.
++      Normalize each assignment once while checking this candidate.  The
++      original equations below still use Envir.norm_term. *)
++    val normalized_vars = Unsynchronized.ref Vartab.empty;
++    fun norm_subst (Const (a, T)) = Const (a, normT T)
++      | norm_subst (Free (a, T)) = Free (a, normT T)
++      | norm_subst (Var (xi, T)) =
++          (case Envir.lookup env (xi, T) of
++            SOME u =>
++              (case Vartab.lookup (!normalized_vars) xi of
++                SOME v => v
++              | NONE =>
++                  let
++                    val v = norm_subst u;
++                    val _ = normalized_vars := Vartab.update (xi, v) (!normalized_vars);
++                  in v end)
++          | NONE => Var (xi, normT T))
++      | norm_subst (Abs (a, T, body)) = Abs (a, normT T, norm_subst body)
++      | norm_subst (Abs (_, _, body) $ t) = norm_subst (subst_bound (t, body))
++      | norm_subst (f $ t) =
++          (case norm_subst f of
++            Abs (_, _, body) => norm_subst (subst_bound (t, body))
++          | nf => nf $ norm_subst t)
++      | norm_subst t = t;
+     val _ =
+       if maxidx < Envir.maxidx_of initial then
+         raise TERM ("unifier index decreased", [])
+@@ -1874,7 +1898,7 @@
+     val _ =
+       Vartab.fold (fn (xi as (_, i), (T, t)) => fn () =>
+         let
+-          val u = norm t;
++          val u = norm_subst t;
+           val c = global_cterm_of thy u;
+         in
+           if i < 0 orelse i > maxidx orelse
