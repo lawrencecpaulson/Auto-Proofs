@@ -73,6 +73,15 @@ proposition and no residual flex-flex pairs. This identifies an avoidable
 source of search width in this case, but does not justify changing general
 `multi_resolve` ordering without studying rules whose facts add premises.
 
+An audit of the standard order counted intermediate results from resolving
+the nonzero fact against `P b`. The first such result failed to resolve with
+the equality fact. The first final theorem came from intermediate result
+32,771, after all preceding 32,770 had been tried; this took 14.483 s with
+guarded late assignment. Thus the first 32,000 distinct intermediate
+substitutions reported above were not final solutions of the two-fact step.
+`Seq.maps` consumes these candidates lazily and stops at the first final
+theorem. The work comes from search order, not eager enumeration of the tail.
+
 An [experimental guarded late-assignment patch](EXPERIMENTAL-lfo-guarded-late-matchcopy.md)
 restored the fast search and rejected the [upstream cyclic example](Unify_Cycle_Regression/).
 The vulnerable pre-04 copy accepted the bad resolution step, whereas the
