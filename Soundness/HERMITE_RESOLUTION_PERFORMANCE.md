@@ -58,6 +58,19 @@ patch 04 and 474 after it. Compacting completed candidates left the full step
 at 31.473 s, showing that the dominant search cost had already been paid.
 These results explain why post-processing the substitution is insufficient.
 
+The unification depth counter and `Drule.multi_resolve` fact order are byte for
+byte unchanged from Isabelle2026. The counter measures successive `MATCH`
+steps along one branch, not the number of branches; the default limit is 60.
+`multi_resolve` applies its fact list from right to left. Here it resolves the
+large nonzero fact against `P b` in `forw_subst` before the equality fact has
+fixed `b`, exposing a wide search that predates patch 04. On the captured
+HOL-only facts with guarded late assignment and the LFO checker, manually
+resolving the equality premise first returned a theorem in 0.001 s, compared
+with 15.232 s in the standard order. Both first results had the same
+proposition and no residual flex-flex pairs. This identifies an avoidable
+source of search width in this case, but does not justify changing general
+`multi_resolve` ordering without studying rules whose facts add premises.
+
 An [experimental guarded late-assignment patch](EXPERIMENTAL-lfo-guarded-late-matchcopy.md)
 restored the fast search and rejected the [upstream cyclic example](Unify_Cycle_Regression/).
 The vulnerable pre-04 copy accepted the bad resolution step, whereas the
