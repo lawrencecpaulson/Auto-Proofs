@@ -15,9 +15,11 @@ resolvent is produced. Timing is printed, not asserted.
 ## Controlled measurements
 
 The [full captured problem](Hermite_Resolution_Full_Regression/) is now a
-standalone HOL-only session with a 60-second command timeout. These are single
-elapsed-time measurements on this machine, so small differences are not
-significant.
+standalone HOL-only Isar session that reproduces `also have ... finally show`.
+It replaced the earlier ML replay, whose 60-second command timeout was used
+for the historical measurements below. The Isar session has a 90-second session
+timeout. These are single elapsed-time measurements on this machine, so small
+differences are not significant.
 
 | Source | Full captured step | Small regression |
 | --- | ---: | ---: |

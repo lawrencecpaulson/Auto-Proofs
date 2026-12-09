@@ -1,21 +1,22 @@
-# Full captured Hermite resolution benchmark
+# Full Hermite Isar calculation regression
 
-This HOL-only session replays the two propositions and `forw_subst` resolution
-step captured at AFP `Hermite/Hermite.thy:1413`. Domain-specific constants are
-replaced with free symbols and the AFP vector types are represented by
-function types, so the session needs neither Hermite nor HOL-Analysis.
-`Hermite_Resolution_Full_Regression.ML` contains mechanically captured term
-data; its long lines preserve the original term structure.
+This HOL-only theory reproduces the `also have ... finally show` step at AFP
+`Hermite/Hermite.thy:1413`. The equality and nonzero propositions are the
+captured facts. Hermite-specific constants are represented by fixed operators,
+and vector types by function types, so the session needs neither Hermite nor
+HOL-Analysis. The abbreviations improve readability while expanding to the
+captured term structure used by unification.
 
-From `Auto-Proofs`, run with the Isabelle copy under test:
+From `Auto-Proofs`, build with the Isabelle copy under test:
 
 ```sh
 isabelle build -d Soundness/Hermite_Resolution_Full_Regression Hermite_Resolution_Full_Regression
-isabelle build_log -H Warning Hermite_Resolution_Full_Regression
 ```
 
-The ML command attempts the resolution step with a 60-second limit and emits
-`HERMITE-HOL result elapsed=...`, `HERMITE-HOL timeout elapsed=...`, or
-`HERMITE-HOL no result elapsed=...`. A timeout is reported as a benchmark
-outcome and does not fail the session. For a quick correctness and timing check,
-use the smaller sibling `Hermite_Resolution_Regression` session.
+The proof uses the Isar calculation machinery, including its existing
+right-to-left fact resolution. It is therefore suited to testing changes to
+`also have` and `finally`. On the guarded late-assignment LFO image it took
+about 14 seconds; the session timeout is 90 seconds. The former ML replay
+reported a timeout as a benchmark result, whereas this Isar session fails if
+the timeout is reached. The smaller sibling
+`Hermite_Resolution_Regression` remains useful for a quick check.
