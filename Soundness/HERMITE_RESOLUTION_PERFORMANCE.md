@@ -213,11 +213,27 @@ one second. No AFP session was run for this variant. The previous AFP results
 above concern the annotated variant and do not establish AFP coverage for the
 new patch.
 
+## AFP check of the rigid-first patch, 10 December 2026
+
+The simplified patch was tested with one Isabelle2026 build job and eight ML
+threads against the six sessions used above: `Hermite`, `Smith_Normal_Form`,
+`QR_Decomposition`, `Jordan_Normal_Form`, `Prime_Number_Theorem`, and
+`Median_Of_Medians_Selection`. Three more entries with many Isar calculations
+were added: `Modular_arithmetic_LLL_and_HNF_algorithms`,
+`Stone_Kleene_Relation_Algebras`, and `ResiduatedTransitionSystem`. All nine
+sessions and their prerequisites passed. The complete build took 26m50s,
+including a fresh `HOL-Analysis` heap (5m36s) and `HOL-Library` heap (1m32s).
+
+The session databases reported command timings starting at 0.1 seconds. None
+of the nine sessions reported an `also` or `finally` command at or above that
+threshold. In particular, the Hermite calculation at line 1413 and the five
+Smith calculations listed above no longer have the 12–146-second delays seen
+on the baseline. The logs do not resolve their timings below 0.1 seconds.
+
 ## Next work
 
-Review the simpler rigid-first patch for possible upstream inclusion,
-and test it against the Smith examples and other AFP sessions when
-appropriate. The earlier equality-first patch is retained as the historical
+Review the simpler rigid-first patch for possible upstream inclusion.
+Additional performance tests could cover other AFP calculation styles. The earlier equality-first patch is retained as the historical
 comparison. The guarded late-assignment experiment remains separate: do not
 use it as a standalone replacement for patch 04 without a soundness argument.
 Broader builds are still needed before integrating the verifier-memoization
