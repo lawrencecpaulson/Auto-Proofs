@@ -9,7 +9,7 @@ resolution), oracles.
 
 infix 0 RS RSN;
 
-signature BASIC_THM =
+signature PERVASIVE_THM =
 sig
   type ctyp
   type cterm
@@ -23,7 +23,7 @@ end;
 
 signature THM =
 sig
-  include BASIC_THM
+  include PERVASIVE_THM
   (*certified types*)
   val typ_of: ctyp -> typ
   val global_ctyp_of: theory -> typ -> ctyp
@@ -113,7 +113,7 @@ sig
   val weaken_sorts: sort list -> cterm -> cterm
   val proof_bodies_of: thm list -> proof_body list
   val proof_body_of: thm -> proof_body
-  val zproof_of: thm -> zproof
+  val pure_proof_of: thm -> Pure_Logic.proof
   val proof_of: thm -> proof
   val reconstruct_proof_of: thm -> Proofterm.proof
   val consolidate: thm list -> unit
@@ -132,7 +132,6 @@ sig
   val close_derivation: Position.T -> thm -> thm
   val trim_context: thm -> thm
   val axiom: theory -> string -> thm
-  val all_axioms_of: theory -> (string * thm) list
   val get_tags: thm -> Properties.T
   val map_tags: (Properties.T -> Properties.T) -> thm -> thm
   val norm_proof: thm -> thm
@@ -140,7 +139,7 @@ sig
   (*type classes*)
   val the_classrel: theory -> class * class -> thm
   val the_arity: theory -> string * sort list * class -> thm
-  val sorts_zproof: theory -> ZTerm.sorts_proof
+  val sorts_pure_proof: theory -> Pure_Deriv.sorts_proof
   val sorts_proof: theory -> Proofterm.sorts_proof
   (*forked proofs*)
   val register_proofs: thm list lazy -> theory -> theory
@@ -185,10 +184,10 @@ sig
   val varifyT_global: thm -> thm
   val legacy_freezeT: thm -> thm
   val plain_prop_of: thm -> term
-  val get_zproof_serials: theory -> serial list
-  val get_zproof: theory -> serial ->
-    {name: Thm_Name.P, thm: thm, zboxes: ZTerm.zboxes, zproof: zproof} option
-  val store_zproof: Thm_Name.P -> thm -> theory -> thm * theory
+  val get_pure_proof_serials: theory -> serial list
+  val get_pure_proof: theory -> serial ->
+    {name: Thm_Name.P, thm: thm, boxes: Pure_Deriv.boxes, pure_proof: Pure_Logic.proof} option
+  val store_pure_proof: Thm_Name.P -> thm -> theory -> thm * theory
   val dest_state: thm * int -> (term * term) list * term list * term * term
   val lift_rule: cterm -> thm -> thm
   val incr_indexes: int -> thm -> thm
@@ -796,42 +795,43 @@ fun weaken_sorts raw_sorts ct =
 
 fun make_deriv0 promises body = Deriv {promises = promises, body = body};
 
-fun make_deriv promises oracles thms zboxes zproof proof =
+fun make_deriv promises oracles thms boxes pure_proof proof =
   make_deriv0 promises
-    (PBody {oracles = oracles, thms = thms, zboxes = zboxes, zproof = zproof, proof = proof});
+    (PBody {oracles = oracles, thms = thms, boxes = boxes, pure_proof = pure_proof, proof = proof});
 
-val empty_deriv = make_deriv [] [] [] [] ZNop MinProof;
+val empty_deriv = make_deriv [] [] [] [] Pure_Logic.Nop MinProof;
 
 
 (* inference rules *)
 
 val promise_ord: (serial * thm future) ord = fn ((i, _), (j, _)) => int_ord (j, i);
 
-fun deriv_rule2 zproof proof
+fun deriv_rule2 pure_proof proof
     (Deriv {promises = ps1, body = PBody body1})
     (Deriv {promises = ps2, body = PBody body2}) =
   let
     val ps' = Ord_List.union promise_ord ps1 ps2;
 
-    val {oracles = oracles1, thms = thms1, zboxes = zboxes1, zproof = zprf1, proof = prf1} = body1;
-    val {oracles = oracles2, thms = thms2, zboxes = zboxes2, zproof = zprf2, proof = prf2} = body2;
+    val {oracles = oracles1, thms = thms1, boxes = boxes1, pure_proof = pprf1, proof = prf1} = body1;
+    val {oracles = oracles2, thms = thms2, boxes = boxes2, pure_proof = pprf2, proof = prf2} = body2;
 
     val oracles' = Proofterm.union_oracles oracles1 oracles2;
     val thms' = Proofterm.union_thms thms1 thms2;
-    val zboxes' = ZTerm.union_zboxes zboxes1 zboxes2;
+    val boxes' = Pure_Deriv.union_boxes boxes1 boxes2;
 
     val proofs = Proofterm.get_proofs_level ();
-    val zproof' = if Proofterm.zproof_enabled proofs then zproof zprf1 zprf2 else ZNop;
+    val pure_proof' =
+      if Proofterm.pure_proof_enabled proofs then pure_proof pprf1 pprf2 else Pure_Logic.Nop;
     val proof' = if Proofterm.proof_enabled proofs then proof prf1 prf2 else MinProof;
-  in make_deriv ps' oracles' thms' zboxes' zproof' proof' end;
+  in make_deriv ps' oracles' thms' boxes' pure_proof' proof' end;
 
-fun deriv_rule1 zproof proof = deriv_rule2 (K zproof) (K proof) empty_deriv;
+fun deriv_rule1 pure_proof proof = deriv_rule2 (K pure_proof) (K proof) empty_deriv;
 
-fun deriv_rule0 zproof proof =
+fun deriv_rule0 pure_proof proof =
   let val proofs = Proofterm.get_proofs_level () in
-    if Proofterm.proof_enabled proofs orelse Proofterm.zproof_enabled proofs then
+    if Proofterm.proof_enabled proofs orelse Proofterm.pure_proof_enabled proofs then
       deriv_rule1 I I (make_deriv [] [] [] []
-       (if Proofterm.zproof_enabled proofs then zproof () else ZNop)
+       (if Proofterm.pure_proof_enabled proofs then pure_proof () else Pure_Logic.Nop)
        (if Proofterm.proof_enabled proofs then proof () else MinProof))
     else empty_deriv
   end;
@@ -852,7 +852,7 @@ fun fulfill_body (th as Thm (Deriv {promises, body}, _)) =
 fun proof_bodies_of thms = (join_promises_of thms; map fulfill_body thms);
 val proof_body_of = singleton proof_bodies_of;
 
-val zproof_of = Proofterm.zproof_of o proof_body_of;
+val pure_proof_of = Proofterm.pure_proof_of o proof_body_of;
 val proof_of = Proofterm.proof_of o proof_body_of;
 
 fun reconstruct_proof_of thm =
@@ -896,7 +896,7 @@ fun future future_thm ct =
     val i = serial ();
     val future = future_thm |> Future.map (future_result i cert sorts prop);
   in
-    Thm (make_deriv [(i, future)] [] [] [] ZNop MinProof,
+    Thm (make_deriv [(i, future)] [] [] [] Pure_Logic.Nop MinProof,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -912,23 +912,20 @@ fun future future_thm ct =
 (** Axioms **)
 
 fun axiom thy name =
-  (case Name_Space.lookup (Theory.axiom_table thy) name of
+  (case Theory.get_axiom thy name of
     SOME prop =>
       let
-        fun zproof () = ZTerm.axiom_proof thy name prop;
+        fun pure_proof () = Pure_Deriv.axiom_proof thy name prop;
         fun proof () = Proofterm.axiom_proof name prop;
         val cert = Context.Certificate thy;
         val maxidx = maxidx_of_term prop;
         val shyps = Sorts.insert_term prop [];
       in
-        Thm (deriv_rule0 zproof proof,
+        Thm (deriv_rule0 pure_proof proof,
           {cert = cert, tags = [], maxidx = maxidx,
             constraints = [], shyps = shyps, hyps = [], tpairs = [], prop = prop})
       end
   | NONE => raise THEORY ("No axiom " ^ quote name, [thy]));
-
-fun all_axioms_of thy =
-  map (fn (name, _) => (name, axiom thy name)) (Theory.all_axioms_of thy);
 
 
 (* tags *)
@@ -993,12 +990,12 @@ fun merge_classes
 
 type data =
  {proofs: thm list lazy Inttab.table,  (*forked proofs*)
-  zproofs: {name: Thm_Name.P, thm: thm} Inttab.table,  (*stored zproof thms*)
+  pure_proofs: {name: Thm_Name.P, thm: thm} Inttab.table,  (*stored pure_proof thms*)
   oracles: unit Name_Space.table,  (*oracles: authentic derivation names*)
   classes: classes};  (*type classes within the logic*)
 
-fun make_data (proofs, zproofs, oracles, classes) : data =
-  {proofs = proofs, zproofs = zproofs, oracles = oracles, classes = classes};
+fun make_data (proofs, pure_proofs, oracles, classes) : data =
+  {proofs = proofs, pure_proofs = pure_proofs, oracles = oracles, classes = classes};
 
 structure Data = Theory_Data
 (
@@ -1017,20 +1014,20 @@ structure Data = Theory_Data
 
 val _ =
   (Theory.setup o Theory.at_begin) (fn thy =>
-    let val {proofs, zproofs, oracles, classes} = Data.get thy in
-      if Inttab.is_empty proofs andalso Inttab.is_empty zproofs then NONE
+    let val {proofs, pure_proofs, oracles, classes} = Data.get thy in
+      if Inttab.is_empty proofs andalso Inttab.is_empty pure_proofs then NONE
       else SOME (Data.put (make_data (Inttab.empty, Inttab.empty, oracles, classes)) thy)
     end);
 
 fun map_data f =
-  Data.map (fn {proofs, zproofs, oracles, classes} =>
-    make_data (f (proofs, zproofs, oracles, classes)));
+  Data.map (fn {proofs, pure_proofs, oracles, classes} =>
+    make_data (f (proofs, pure_proofs, oracles, classes)));
 
 val get_proofs = #proofs o Data.get;
 fun map_proofs f = map_data (fn (a, b, c, d) => (f a, b, c, d));
 
-val get_zproofs = #zproofs o Data.get;
-fun map_zproofs f = map_data (fn (a, b, c, d) => (a, f b, c, d));
+val get_pure_proofs = #pure_proofs o Data.get;
+fun map_pure_proofs f = map_data (fn (a, b, c, d) => (a, f b, c, d));
 
 val get_oracles = #oracles o Data.get;
 fun map_oracles f = map_data (fn (a, b, c, d) => (a, b, f c, d));
@@ -1060,7 +1057,7 @@ fun the_arity thy (a, Ss, c) =
   | NONE => error ("Unproven type arity " ^
       Syntax.string_of_arity (Proof_Context.init_global thy) (a, Ss, [c])));
 
-fun sorts_zproof thy = (zproof_of o the_classrel thy, zproof_of o the_arity thy);
+fun sorts_pure_proof thy = (pure_proof_of o the_classrel thy, pure_proof_of o the_arity thy);
 fun sorts_proof thy = (proof_of o the_classrel thy, proof_of o the_arity thy);
 
 
@@ -1100,12 +1097,12 @@ fun solve_constraints (thm as Thm (der, args)) =
         raise THEORY ("solve_constraints: bad theories for theorem\n" ^
           Syntax.string_of_term_global (hd bad_thys) (prop_of thm), bad_thys);
 
-    val Deriv {promises, body = PBody {oracles, thms, zboxes, zproof, proof}} = der;
+    val Deriv {promises, body = PBody {oracles, thms, boxes, pure_proof, proof}} = der;
     val (oracles', thms') = (oracles, thms)
       |> fold (fold union_digest o constraint_digest) constraints;
-    val zproof' = ZTerm.beta_norm_prooft zproof;
+    val pure_proof' = Pure_Logic.beta_norm_prooft pure_proof;
   in
-    Thm (make_deriv promises oracles' thms' zboxes zproof' proof,
+    Thm (make_deriv promises oracles' thms' boxes pure_proof' proof,
       {constraints = [], cert = cert, tags = tags, maxidx = maxidx,
         shyps = shyps, hyps = hyps, tpairs = tpairs, prop = prop})
   end;
@@ -1122,7 +1119,7 @@ fun strip_shyps thm =
     Thm (_, {shyps = [], ...}) => thm
   | Thm (der, {cert, tags, maxidx, constraints, shyps, hyps, tpairs, prop}) =>
       let
-        val Deriv {promises, body = PBody {oracles, thms, zboxes, zproof, proof}} = der;
+        val Deriv {promises, body = PBody {oracles, thms, boxes, pure_proof, proof}} = der;
 
         val thy = theory_of_thm thm;
         val algebra = Sign.classes_of thy;
@@ -1161,14 +1158,14 @@ fun strip_shyps thm =
               (case get_type (Type.sort_of_atyp T) of
                 SOME T' => T'
               | NONE => raise Fail "strip_shyps: bad type variable in proof term"));
-        val map_ztyp =
-          ZTypes.apply_unsynchronized_cache
-            (ZTerm.subst_type_same (ZTerm.ztyp_of o map_atyp o ZTerm.typ_of o ZTVar));
+        val map_pure_type =
+          Pure_Types.apply_unsynchronized_cache
+            (Pure_Logic.subst_type_same (Sign.pure_type_of o map_atyp o Sign.typ_of_tvar));
 
-        val zproof' = ZTerm.map_proof_types {hyps = true} map_ztyp zproof;
+        val pure_proof' = Pure_Logic.map_proof_types {hyps = true} map_pure_type pure_proof;
         val proof' = Proofterm.map_proof_types (Term.map_atyps_same map_atyp) proof;
       in
-        Thm (make_deriv promises oracles thms zboxes zproof' proof',
+        Thm (make_deriv promises oracles thms boxes pure_proof' proof',
          {cert = cert, tags = tags, maxidx = maxidx, constraints = constraints',
           shyps = shyps', hyps = hyps, tpairs = tpairs, prop = prop})
       end)
@@ -1274,15 +1271,15 @@ fun add_oracle (b, oracle_fn) thy1 =
               if Proofterm.proof_enabled proofs
               then Proofterm.oracle_proof name prop
               else MinProof;
-            val zproof =
-              if Proofterm.zproof_enabled proofs then
+            val pure_proof =
+              if Proofterm.pure_proof_enabled proofs then
                 let
                   val thy = Context.certificate_theory cert handle ERROR msg =>
                     raise CONTEXT (msg, [], [ct], [], NONE);
-                in ZTerm.oracle_proof thy name prop end
-              else ZNop;
+                in Pure_Deriv.oracle_proof thy name prop end
+              else Pure_Logic.Nop;
           in
-            Thm (make_deriv [] [oracle] [] [] zproof proof,
+            Thm (make_deriv [] [oracle] [] [] pure_proof proof,
              {cert = cert,
               tags = [],
               maxidx = maxidx,
@@ -1304,7 +1301,7 @@ fun extern_oracles verbose ctxt =
   map #1 (Name_Space.markups_table verbose ctxt (get_oracles (Proof_Context.theory_of ctxt)));
 
 fun check_oracle ctxt =
-  Name_Space.check (Context.Proof ctxt) (get_oracles (Proof_Context.theory_of ctxt)) #> #1;
+  Name_Space.check_entry (Context.Proof ctxt) (oracle_space (Proof_Context.theory_of ctxt));
 
 
 
@@ -1321,14 +1318,14 @@ fun assume raw_ct =
       raise THM ("assume: variables", maxidx, [])
     else
       let
-        fun zproof () =
+        fun pure_proof () =
           let
             val thy = Context.certificate_theory cert handle ERROR msg =>
               raise CONTEXT (msg, [], [ct], [], NONE);
-          in ZTerm.assume_proof thy prop end;
+          in Pure_Deriv.assume_proof thy prop end;
         fun proof () = Proofterm.Hyp prop;
       in
-        Thm (deriv_rule0 zproof proof,
+        Thm (deriv_rule0 pure_proof proof,
          {cert = cert,
           tags = [],
           maxidx = ~1,
@@ -1359,14 +1356,14 @@ fun implies_intr
   else
     let
       val cert = join_certificate1 (ct, th);
-      fun zproof p =
+      fun pure_proof p =
         let
           val thy = Context.certificate_theory cert handle ERROR msg =>
             raise CONTEXT (msg, [], [ct], [th], NONE);
-        in ZTerm.implies_intr_proof thy A p end
+        in Pure_Deriv.implies_intr_proof thy A p end
       fun proof p = Proofterm.implies_intr_proof A p;
     in
-      Thm (deriv_rule1 zproof proof der,
+      Thm (deriv_rule1 pure_proof proof der,
        {cert = cert,
         tags = [],
         maxidx = Int.max (maxidx1, maxidx2),
@@ -1394,7 +1391,7 @@ fun implies_elim thAB thA =
     (case prop of
       Const ("Pure.imp", _) $ A $ B =>
         if A aconv propA then
-          Thm (deriv_rule2 (curry ZAppp) (curry Proofterm.%%) der derA,
+          Thm (deriv_rule2 (curry Pure_Logic.Appp) (curry Proofterm.%%) der derA,
            {cert = join_certificate2 (thAB, thA),
             tags = [],
             maxidx = Int.max (maxidx1, maxidx2),
@@ -1424,18 +1421,19 @@ fun forall_intr
   let
     fun check_result a ts =
       if occs x ts tpairs then
-        raise THM ("forall_intr: variable " ^ quote a ^ " free in assumptions", 0, [th])
+        raise THM ("forall_intr: variable " ^ quote (Term.string_of_vname' a) ^
+          " free in assumptions", 0, [th])
       else
         let
           val cert = join_certificate1 (ct, th);
-          fun zproof p =
+          fun pure_proof p =
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [ct], [th], NONE);
-            in ZTerm.forall_intr_proof thy T (a, x) p end;
-          fun proof p = Proofterm.forall_intr_proof (a, x) NONE p;
+            in Pure_Deriv.forall_intr_proof thy T (a, x) p end;
+          fun proof p = Proofterm.forall_intr_proof (#1 a, x) NONE p;
         in
-          Thm (deriv_rule1 zproof proof der,
+          Thm (deriv_rule1 pure_proof proof der,
            {cert = cert,
             tags = [],
             maxidx = Int.max (maxidx1, maxidx2),
@@ -1443,12 +1441,12 @@ fun forall_intr
             shyps = Sorts.union sorts shyps,
             hyps = hyps,
             tpairs = tpairs,
-            prop = Logic.all_const T $ Abs (a, T, abstract_over (x, prop))})
+            prop = Logic.all_const T $ Abs (#1 a, T, abstract_over (x, prop))})
         end;
   in
     (case x of
-      Free (a, _) => check_result a hyps
-    | Var ((a, _), _) => check_result a []
+      Free (a, _) => check_result (a, ~1) hyps
+    | Var (a, _) => check_result a []
     | _ => raise THM ("forall_intr: not a variable", 0, [th]))
   end;
 
@@ -1467,14 +1465,14 @@ fun forall_elim
       else
         let
           val cert = join_certificate1 (ct, th);
-          fun zproof p =
+          fun pure_proof p =
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [ct], [th], NONE);
-            in ZTerm.forall_elim_proof thy t p end;
+            in Pure_Deriv.forall_elim_proof thy t p end;
           fun proof p = p % SOME t;
         in
-          Thm (deriv_rule1 zproof proof der,
+          Thm (deriv_rule1 pure_proof proof der,
            {cert = cert,
             tags = [],
             maxidx = Int.max (maxidx1, maxidx2),
@@ -1494,14 +1492,14 @@ fun forall_elim
 *)
 fun reflexive (ct as Cterm {cert, t, T, maxidx, sorts}) =
   let
-    fun zproof () =
+    fun pure_proof () =
       let
         val thy = Context.certificate_theory cert handle ERROR msg =>
           raise CONTEXT (msg, [], [ct], [], NONE);
-      in ZTerm.reflexive_proof thy T t end;
+      in Pure_Deriv.reflexive_proof thy T t end;
     fun proof () = Proofterm.reflexive_proof;
   in
-    Thm (deriv_rule0 zproof proof,
+    Thm (deriv_rule0 pure_proof proof,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -1521,13 +1519,13 @@ fun symmetric (th as Thm (der, {cert, maxidx, constraints, shyps, hyps, tpairs, 
   (case prop of
     (eq as Const ("Pure.eq", Type ("fun", [T, _]))) $ t $ u =>
       let
-        fun zproof p =
+        fun pure_proof p =
           let
             val thy = Context.certificate_theory cert handle ERROR msg =>
               raise CONTEXT (msg, [], [], [th], NONE);
-          in ZTerm.symmetric_proof thy T t u p end;
+          in Pure_Deriv.symmetric_proof thy T t u p end;
       in
-        Thm (deriv_rule1 zproof Proofterm.symmetric_proof der,
+        Thm (deriv_rule1 pure_proof Proofterm.symmetric_proof der,
          {cert = cert,
           tags = [],
           maxidx = maxidx,
@@ -1558,14 +1556,14 @@ fun transitive th1 th2 =
         else
           let
             val cert = join_certificate2 (th1, th2);
-            fun zproof p q =
+            fun pure_proof p q =
               let
                 val thy = Context.certificate_theory cert handle ERROR msg =>
                   raise CONTEXT (msg, [], [], [th1, th2], NONE);
-              in ZTerm.transitive_proof thy T t1 u t2 p q end;
+              in Pure_Deriv.transitive_proof thy T t1 u t2 p q end;
             fun proof p = Proofterm.transitive_proof T u p;
           in
-            Thm (deriv_rule2 zproof proof der1 der2,
+            Thm (deriv_rule2 pure_proof proof der1 der2,
              {cert = cert,
               tags = [],
               maxidx = Int.max (maxidx1, maxidx2),
@@ -1589,14 +1587,14 @@ fun beta_conversion full (ct as Cterm {cert, t, T, maxidx, sorts}) =
       else
         (case t of Abs (_, _, bodt) $ u => subst_bound (u, bodt)
         | _ => raise THM ("beta_conversion: not a redex", 0, []));
-    fun zproof () =
+    fun pure_proof () =
       let
         val thy = Context.certificate_theory cert handle ERROR msg =>
           raise CONTEXT (msg, [], [ct], [], NONE);
-      in ZTerm.reflexive_proof thy T t end;
+      in Pure_Deriv.reflexive_proof thy T t end;
     fun proof () = Proofterm.reflexive_proof;
   in
-    Thm (deriv_rule0 zproof proof,
+    Thm (deriv_rule0 pure_proof proof,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -1609,14 +1607,14 @@ fun beta_conversion full (ct as Cterm {cert, t, T, maxidx, sorts}) =
 
 fun eta_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =
   let
-    fun zproof () =
+    fun pure_proof () =
       let
         val thy = Context.certificate_theory cert handle ERROR msg =>
           raise CONTEXT (msg, [], [ct], [], NONE);
-      in ZTerm.reflexive_proof thy T t end;
+      in Pure_Deriv.reflexive_proof thy T t end;
     fun proof () = Proofterm.reflexive_proof;
   in
-    Thm (deriv_rule0 zproof proof,
+    Thm (deriv_rule0 pure_proof proof,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -1629,14 +1627,14 @@ fun eta_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =
 
 fun eta_long_conversion (ct as Cterm {cert, t, T, maxidx, sorts}) =
   let
-    fun zproof () =
+    fun pure_proof () =
       let
         val thy = Context.certificate_theory cert handle ERROR msg =>
           raise CONTEXT (msg, [], [ct], [], NONE);
-      in ZTerm.reflexive_proof thy T t end;
+      in Pure_Deriv.reflexive_proof thy T t end;
     fun proof () = Proofterm.reflexive_proof;
   in
-    Thm (deriv_rule0 zproof proof,
+    Thm (deriv_rule0 pure_proof proof,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -1663,20 +1661,21 @@ fun abstract_rule b
       | _ => raise THM ("abstract_rule: premise not an equality", 0, [th]));
     fun check_result a ts =
       if occs x ts tpairs then
-        raise THM ("abstract_rule: variable " ^ quote a ^ " free in assumptions", 0, [th])
+        raise THM ("abstract_rule: variable " ^ quote (Term.string_of_vname' a) ^
+          " free in assumptions", 0, [th])
       else
         let
           val cert = join_certificate1 (ct, th);
           val f = Abs (b, T, abstract_over (x, t));
           val g = Abs (b, T, abstract_over (x, u));
-          fun zproof p =
+          fun pure_proof p =
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [ct], [th], NONE);
-            in ZTerm.abstract_rule_proof thy T U (b, x) f g p end;
+            in Pure_Deriv.abstract_rule_proof thy T U ((b, ~1), x) f g p end;
           fun proof p = Proofterm.abstract_rule_proof (b, x) p
         in
-          Thm (deriv_rule1 zproof proof der,
+          Thm (deriv_rule1 pure_proof proof der,
            {cert = cert,
             tags = [],
             maxidx = Term.maxidx_typ T maxidx,
@@ -1688,8 +1687,8 @@ fun abstract_rule b
         end;
   in
     (case x of
-      Free (a, _) => check_result a hyps
-    | Var ((a, _), _) => check_result a []
+      Free (a, _) => check_result (a, ~1) hyps
+    | Var (a, _) => check_result a []
     | _ => raise THM ("abstract_rule: not a variable", 0, [th]))
   end;
 
@@ -1716,14 +1715,14 @@ fun combination th1 th2 =
                 else raise THM ("combination: types", 0, [th1, th2])
             | _ => raise THM ("combination: not function type", 0, [th1, th2]));
           val cert = join_certificate2 (th1, th2);
-          fun zproof p q =
+          fun pure_proof p q =
             let
               val thy = Context.certificate_theory cert handle ERROR msg =>
                 raise CONTEXT (msg, [], [], [th1, th2], NONE);
-            in ZTerm.combination_proof thy fT U f g t u p q end;
+            in Pure_Deriv.combination_proof thy tT U f g t u p q end;
           fun proof p q = Proofterm.combination_proof f g t u p q;
         in
-          Thm (deriv_rule2 zproof proof der1 der2,
+          Thm (deriv_rule2 pure_proof proof der1 der2,
            {cert = cert,
             tags = [],
             maxidx = Int.max (maxidx1, maxidx2),
@@ -1755,13 +1754,13 @@ fun equal_intr th1 th2 =
           let
             val cert = join_certificate2 (th1, th2);
             fun proof p q = Proofterm.equal_intr_proof A B p q;
-            fun zproof p q =
+            fun pure_proof p q =
               let
                 val thy = Context.certificate_theory cert handle ERROR msg =>
                   raise CONTEXT (msg, [], [], [th1, th2], NONE);
-              in ZTerm.equal_intr_proof thy A B p q end;
+              in Pure_Deriv.equal_intr_proof thy A B p q end;
           in
-            Thm (deriv_rule2 zproof proof der1 der2,
+            Thm (deriv_rule2 pure_proof proof der1 der2,
              {cert = cert,
               tags = [],
               maxidx = Int.max (maxidx1, maxidx2),
@@ -1794,13 +1793,13 @@ fun equal_elim th1 th2 =
           let
             val cert = join_certificate2 (th1, th2);
             fun proof p q = Proofterm.equal_elim_proof A B p q;
-            fun zproof p q =
+            fun pure_proof p q =
               let
                 val thy = Context.certificate_theory cert handle ERROR msg =>
                   raise CONTEXT (msg, [], [], [th1, th2], NONE);
-              in ZTerm.equal_elim_proof thy A B p q end;
+              in Pure_Deriv.equal_elim_proof thy A B p q end;
           in
-            Thm (deriv_rule2 zproof proof der1 der2,
+            Thm (deriv_rule2 pure_proof proof der1 der2,
              {cert = cert,
               tags = [],
               maxidx = Int.max (maxidx1, maxidx2),
@@ -1857,6 +1856,30 @@ fun check_resolution_unifier context initial pairs (env, tpairs) =
     val _ = Vartab.fold (fn (xi, _) => fn () => check_term [] xi) tenv ();
     val normT = Envir.norm_type tyenv;
     val norm = Envir.norm_term env;
+    (*Many proposed unifiers have long chains of shared variable assignments.
+      Normalize each assignment once while checking this candidate.  The
+      original equations below still use Envir.norm_term. *)
+    val normalized_vars = Unsynchronized.ref Vartab.empty;
+    fun norm_subst (Const (a, T)) = Const (a, normT T)
+      | norm_subst (Free (a, T)) = Free (a, normT T)
+      | norm_subst (Var (xi, T)) =
+          (case Envir.lookup env (xi, T) of
+            SOME u =>
+              (case Vartab.lookup (!normalized_vars) xi of
+                SOME v => v
+              | NONE =>
+                  let
+                    val v = norm_subst u;
+                    val _ = normalized_vars := Vartab.update (xi, v) (!normalized_vars);
+                  in v end)
+          | NONE => Var (xi, normT T))
+      | norm_subst (Abs (a, T, body)) = Abs (a, normT T, norm_subst body)
+      | norm_subst (Abs (_, _, body) $ t) = norm_subst (subst_bound (t, body))
+      | norm_subst (f $ t) =
+          (case norm_subst f of
+            Abs (_, _, body) => norm_subst (subst_bound (t, body))
+          | nf => nf $ norm_subst t)
+      | norm_subst t = t;
     val _ =
       if maxidx < Envir.maxidx_of initial then
         raise TERM ("unifier index decreased", [])
@@ -1874,7 +1897,7 @@ fun check_resolution_unifier context initial pairs (env, tpairs) =
     val _ =
       Vartab.fold (fn (xi as (_, i), (T, t)) => fn () =>
         let
-          val u = norm t;
+          val u = norm_subst t;
           val c = global_cterm_of thy u;
         in
           if i < 0 orelse i > maxidx orelse
@@ -1995,10 +2018,10 @@ fun flexflex_attempt opt_ctxt th =
               val prop' = Envir.norm_term env prop;
               val thy' = Context.certificate_theory cert' handle ERROR msg =>
                 raise CONTEXT (msg, [], [], [th'], Option.map Context.Proof opt_ctxt);
-              fun zproof p = ZTerm.norm_proof thy' env [full_prop_of th'] p;
+              fun pure_proof p = Pure_Deriv.norm_proof thy' env [full_prop_of th'] p;
               fun proof p = Proofterm.norm_proof_remove_types env p;
             in
-              SOME (Thm (deriv_rule1 zproof proof der,
+              SOME (Thm (deriv_rule1 pure_proof proof der,
                {cert = cert',
                 tags = [],
                 maxidx = maxidx_tpairs tpairs' (maxidx_of_term prop'),
@@ -2049,10 +2072,10 @@ fun generalize (tfrees, frees) idx th =
       val tpairs' = map (apply2 generalize) tpairs;
       val maxidx' = maxidx_tpairs tpairs' (maxidx_of_term prop');
 
-      val zproof = ZTerm.generalize_proof (tfrees, frees) idx;
+      val pure_proof = Pure_Deriv.generalize_proof (tfrees, frees) idx;
       val proof = Proofterm.generalize_proof (tfrees, frees) idx prop;
     in
-      Thm (deriv_rule1 zproof proof der,
+      Thm (deriv_rule1 pure_proof proof der,
        {cert = cert,
         tags = [],
         maxidx = maxidx',
@@ -2156,14 +2179,14 @@ fun gen_instantiate inst_fn (instT, inst) th =
         TVars.fold (fn ((_, S), (T, _)) => insert_constraints thy' (T, S))
           instT' constraints;
 
-      fun zproof p =
-        ZTerm.instantiate_proof thy'
+      fun pure_proof p =
+        Pure_Deriv.instantiate_proof thy'
           (TVars.fold (fn (v, (T, _)) => cons (v, T)) instT' [],
            Vars.fold (fn (v, (t, _)) => cons (v, t)) inst' []) p;
       fun proof p =
         Proofterm.instantiate (TVars.map (K #1) instT', Vars.map (K #1) inst') p;
     in
-      Thm (deriv_rule1 zproof proof der,
+      Thm (deriv_rule1 pure_proof proof der,
        {cert = cert',
         tags = [],
         maxidx = maxidx',
@@ -2205,14 +2228,14 @@ fun trivial (ct as Cterm {cert, t = A, T, maxidx, sorts}) =
     raise THM ("trivial: the term must have type prop", 0, [])
   else
     let
-      fun zproof () =
+      fun pure_proof () =
         let
           val thy = Context.certificate_theory cert handle ERROR msg =>
             raise CONTEXT (msg, [], [ct], [], NONE);
-        in ZTerm.trivial_proof thy A end;
+        in Pure_Deriv.trivial_proof thy A end;
       fun proof () = Proofterm.trivial_proof;
     in
-      Thm (deriv_rule0 zproof proof,
+      Thm (deriv_rule0 pure_proof proof,
        {cert = cert,
         tags = [],
         maxidx = maxidx,
@@ -2238,12 +2261,12 @@ fun of_class (cT, raw_c) =
     val prop = Logic.mk_of_class (T, c);
     val Cterm {t = prop', maxidx, sorts, ...} = global_cterm_of thy prop;
 
-    fun zproof () = ZTerm.of_class_proof (T, c);
+    fun pure_proof () = Pure_Deriv.of_class_proof (T, c);
     fun proof () = Proofterm.PClass (T, c);
   in
     if prop <> prop' then raise THM ("of_class: bad proposition via cterm_of", 0, [])
     else if Sign.of_sort thy (T, [c]) then
-      Thm (deriv_rule0 zproof proof,
+      Thm (deriv_rule0 pure_proof proof,
        {cert = cert,
         tags = [],
         maxidx = maxidx,
@@ -2266,7 +2289,9 @@ val unconstrainT =
       fun err msg = raise THM ("unconstrainT: " ^ msg, 0, [thm]);
       val _ = null hyps orelse err "bad hyps";
       val _ = null tpairs orelse err "bad flex-flex constraints";
-      val tfrees = build_rev (Term.add_tfree_names prop);
+      val tfrees =
+        Symset.build ((fold_types o fold_atyps) (fn TFree (a, _) => Symset.insert a | _ => I) prop)
+        |> Symset.dest |> sort_strings;
       val _ = null tfrees orelse err ("illegal free type variables " ^ commas_quote tfrees);
 
       val ps = map (apsnd (Future.map fulfill_body)) promises;
@@ -2290,10 +2315,10 @@ fun varifyT_global' fixed (Thm (der, {cert, maxidx, constraints, shyps, hyps, tp
     val prop1 = attach_tpairs tpairs prop;
     val (al, prop2) = Type.varify_global tfrees prop1;
     val (ts, prop3) = Logic.strip_prems (length tpairs, [], prop2);
-    fun zproof p = ZTerm.varifyT_proof al p;
+    fun pure_proof p = Pure_Deriv.varifyT_proof al p;
     fun proof p = Proofterm.varifyT_proof al p;
   in
-    (al, Thm (deriv_rule1 zproof proof der,
+    (al, Thm (deriv_rule1 pure_proof proof der,
      {cert = cert,
       tags = [],
       maxidx = Int.max (0, maxidx),
@@ -2312,10 +2337,10 @@ fun legacy_freezeT (Thm (der, {cert, constraints, shyps, hyps, tpairs, prop, ...
     val prop1 = attach_tpairs tpairs prop;
     val prop2 = Type.legacy_freeze prop1;
     val (ts, prop3) = Logic.strip_prems (length tpairs, [], prop2);
-    fun zproof p = ZTerm.legacy_freezeT_proof prop1 p;
+    fun pure_proof p = Pure_Deriv.legacy_freezeT_proof prop1 p;
     fun proof p = Proofterm.legacy_freezeT prop1 p;
   in
-    Thm (deriv_rule1 zproof proof der,
+    Thm (deriv_rule1 pure_proof proof der,
      {cert = cert,
       tags = [],
       maxidx = maxidx_of_term prop2,
@@ -2341,32 +2366,35 @@ fun plain_prop_of raw_thm =
   end;
 
 
-(* stored thms: zproof *)
+(* stored thms: pure_proof *)
 
-val get_zproof_serials = Inttab.keys o get_zproofs;
+val get_pure_proof_serials = Inttab.keys o get_pure_proofs;
 
-fun get_zproof thy =
-  Inttab.lookup (get_zproofs thy) #> Option.map (fn {name, thm} =>
+fun get_pure_proof thy =
+  Inttab.lookup (get_pure_proofs thy) #> Option.map (fn {name, thm} =>
     let
       val thm' = transfer thy thm;
-      val PBody {zboxes, zproof, ...} = proof_body_of thm';
-    in {name = name, thm = thm', zboxes = zboxes, zproof = zproof} end);
+      val PBody {boxes, pure_proof, ...} = proof_body_of thm';
+    in {name = name, thm = thm', boxes = boxes, pure_proof = pure_proof} end);
 
-fun store_zproof name thm thy =
+fun store_pure_proof name thm thy =
   let
     val Thm (Deriv {promises, body = PBody body}, args as {hyps, prop, ...}) = thm;
-    val {oracles, thms, zboxes, zproof, proof} = body;
+    val {oracles, thms, boxes, pure_proof, proof} = body;
     fun deriv a b = make_deriv promises oracles thms a b proof;
 
     val _ = null promises orelse
-      raise THM ("store_zproof: theorem may not use promises", 0, [thm]);
+      raise THM ("store_pure_proof: theorem may not use promises", 0, [thm]);
 
-    val ((i, (_, zproof1)), zproof2) = ZTerm.thm_proof thy name hyps prop zproof;
-    val der1 = if Options.default_bool "prune_proofs" then deriv [] ZNop else deriv zboxes zproof1;
-    val der2 = deriv [] zproof2;
+    val ((i, (_, pure_proof1)), pure_proof2) = Pure_Deriv.thm_proof thy name hyps prop pure_proof;
+    val der1 =
+      if Options.default_bool "prune_proofs"
+      then deriv [] Pure_Logic.Nop
+      else deriv boxes pure_proof1;
+    val der2 = deriv [] pure_proof2;
 
     val thm' = trim_context (Thm (der1, args));
-    val thy' = thy |> (map_zproofs o Inttab.update) (i, {name = name, thm = thm'});
+    val thy' = thy |> (map_pure_proofs o Inttab.update) (i, {name = name, thm = thm'});
   in (Thm (der2, args), thy') end;
 
 
@@ -2396,14 +2424,14 @@ fun lift_rule goal orule =
       let
         val cert = join_certificate1 (goal, orule);
         val prems = map lift_all As;
-        fun zproof p =
+        fun pure_proof p =
           let
             val thy = Context.certificate_theory cert
               handle ERROR msg => raise CONTEXT (msg, [], [goal], [orule], NONE);
-          in ZTerm.lift_proof thy gprop inc prems p end;
+          in Pure_Deriv.lift_proof thy gprop inc prems p end;
         fun proof p = Proofterm.lift_proof gprop inc prems p;
       in
-        Thm (deriv_rule1 zproof proof der,
+        Thm (deriv_rule1 pure_proof proof der,
          {cert = cert,
           tags = [],
           maxidx = maxidx + inc,
@@ -2420,10 +2448,10 @@ fun incr_indexes i (thm as Thm (der, {cert, maxidx, constraints, shyps, hyps, tp
   else if i = 0 then thm
   else
     let
-      fun zproof p = ZTerm.incr_indexes_proof i p;
+      fun pure_proof p = Pure_Deriv.incr_indexes_proof i p;
       fun proof p = Proofterm.incr_indexes i p;
     in
-      Thm (deriv_rule1 zproof proof der,
+      Thm (deriv_rule1 pure_proof proof der,
        {cert = cert,
         tags = [],
         maxidx = maxidx + i,
@@ -2445,12 +2473,12 @@ fun assumption_attempt opt_ctxt i state =
         val thy' = Context.certificate_theory cert' handle ERROR msg =>
           raise CONTEXT (msg, [], [], [state], Option.map Context.Proof opt_ctxt);
         val normt = Envir.norm_term env;
-        fun zproof p = ZTerm.assumption_proof thy' env Bs Bi n [full_prop_of state] p;
+        fun pure_proof p = Pure_Deriv.assumption_proof thy' env Bs Bi n [full_prop_of state] p;
         fun proof p =
           Proofterm.assumption_proof (map normt Bs) (normt Bi) n p
           |> not (Envir.is_empty env) ? Proofterm.norm_proof_remove_types env;
       in
-        Thm (deriv_rule1 zproof proof der,
+        Thm (deriv_rule1 pure_proof proof der,
          {tags = [],
           maxidx = Envir.maxidx_of env,
           constraints = insert_constraints_env thy' env constraints,
@@ -2501,14 +2529,14 @@ fun eq_assumption i state =
       ~1 => raise THM ("eq_assumption", 0, [state])
     | n =>
         let
-          fun zproof p =
+          fun pure_proof p =
             let
               val thy = Context.certificate_theory cert
                 handle ERROR msg => raise CONTEXT (msg, [], [], [state], NONE);
-            in ZTerm.assumption_proof thy Envir.init Bs Bi (n + 1) [] p end;
+            in Pure_Deriv.assumption_proof thy Envir.init Bs Bi (n + 1) [] p end;
           fun proof p = Proofterm.assumption_proof Bs Bi (n + 1) p;
         in
-          Thm (deriv_rule1 zproof proof der,
+          Thm (deriv_rule1 pure_proof proof der,
            {cert = cert,
             tags = [],
             maxidx = maxidx,
@@ -2539,14 +2567,14 @@ fun rotate_rule k i state =
         in Logic.list_all (params, Logic.list_implies (qs @ ps, concl)) end
       else raise THM ("rotate_rule", k, [state]);
 
-    fun zproof p =
+    fun pure_proof p =
       let
         val thy = Context.certificate_theory cert
           handle ERROR msg => raise CONTEXT (msg, [], [], [state], NONE);
-      in ZTerm.rotate_proof thy Bs Bi' params asms m p end;
+      in Pure_Deriv.rotate_proof thy Bs Bi' params asms m p end;
     fun proof p = Proofterm.rotate_proof Bs Bi' params asms m p;
   in
-    Thm (deriv_rule1 zproof proof der,
+    Thm (deriv_rule1 pure_proof proof der,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -2580,14 +2608,14 @@ fun permute_prems j k rl =
         in (prems', Logic.list_implies (prems', concl)) end
       else raise THM ("permute_prems: k", k, [rl]);
 
-    fun zproof p =
+    fun pure_proof p =
       let
         val thy = Context.certificate_theory cert
           handle ERROR msg => raise CONTEXT (msg, [], [], [rl], NONE);
-      in ZTerm.permute_prems_proof thy prems' j m p end;
+      in Pure_Deriv.permute_prems_proof thy prems' j m p end;
     fun proof p = Proofterm.permute_prems_proof prems' j m p;
   in
-    Thm (deriv_rule1 zproof proof der,
+    Thm (deriv_rule1 pure_proof proof der,
      {cert = cert,
       tags = [],
       maxidx = maxidx,
@@ -2753,13 +2781,13 @@ fun bicompose_aux unifier opt_ctxt {flatten, match, incremented}
         val constraints' =
           union_constraints constraints1 constraints2
           |> insert_constraints_env thy' env;
-        fun zproof p q =
-          ZTerm.bicompose_proof thy' env smax flatten Bs As A oldAs n (nlift + 1)
+        fun pure_proof p q =
+          Pure_Deriv.bicompose_proof thy' env smax flatten Bs As A oldAs n (nlift + 1)
             [full_prop_of state, full_prop_of orule] p q;
         fun proof p q =
           Proofterm.bicompose_proof env smax flatten Bs As A oldAs n (nlift + 1) p q;
         val th =
-          Thm (deriv_rule2 zproof proof rder' sder,
+          Thm (deriv_rule2 pure_proof proof rder' sder,
            {tags = [],
             maxidx = Envir.maxidx_of env,
             constraints = constraints',
@@ -2928,11 +2956,13 @@ fun tha RS thb = tha RSN (1,thb);
 fun standard_tvars thm =
   let
     val thy = theory_of_thm thm;
-    val tvars = build_rev (Term.add_tvars (prop_of thm));
-    val names = Name.invent_global_types (length tvars);
+    val tvars = TVars.build (TVars.add_tvars (prop_of thm));
+    val names = Name.invent_global_types (TVars.size tvars);
     val tinst =
-      map2 (fn (ai, S) => fn b => ((ai, S), global_ctyp_of thy (TVar ((b, 0), S)))) tvars names;
-  in instantiate (TVars.make tinst, Vars.empty) thm end
+      TVars.build
+        (fold2 (fn (ai, S) => fn b => TVars.add ((ai, S), global_ctyp_of thy (TVar ((b, 0), S))))
+          (TVars.list tvars) names);
+  in instantiate (tinst, Vars.empty) thm end
 
 
 (* class relations *)
@@ -3016,7 +3046,7 @@ fun add_classrel raw_th thy =
     val th = strip_shyps (transfer thy raw_th);
     val th' = th |> unconstrainT |> tap (expose_proof thy) |> trim_context;
     val prop = plain_prop_of th;
-    val (c1, c2) = Logic.dest_classrel prop;
+    val (c1, c2) = Logic.dest_classrel thy prop;
   in
     thy
     |> Sign.primitive_classrel (c1, c2)
@@ -3031,7 +3061,7 @@ fun add_arity raw_th thy =
     val th = strip_shyps (transfer thy raw_th);
     val th' = th |> unconstrainT |> tap (expose_proof thy) |> trim_context;
     val prop = plain_prop_of th;
-    val (t, Ss, c) = Logic.dest_arity prop;
+    val (t, Ss, c) = Logic.dest_arity thy prop;
     val ar = ((t, Ss, c), (th', Context.theory_long_name thy, serial ()));
   in
     thy
@@ -3042,5 +3072,4 @@ fun add_arity raw_th thy =
 
 end;
 
-structure Basic_Thm: BASIC_THM = Thm;
-open Basic_Thm;
+local structure Pervasive: PERVASIVE_THM = Thm in open Pervasive end;

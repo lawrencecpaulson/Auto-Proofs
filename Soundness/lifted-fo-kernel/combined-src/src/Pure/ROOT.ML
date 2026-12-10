@@ -1,6 +1,6 @@
 (*  Title:      Pure/ROOT.ML
     Author:     Makarius
-    UUID:       ae15f000-4193-4caa-991d-8c83284cbcbf
+    UUID:       a3d08510-3638-4861-aad5-dbddd4df76c6
 
 Main entry point for the Isabelle/Pure bootstrap process.
 
@@ -11,31 +11,28 @@ Pure within Pure: it does not affect the running logic session.
 
 chapter "Isabelle/Pure bootstrap";
 
-ML_file "ML/ml_name_space.ML";
-
-
 section "Bootstrap phase 0: Poly/ML setup";
 
+ML_file "ML/ml_name_space.ML";
+ML_file "Concurrent/unsynchronized.ML";
 ML_file "ML/ml_init.ML";
 ML_file "ML/ml_system.ML";
+ML_file "ML/ml_heap.ML";
 
 ML_file "General/basics.ML";
 ML_file "General/string.ML";
 ML_file "General/vector.ML";
 ML_file "General/array.ML";
-ML_file "General/symbol_explode.ML";
 ML_file "General/time.ML";
 
 ML_file "Concurrent/multithreading.ML";
-ML_file "Concurrent/unsynchronized.ML";
-ML_file "Concurrent/synchronized.ML";
 ML_file "Concurrent/counter.ML";
+ML_file "Concurrent/synchronized.ML";
 ML_file "Concurrent/single_assignment.ML";
 ML_file "Concurrent/isabelle_thread.ML";
 
-ML_file "ML/ml_heap.ML";
-ML_file "ML/ml_print_depth0.ML";
 ML_file "ML/ml_pretty.ML";
+ML_file "ML/ml_print_depth0.ML";
 ML_file "ML/ml_compiler0.ML";
 
 
@@ -44,7 +41,6 @@ section "Bootstrap phase 1: towards ML within position context";
 subsection "Library of general tools";
 
 ML_file "library.ML";
-ML_file "General/print_mode.ML";
 ML_file "General/integer.ML";
 ML_file "General/alist.ML";
 ML_file "General/table.ML";
@@ -55,11 +51,12 @@ ML_file "General/random.ML";
 ML_file "General/value.ML";
 ML_file "General/properties.ML";
 ML_file "General/output.ML";
-ML_file "PIDE/markup.ML";
 ML_file "General/utf8.ML";
 ML_file "General/scan.ML";
-ML_file "General/source.ML";
 ML_file "General/symbol.ML";
+ML_file "General/source.ML";
+ML_file "General/print_mode.ML";
+ML_file "PIDE/markup.ML";
 ML_file "General/position.ML";
 ML_file "General/symbol_pos.ML";
 ML_file "General/input.ML";
@@ -96,30 +93,26 @@ ML_file "General/long_name.ML";
 ML_file "General/binding.ML";
 ML_file "General/seq.ML";
 ML_file "General/timing.ML";
-
-ML_file "ML/ml_process.ML";
-ML_file "ML/ml_profiling.ML";
-ML_file "PIDE/byte_message.ML";
-ML_file "PIDE/protocol_message.ML";
-ML_file "PIDE/document_id.ML";
-
 ML_file "General/graph.ML";
 
+
+subsection "Options and context";
+
 ML_file "System/options.ML";
-ML_file "PIDE/interactive.ML";
-
-
-subsection "Fundamental structures";
-
-ML_file "name.ML";
-ML_file "term.ML";
 ML_file "context.ML";
 ML_file "config.ML";
 ML_file "context_position.ML";
-ML_file "General/completion.ML";
-ML_file "General/name_space.ML";
-ML_file "PIDE/markup_kind.ML";
-ML_file "soft_type_system.ML";
+ML_file "PIDE/interactive.ML";
+ML_file "ML/ml_profiling.ML";
+
+
+subsection "The pure logic behind Isabelle/Pure";
+
+ML_file "var_name.ML";
+ML_file "pure_items.ML";
+ML_file "pure_term.ML";
+ML_file "pure_logic.ML";
+ML_file "pure_kernel.ML";
 
 
 subsection "Concurrency within the ML runtime";
@@ -144,6 +137,18 @@ ML_file "PIDE/active.ML";
 ML_file "Build/export.ML";
 
 
+subsection "Fundamental structures";
+
+ML_file "name.ML";
+ML_file "term.ML";
+ML_file "term_ord.ML";
+ML_file "term_subst.ML";
+ML_file "General/completion.ML";
+ML_file "General/name_space.ML";
+ML_file "PIDE/markup_kind.ML";
+ML_file "soft_type_system.ML";
+
+
 subsection "Inner syntax";
 
 ML_file "Syntax/type_annotation.ML";
@@ -160,9 +165,6 @@ ML_file "Syntax/syntax.ML";
 
 subsection "Core of tactical proof system";
 
-ML_file "term_ord.ML";
-ML_file "term_items.ML";
-ML_file "term_subst.ML";
 ML_file "sorts.ML";
 ML_file "type.ML";
 ML_file "logic.ML";
@@ -178,10 +180,10 @@ ML_file "pattern.ML";
 ML_file "unify.ML";
 ML_file "lifted_fo_unify.ML";
 ML_file "theory.ML";
+ML_file "thm_name.ML";
+ML_file "pure_deriv.ML";
 ML_file "term_sharing.ML";
 ML_file "term_xml.ML";
-ML_file "thm_name.ML";
-ML_file "zterm.ML";
 ML_file "proofterm.ML";
 ML_file "thm.ML";
 ML_file "cterm_items.ML";
@@ -210,11 +212,13 @@ ML_file "assumption.ML";
 subsection "Isar -- Intelligible Semi-Automated Reasoning";
 
 (*ML support and global execution*)
+ML_file "ML/ml_process.ML";
 ML_file "ML/ml_syntax.ML";
 ML_file "ML/ml_env.ML";
 ML_file "ML/ml_options.ML";
 ML_file "ML/ml_print_depth.ML";
 ML_file_no_debug "Isar/runtime.ML";
+ML_file "PIDE/document_id.ML";
 ML_file "PIDE/execution.ML";
 ML_file "ML/ml_compiler.ML";
 
@@ -308,6 +312,8 @@ ML_file "Proof/proof_checker.ML";
 ML_file "Proof/extraction.ML";
 
 (*Isabelle system*)
+ML_file "PIDE/byte_message.ML";
+ML_file "PIDE/protocol_message.ML";
 ML_file "General/socket_io.ML";
 ML_file "PIDE/protocol_command.ML";
 ML_file "System/java.ML";
@@ -323,9 +329,9 @@ ML_file "Thy/document_antiquotation.ML";
 ML_file "Thy/document_output.ML";
 ML_file "Thy/document_antiquotations.ML";
 ML_file "General/graph_display.ML";
-ML_file "pure_syn.ML";
-ML_file "Build/resources.ML";
+ML_file "Isar/bootstrap_syntax.ML";
 ML_file "General/message_digest.ML";
+ML_file "Build/resources.ML";
 ML_file "PIDE/command.ML";
 ML_file "PIDE/query_operation.ML";
 ML_file "Thy/thy_presentation.ML";

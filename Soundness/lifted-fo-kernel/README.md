@@ -12,8 +12,9 @@ Contents:
 
 | Path | What |
 | --- | --- |
-| `isabelle2026-lifted-fo-kernel.patch` | changeset against `src/Pure` of Isabelle2026 |
-| `combined-src/src/Pure/` | patched source files, including the outer `resolution.ML` |
+| `isabelle2026-lifted-fo-kernel.patch` | original patch against Isabelle2026 |
+| `../isabelle-hg-a6d1b2569f79-comprehensive.patch` | consolidated patch against Mercurial revision `a6d1b2569f79afc79d2a2172c2744526e964bc7b` |
+| `combined-src/src/` | the eight patched files from that Mercurial revision, including `Pure/Isar/calculation.ML` |
 | `test/` | sessions `Lifted_FO_Kernel_Test` (Pure) and `Lifted_FO_Kernel_Test_HOL` |
 | `LICENSE_BSD3`, `LICENSE_ISABELLE` | License notices |
 
@@ -72,6 +73,10 @@ normalization backend instantiate the theorem and remove trivial pairs.
 
 Evidence
 --------
+
+**For the consolidated Mercurial port at `a6d1b2569f79`:**
+- The patch applies with zero fuzz to the exact revision. Its eight resulting files match `combined-src/src/` byte for byte.
+- Pure, HOL, `Hermite_Resolution_Full_Regression`, `Lifted_FO_Kernel_Test`, and `Lifted_FO_Kernel_Test_HOL` build with the patched source snapshot.
 
 **For the current kernel-verification design:**
 - Pure, HOL and the two small `Lifted_FO_Kernel_Test` sessions build.
@@ -142,8 +147,15 @@ AI has been used to aid in writing the implementation, documentation, and runnin
 Building
 --------
 
+For the consolidated Mercurial port, check out the exact revision and apply
+`../isabelle-hg-a6d1b2569f79-comprehensive.patch` at the repository root
+with `patch -p1`. This port includes the accepted completeness patches
+01–03 and 11, soundness patches 04, 05, 07 and 08, the checked-resolution
+implementation, verifier normalization memoization, and rigid-first Isar
+calculation. It excludes patch 09 and the linear-arithmetic patches.
+
 ```bash
-# the patch
+# the original Isabelle2026 release patch
 cd Isabelle2026 && patch -p1 < isabelle2026-lifted-fo-kernel.patch
 bin/isabelle build -b HOL-Library
 

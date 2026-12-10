@@ -61,5 +61,4 @@ fun tha RS thb = tha RSN (1, thb);
 
 end;
 
-structure Basic_Thm: BASIC_THM = Thm;
-open Basic_Thm;
+local structure Pervasive: PERVASIVE_THM = Thm in open Pervasive end;
