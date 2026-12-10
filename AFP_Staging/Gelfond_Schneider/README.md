@@ -5,10 +5,6 @@ The public theorem `gelfond_schneider` is in
 [`Gelfond_Schneider.thy`](Gelfond_Schneider.thy). The same theory derives the
 principal complex-power and positive real-power corollaries.
 
-The proof is independent of the abandoned Baker two-logarithm development.
-[`ROOT`](ROOT) selects the public theory and all its transitive imports in the
-`Gelfond_Schneider` session, with `quick_and_dirty = false`.
-
 ## Proof architecture
 
 1. **Counterexample and auxiliary function.**
@@ -62,36 +58,3 @@ The proof is independent of the abandoned Baker two-logarithm development.
 final contradiction. Earlier conditional target locales and their bridge
 theories were removed after the final proof was connected directly to the
 scaled-denominator contradiction.
-
-## Reusable library sessions
-
-- [`Bounded_Integer_Kernels`](../Bounded_Integer_Kernels/README.md) supplies the
-  bounded nonzero integer-matrix kernel theorem.
-- [`Finite_Embedding_Bounds`](../Finite_Embedding_Bounds/README.md) supplies
-  finite-family house bounds, coordinate recovery, and lifted kernel bounds.
-
-Both are separate staged entries, imported by the
-Gelfond–Schneider session.
-
-## Build
-
-With Isabelle2026 and a matching AFP development checkout, from the
-`Auto-Proofs` directory:
-
-```sh
-/Applications/Isabelle2026.app/Contents/Resources/bin/isabelle build \
-  -d AFP_Staging/Bounded_Integer_Kernels \
-  -d AFP_Staging/Finite_Embedding_Bounds \
-  -D AFP_Staging/Gelfond_Schneider \
-  -d /path/to/afp-devel/thys \
-  Gelfond_Schneider
-```
-
-The main session generates its PDF document. The development imports the
-`HOL-New_Algebra` session bundled with Isabelle2026.
-
-The local `Mathlib-GelfondSchneider`, `Mathlib-Numbertheory`, and
-`Transcendental` directories contain ignored Lean reference copies; they
-are not build dependencies. Their split proof suggested parts of the
-auxiliary-function and number-field architecture, while the Isabelle proof
-uses the power-basis and controlled-denominator route described above.

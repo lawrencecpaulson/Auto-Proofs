@@ -4,15 +4,15 @@ begin
 
 definition closed_halfspace ::
     "(real \<times> 'e::euclidean_space) set"
-  where "closed_halfspace = {p. 0 \<le> fst p}"
+  where "closed_halfspace \<equiv> {p. 0 \<le> fst p}"
 
 definition open_halfspace ::
     "(real \<times> 'e::euclidean_space) set"
-  where "open_halfspace = {p. 0 < fst p}"
+  where "open_halfspace \<equiv> {p. 0 < fst p}"
 
 definition halfspace_face ::
     "(real \<times> 'e::euclidean_space) set \<Rightarrow> 'e set"
-  where "halfspace_face C = {y. (0,y) \<in> C}"
+  where "halfspace_face C \<equiv> {y. (0,y) \<in> C}"
 
 lemma closed_halfspace_product:
   "(closed_halfspace :: (real \<times> 'e::euclidean_space) set) =
