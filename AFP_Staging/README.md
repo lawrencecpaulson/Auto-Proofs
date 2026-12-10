@@ -1,8 +1,10 @@
 # Local AFP entry staging
 
-Each directory here is intended to be a separately buildable AFP entry with
-one eponymous session. The staged sessions are local dependencies for the four
-main formalizations while submissions are reviewed. Build with Isabelle2026
+Each top-level directory here is intended to be an AFP entry.
+`Gelfond_Schneider` has three sessions in separate subdirectories, with one
+enclosing `ROOT`; the other entries have one eponymous session. The staged
+sessions are local dependencies for the four main formalizations while
+submissions are reviewed. Build with Isabelle2026
 and the matching AFP checkout. Do not copy a shared theory back into a
 consumer; keep its session and qualified theory name stable.
 
@@ -50,11 +52,11 @@ as an independent mathematical submission.
 ## Submission checks
 
 All staged sessions have eponymous names and passed standalone builds with
-PDF documents on 12 November 2026. On 13 November, the sharpened bounded
-kernel entry passed with its GS and Roth consumers, and the expanded
+PDF documents before the multi-session regrouping. On 13 November, the sharpened bounded
+kernel session passed with its GS and Roth consumers, and the expanded
 `Bivariate_Resultants` entry passed an AFP-style session, browser, outline,
 and PDF build. `No_Siegel` passed with a PDF against the revised bivariate
 entry. The remaining editorial work for other entries includes source
-citations, author attribution for the two kernel entries, and public-interface
+citations, author attribution for the two kernel sessions, and public-interface
 and overlap reviews. Roth's optional Hasse-derivative split is deferred pending
 a useful standalone theorem. `Roth_Hancl_Rucki` remains a companion candidate.

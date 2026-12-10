@@ -56,8 +56,8 @@ has been reviewed.
 
 ### 0. Reusable Siegel base
 
-**Current state:** `AFP_Staging/Bounded_Integer_Kernels` is already an
-independent `Bounded_Integer_Kernels` session. It now has a verified
+**Current state:** `AFP_Staging/Gelfond_Schneider/Bounded_Integer_Kernels` is the
+`Bounded_Integer_Kernels` session in a three-session AFP entry. It now has a verified
 counting form: if an integer `p × q` matrix has entries bounded by `B`
 and `(2qBC + 1)^p < (C + 1)^q`, it has a nonzero integer kernel vector
 bounded by `C`. The earlier corollary gives `C = 2qB` when

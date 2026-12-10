@@ -1,11 +1,11 @@
 # Finite Embedding Bounds
 
-This standalone entry develops maximum-modulus bounds for finite families of
+This session develops maximum-modulus bounds for finite families of
 complex-valued maps, recovers coordinates through an indexed inverse basis
 matrix, and lifts bounded integer kernels using integral structure constants.
 The finite labels need not be embeddings of a particular number field; that
 structure is supplied by an application. The session depends on the sibling
-`Bounded_Integer_Kernels` entry.
+`Bounded_Integer_Kernels` session in the same entry.
 
 ## Main results
 
@@ -33,7 +33,7 @@ structure is supplied by an application. The session depends on the sibling
   identity image.
 
 The document explains the assumptions and cites the Mathlib developments that
-motivated the abstraction. The entry is also used by the staged
+motivated the abstraction. The session is also used by the
 Gelfond–Schneider development.
 
 To check the session and PDF in the current workspace:
@@ -41,8 +41,7 @@ To check the session and PDF in the current workspace:
 ```sh
 /Applications/Isabelle2026.app/bin/isabelle build \
   -d /Users/lawrpau/isabelle/afp/devel/thys \
-  -d /Users/lawrpau/isabelle/Auto-Proofs/AFP_Staging/Bounded_Integer_Kernels \
-  -D /Users/lawrpau/isabelle/Auto-Proofs/AFP_Staging/Finite_Embedding_Bounds \
+  -D /Users/lawrpau/isabelle/Auto-Proofs/AFP_Staging/Gelfond_Schneider \
   -o document=pdf Finite_Embedding_Bounds
 ```
 
