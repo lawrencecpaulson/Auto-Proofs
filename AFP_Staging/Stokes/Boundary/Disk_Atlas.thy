@@ -2,6 +2,8 @@ theory Disk_Atlas
   imports Boundary_Charts
 begin
 
+(*FIXME: too many explicit types in file, and too many short lines*)
+
 lemma  matrix_id' [simp]: "matrix_det (matrix (\<lambda>v. v)) = 1"
   by (metis det_I eq_id_iff matrix_id_mat_1)
 

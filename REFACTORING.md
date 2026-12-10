@@ -14,7 +14,7 @@ The functions `of_nat`, `of_int`, etc., may need a type constraint, but type-con
 
 Implicit type coercions are occasionally desirable: `... / real N` can usually be abbreviated to `... / N` and similarly for `of_int N * π`. 
 
-For line breaking in proofs and formulas, assume a limit of 80 characters. Line breaking should respect the structure of the expression. 
+Remove ugly line breaks that don't respect the structure of the expression and be willing to use the full 80 characters of the expression. 
 
 ## Eliminating needless proofs
 
