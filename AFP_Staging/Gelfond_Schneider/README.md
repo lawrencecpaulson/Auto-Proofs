@@ -1,60 +1,21 @@
-# Gelfond–Schneider in Isabelle/HOL
+# Gelfond–Schneider AFP entry
 
-This entry proves the Gelfond–Schneider theorem for every logarithm branch.
-The public theorem `gelfond_schneider` is in
-[`Gelfond_Schneider.thy`](Gelfond_Schneider.thy). The same theory derives the
-principal complex-power and positive real-power corollaries.
+This entry contains three sessions, each in its own directory. The single
+[`ROOT`](ROOT) declares them in dependency order:
 
-## Proof architecture
+1. [`Bounded_Integer_Kernels`](Bounded_Integer_Kernels/Integer_Kernel_Bounds.thy) proves bounded integer kernel results also used by Roth.
+2. [`Finite_Embedding_Bounds`](Finite_Embedding_Bounds/README.md) lifts those bounds through finite families of complex embeddings.
+3. [`Gelfond_Schneider`](Gelfond_Schneider/README.md) proves the transcendence theorem.
 
-1. **Counterexample and auxiliary function.**
-   [`GS_Preliminaries.thy`](GS_Preliminaries.thy) defines the branch-explicit
-   `log_values` and `power_values` interfaces and connects them to
-   `Hermite_Lindemann`.
-   [`GS_Setup.thy`](GS_Setup.thy) turns an
-   algebraic counterexample into `gelfond_schneider_data`.
-   The `Algebraic`, `Auxiliary`, `Order`, `System`, `Vanishing`, `Matrix`, and
-   `Scaled_Matrix` theories construct the exponential sum, prove its
-   non-vanishing and derivative identities, and encode the required vanishing
-   conditions as an underdetermined matrix kernel. `Order` uses Isabelle's
-   `zorder` and `zor_poly` machinery.
-2. **Finite normal field and power basis.**
-   [`Common_Field.thy`](Common_Field.thy)
-   and
-   [`Galois_Root_Bounds.thy`](Galois_Root_Bounds.thy)
-   place the algebraic data in one finite normal extension
-   `K = ℚ(η)`, with algebraic-integer generator `η`, degree `D`, rational
-   power-basis coordinates, and an indexed family of automorphisms.
-   `Power_Basis`, `Power_Basis_Recovery`, and `Power_Basis_Inverse_Bounds`
-   establish independence, coordinate recovery through the inverse
-   Vandermonde matrix, and quantitative inverse bounds. `House` and
-   `Power_Basis_Field_Norm` control conjugates and the Galois norm.
-3. **Bounded integral kernel.**
-   [`Power_Basis_Norm_Target.thy`](Power_Basis_Norm_Target.thy)
-   clears rational multiplication coordinates of the actual row-scaled
-   matrix. A positive integer `T` is chosen from the fixed field data
-   *before* the grid parameter `q`; a power `T^N` clears all relevant
-   coordinates. The resulting integer matrix has a nonzero bounded kernel
-   vector, which gives algebraic-integer coefficients for the auxiliary
-   function. An integral basis of the full ring of integers is unnecessary
-   for this route: rational power-basis coordinates plus the controlled
-   denominator suffice.
-4. **Norm contradiction and public theorem.**
-   The same `Power_Basis_Norm_Target` theory bounds the distinguished
-   nonzero algebraic integer `ρ` at the identity embedding and at its
-   conjugates. Its norm is a nonzero rational algebraic integer, hence its
-   absolute value is at least one; the analytic and house estimates force
-   the opposite inequality for a suitable `q`. The locale
-   `gelfond_schneider_power_basis_scaled_norm_verified` proves this
-   contradiction.
-   [`Power_Basis_Norm_Direct.thy`](Power_Basis_Norm_Direct.thy)
-   chooses the global parameters in the required order and exports
-   `no_gelfond_schneider_data_scaled`.
-   [`Gelfond_Schneider.thy`](Gelfond_Schneider.thy) applies that result to
-   discharge the counterexample and state the public theorem.
+The theories and documents were moved from the three staged entry directories;
+no theory was copied. The session and qualified theory names remain the same.
+From `Auto-Proofs`, build the complete entry with:
 
-`Direct`, `Arithmetic`, `Scaled_Bounded`, `Rho_Bounds`, and
-`Statement_Shell` supply the matrix construction and estimates used by the
-final contradiction. Earlier conditional target locales and their bridge
-theories were removed after the final proof was connected directly to the
-scaled-denominator contradiction.
+```sh
+/Applications/Isabelle2026.app/bin/isabelle build \
+  -d /Users/lawrpau/isabelle/afp/devel/thys \
+  -o document=pdf -D AFP_Staging/Gelfond_Schneider
+```
+
+Roth uses the `Bounded_Integer_Kernels` session. Register this entry directory
+(or the enclosing `AFP_Staging/ROOTS`) when building Roth locally.

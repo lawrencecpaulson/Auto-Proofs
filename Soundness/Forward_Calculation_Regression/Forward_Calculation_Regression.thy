@@ -2,16 +2,22 @@ theory Forward_Calculation_Regression
   imports Main
 begin
 
-lemma f1: "A \<Longrightarrow> A" by assumption
-lemma f2: True by simp
-lemma r: "A \<Longrightarrow> True \<Longrightarrow> A" by assumption
+lemma first: "A \<Longrightarrow> A" by assumption
+lemma second: "B \<Longrightarrow> B" by assumption
+lemma rule: "A \<Longrightarrow> P \<Longrightarrow> A" by assumption
 
 ML_val \<open>
-  val results = Seq.list_of
-    (Drule.multi_resolve_forward (SOME @{context}) @{thms f1 f2} @{thm r});
+  val [_, second] = Thm.prems_of @{thm rule};
   val _ =
-    if exists (fn th => Thm.nprems_of th = 1) results then ()
-    else error "forward resolution lost the premise of its first fact";
+    (case Logic.strip_assums_concl second of
+      Const (_, _) $ Var _ => ()
+    | _ => error "the second premise is not flexible-headed");
+  val results = Seq.list_of
+    (Drule.multi_resolve_prefer_rigid (SOME @{context})
+      @{thms first second} @{thm rule});
+  val _ =
+    if exists (fn th => Thm.nprems_of th = 2) results then ()
+    else error "forward resolution lost a fact premise";
 \<close>
 
 lemma equality_first:
@@ -22,6 +28,17 @@ proof -
   have "x = y" using assms(1) .
   also have "y \<noteq> 0" using assms(2) .
   finally show ?thesis .
+qed
+
+lemma calculation_with_premises:
+  fixes x y :: int
+  assumes eq: "A \<Longrightarrow> x = y" and nz: "B \<Longrightarrow> y \<noteq> 0"
+  shows "A \<Longrightarrow> B \<Longrightarrow> x \<noteq> 0"
+proof -
+  assume a: A and b: B
+  have "A \<Longrightarrow> x = y" using eq .
+  also have "B \<Longrightarrow> y \<noteq> 0" using nz .
+  finally show ?thesis using a b by blast
 qed
 
 end

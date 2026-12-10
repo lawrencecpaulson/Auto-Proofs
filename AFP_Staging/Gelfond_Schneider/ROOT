@@ -1,6 +1,27 @@
 chapter AFP
 
-session Gelfond_Schneider (AFP) = "Hermite_Lindemann" +
+session Bounded_Integer_Kernels (AFP) in Bounded_Integer_Kernels = "Linear_Inequalities" +
+  options [timeout = 1800]
+  sessions
+    "Jordan_Normal_Form"
+  theories
+    Integer_Kernel_Bounds
+  document_files
+    "root.tex"
+
+session Finite_Embedding_Bounds (AFP) in Finite_Embedding_Bounds = Bounded_Integer_Kernels +
+  options [timeout = 1800]
+  sessions
+    "Jordan_Normal_Form"
+  theories
+    Structure_Constant_Kernels
+    Finite_Embedding_House
+    Embedding_Kernel_Bounds
+    Gaussian_Integer_Example
+  document_files
+    "root.tex"
+
+session Gelfond_Schneider (AFP) in Gelfond_Schneider = "Hermite_Lindemann" +
   options [timeout = 1800]
   sessions
     "Algebraic_Numbers"

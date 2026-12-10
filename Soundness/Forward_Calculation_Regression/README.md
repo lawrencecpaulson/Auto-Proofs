@@ -1,11 +1,12 @@
 # Forward calculation regression
 
-This HOL-only session checks the `Drule.multi_resolve_forward` variant in
-`isabelle2026-calculation-forward-resolution.patch`. The ML check resolves a
-premise-bearing first fact and confirms that the second fact reaches the rule's
-next premise. The Isar proof checks an equality-first calculation.
+This HOL-only session checks `Drule.multi_resolve_prefer_rigid` in
+`isabelle2026-calculation-prefer-rigid.patch`. Both supplied facts have premises,
+and the ML check confirms that resolving the rigid first premise before the
+schematic-predicate second premise preserves both fact premises. The Isar proofs
+check an equality-first calculation with and without premises on the facts.
 
-From `Auto-Proofs`, build with an Isabelle copy carrying the patch:
+From `Auto-Proofs`, build with a patched Isabelle2026 copy:
 
 ```sh
 isabelle build -d Soundness/Forward_Calculation_Regression Forward_Calculation_Regression
