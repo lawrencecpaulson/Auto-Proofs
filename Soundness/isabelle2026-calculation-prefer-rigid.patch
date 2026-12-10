@@ -1,0 +1,44 @@
+--- a/src/Pure/drule.ML
++++ b/src/Pure/drule.ML
+@@ -61,6 +61,7 @@
+   val store_thm_open: binding -> thm -> thm
+   val store_standard_thm_open: binding -> thm -> thm
+   val multi_resolve: Proof.context option -> thm list -> thm -> thm Seq.seq
++  val multi_resolve_prefer_rigid: Proof.context option -> thm list -> thm -> thm Seq.seq
+   val multi_resolves: Proof.context option -> thm list -> thm list -> thm Seq.seq
+   val compose: thm * int * thm -> thm
+   val equals_cong: thm
+@@ -287,6 +288,22 @@
+         Seq.maps (res opt_ctxt th i) (multi_res opt_ctxt (i + 1) ths rule);
+ in
+   fun multi_resolve opt_ctxt = multi_res opt_ctxt 1;
++
++  (* A schematic predicate in the later premise can admit many irrelevant
++     unifiers before a rigid earlier premise has been resolved. *)
++  fun flexible_head prem =
++    (case Logic.strip_assums_concl prem of
++      Const (_, _) $ body => (case Term.head_of body of Var _ => true | _ => false)
++    | _ => false);
++
++  fun multi_resolve_prefer_rigid opt_ctxt facts rule =
++    (case (facts, Thm.prems_of rule) of
++      ([th1, th2], [first, second]) =>
++        if Thm.nprems_of th1 = 0 andalso Thm.nprems_of th2 = 0 andalso
++          not (flexible_head first) andalso flexible_head second
++        then Seq.maps (res opt_ctxt th2 1) (res opt_ctxt th1 1 rule)
++        else multi_res opt_ctxt 1 facts rule
++    | _ => multi_res opt_ctxt 1 facts rule);
+   fun multi_resolves opt_ctxt facts rules =
+     Seq.maps (multi_resolve opt_ctxt facts) (Seq.of_list rules);
+ end;
+--- a/src/Pure/Isar/calculation.ML
++++ b/src/Pure/Isar/calculation.ML
+@@ -195,7 +195,7 @@
+             (case ths of
+               [] => Item_Net.content (#1 (get_rules ctxt))
+             | th :: _ => Item_Net.retrieve (#1 (get_rules ctxt)) (strip_assums_concl th)))
+-        |> Seq.of_list |> Seq.maps (Drule.multi_resolve (SOME ctxt) ths)
++        |> Seq.of_list |> Seq.maps (Drule.multi_resolve_prefer_rigid (SOME ctxt) ths)
+         |> Seq.map (check_projection ths))
+         (Seq.single (Seq.Error (fn () =>
+           (Pretty.string_of o Pretty.block o Pretty.fbreaks)

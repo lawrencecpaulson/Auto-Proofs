@@ -194,11 +194,30 @@ took 16m54s with eight ML threads and one build job. These measurements support
 selecting resolution order per transitivity rule, with a reusable forward
 resolution operation, rather than reversing the order for all calculations.
 
+## Simpler unannotated candidate
+
+The subsequent [rigid-first patch](isabelle2026-calculation-prefer-rigid.patch)
+replaces the targeted variant above. It removes `trans_forward`, the special
+rule data in `calculation.ML`, and the annotation in `HOL.thy`. Calculation
+makes one call to `Drule.multi_resolve_prefer_rigid`. That helper uses forward
+resolution only when two premise-free facts are combined with a two-premise
+rule whose second premise begins with a schematic predicate and whose first
+does not. All other cases keep the original resolution order. The restricted
+case needs only two resolution calls, without fact or premise permutation or
+premise-index bookkeeping. This patch applies with `-p1` to the same baseline
+source; it must not be stacked on either earlier calculation patch.
+
+The temporary Isabelle tree built Pure and HOL successfully (HOL: 2m26s).
+The HOL-only Isar-format `Hermite_Resolution_Full_Regression` then built in
+one second. No AFP session was run for this variant. The previous AFP results
+above concern the annotated variant and do not establish AFP coverage for the
+new patch.
+
 ## Next work
 
-Review the targeted forward-resolution patch for possible upstream inclusion,
-and test any revisions against the captured Hermite regression and the Smith
-examples. The earlier equality-first patch is retained as the historical
+Review the simpler rigid-first patch for possible upstream inclusion,
+and test it against the Smith examples and other AFP sessions when
+appropriate. The earlier equality-first patch is retained as the historical
 comparison. The guarded late-assignment experiment remains separate: do not
 use it as a standalone replacement for patch 04 without a soundness argument.
 Broader builds are still needed before integrating the verifier-memoization
