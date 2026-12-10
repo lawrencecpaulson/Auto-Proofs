@@ -76,7 +76,7 @@ Evidence
 
 **For the consolidated Mercurial port at `a6d1b2569f79`:**
 - The patch applies with zero fuzz to the exact revision. Its eight resulting files match `combined-src/src/` byte for byte.
-- Pure, HOL, `Hermite_Resolution_Full_Regression`, `Lifted_FO_Kernel_Test`, and `Lifted_FO_Kernel_Test_HOL` build with the patched source snapshot.
+- Pure, HOL, `Hermite_Resolution_Full_Regression`, `Forward_Calculation_Regression`, `Lifted_FO_Kernel_Test`, and `Lifted_FO_Kernel_Test_HOL` build with the patched source snapshot.
 
 **For the current kernel-verification design:**
 - Pure, HOL and the two small `Lifted_FO_Kernel_Test` sessions build.

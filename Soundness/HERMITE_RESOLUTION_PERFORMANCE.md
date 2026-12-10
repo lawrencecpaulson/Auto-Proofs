@@ -230,6 +230,27 @@ threshold. In particular, the Hermite calculation at line 1413 and the five
 Smith calculations listed above no longer have the 12–146-second delays seen
 on the baseline. The logs do not resolve their timings below 0.1 seconds.
 
+
+## Premise-bearing rigid-first resolution, 10 December 2026
+
+The guard requiring both supplied facts to be premise-free was removed from
+`Drule.multi_resolve_prefer_rigid`. After resolving the first fact, its premises
+occupy the initial positions, so the second fact must target position
+`Thm.nprems_of th1 + 1`. Resolving it at position 1 would target a premise of
+the first fact. The premise-count restriction on the second fact was unnecessary.
+
+An isolated ordinary Isabelle2026 source copy with this change built Pure and
+HOL. The updated [Forward_Calculation_Regression](Forward_Calculation_Regression/)
+checks two premise-bearing facts through the ML routine and through an Isar
+calculation. It passed, as did the full Hermite Isar regression and both
+lifted-FO kernel test sessions. Three AFP entries passed with one build job and
+eight ML threads: `Hermite`, `Smith_Normal_Form`, and
+`Stone_Kleene_Relation_Algebras`. Their shared prerequisites, including
+`HOL-Analysis`, also passed. The matching Mercurial port at `a6d1b2569f79` also built Pure, HOL, the
+forward-calculation regression, and the full Hermite Isar regression. These
+checks cover the widened case and the calculation-heavy proofs that previously
+exposed expensive unification.
+
 ## Next work
 
 Review the simpler rigid-first patch for possible upstream inclusion.

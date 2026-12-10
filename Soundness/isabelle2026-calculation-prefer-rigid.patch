@@ -23,9 +23,9 @@
 +  fun multi_resolve_prefer_rigid opt_ctxt facts rule =
 +    (case (facts, Thm.prems_of rule) of
 +      ([th1, th2], [first, second]) =>
-+        if Thm.nprems_of th1 = 0 andalso Thm.nprems_of th2 = 0 andalso
-+          not (flexible_head first) andalso flexible_head second
-+        then Seq.maps (res opt_ctxt th2 1) (res opt_ctxt th1 1 rule)
++        if not (flexible_head first) andalso flexible_head second
++        then Seq.maps (res opt_ctxt th2 (Thm.nprems_of th1 + 1))
++          (res opt_ctxt th1 1 rule)
 +        else multi_res opt_ctxt 1 facts rule
 +    | _ => multi_res opt_ctxt 1 facts rule);
    fun multi_resolves opt_ctxt facts rules =
