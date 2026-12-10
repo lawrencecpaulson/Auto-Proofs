@@ -164,11 +164,42 @@ calculations. The isolated 0.001-second manual resolution in the prior section
 used an experimental guarded late matcher; it was not a full patched-stack
 measurement.
 
+## Forward `Drule.multi_resolve` experiment, 10 December 2026
+
+A second candidate implements `Drule.multi_resolve_forward` in
+`src/Pure/drule.ML`. It resolves the first fact against the first premise,
+then skips any premises introduced by that fact before resolving the next.
+The small [Forward_Calculation_Regression](Forward_Calculation_Regression/)
+checks this premise offset and an equality calculation. Replacing
+`Drule.multi_resolve` unconditionally in `Calculation.calculate` made many
+core HOL calculations extremely slow: `HOL.Quotient:829` exceeded 103 seconds
+and `HOL.Groups_Big:600` exceeded 101 seconds. That build was interrupted
+without reaching a proof verdict. Thus a global order reversal is not viable.
+
+The tested [targeted variant](isabelle2026-calculation-forward-resolution.patch)
+uses the new general `Drule` routine only for transitivity rules carrying a
+`trans_forward` annotation. It puts this annotation on the declaration of
+`forw_subst` in `HOL.thy`; `Orderings.thy` is unchanged. The original order
+remains a lazy fallback. This removes the fact-list and premise permutations
+from the earlier candidate's `resolve` helper. The patch applies with `-p1`
+to the same Isabelle2026 source as the earlier patch; it is a replacement for
+that patch, not an additional patch to apply after it.
+
+Pure, HOL, the small regression, and all six AFP sessions listed above built
+successfully with the targeted variant. `Hermite.thy:1413` and the five
+12–93-second Smith calculations were again below the 0.01-second command
+reporting threshold. `Prime_Number_Theorem/Mertens_Theorems.thy:177` measured
+0.534 seconds, versus 0.509 seconds on the baseline. The whole candidate build
+took 16m54s with eight ML threads and one build job. These measurements support
+selecting resolution order per transitivity rule, with a reusable forward
+resolution operation, rather than reversing the order for all calculations.
+
 ## Next work
 
-Review the small equality-first patch for inclusion upstream and test any
-revisions against the captured Hermite regression and the Smith examples. The
-guarded late-assignment experiment remains separate: do not use it as a
-standalone replacement for patch 04 without a soundness argument. Broader
-builds are still needed before integrating the verifier-memoization patch into
-a release patch. Keep to one Isabelle build at a time.
+Review the targeted forward-resolution patch for possible upstream inclusion,
+and test any revisions against the captured Hermite regression and the Smith
+examples. The earlier equality-first patch is retained as the historical
+comparison. The guarded late-assignment experiment remains separate: do not
+use it as a standalone replacement for patch 04 without a soundness argument.
+Broader builds are still needed before integrating the verifier-memoization
+patch into a release patch. Keep to one Isabelle build at a time.

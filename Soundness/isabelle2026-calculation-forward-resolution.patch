@@ -1,0 +1,106 @@
+--- a/src/Pure/drule.ML
++++ b/src/Pure/drule.ML
+@@ -61,6 +61,7 @@
+   val store_thm_open: binding -> thm -> thm
+   val store_standard_thm_open: binding -> thm -> thm
+   val multi_resolve: Proof.context option -> thm list -> thm -> thm Seq.seq
++  val multi_resolve_forward: Proof.context option -> thm list -> thm -> thm Seq.seq
+   val multi_resolves: Proof.context option -> thm list -> thm list -> thm Seq.seq
+   val compose: thm * int * thm -> thm
+   val equals_cong: thm
+@@ -285,8 +286,16 @@
+   fun multi_res _ _ [] rule = Seq.single rule
+     | multi_res opt_ctxt i (th :: ths) rule =
+         Seq.maps (res opt_ctxt th i) (multi_res opt_ctxt (i + 1) ths rule);
++
++  (*Resolve from left to right.  A fact's premises occupy the place of the
++    resolved premise, so skip them to reach the next premise of the rule. *)
++  fun multi_res_forward _ _ [] rule = Seq.single rule
++    | multi_res_forward opt_ctxt i (th :: ths) rule =
++        Seq.maps (multi_res_forward opt_ctxt (i + Thm.nprems_of th) ths)
++          (res opt_ctxt th i rule);
+ in
+   fun multi_resolve opt_ctxt = multi_res opt_ctxt 1;
++  fun multi_resolve_forward opt_ctxt = multi_res_forward opt_ctxt 1;
+   fun multi_resolves opt_ctxt facts rules =
+     Seq.maps (multi_resolve opt_ctxt facts) (Seq.of_list rules);
+ end;
+--- a/src/Pure/Isar/calculation.ML
++++ b/src/Pure/Isar/calculation.ML
+@@ -42,6 +42,13 @@
+ val get_trans_rules = Item_Net.content o #1 o get_rules;
+ val get_sym_rules = Item_Net.content o #2 o get_rules;
+ val get_calculation = #2 o Data.get o Context.Proof;
++
++structure Forward_Trans = Generic_Data
++(
++  type T = thm Item_Net.T;
++  val empty = Thm.item_net_elim;
++  val merge = Item_Net.merge;
++);
+ 
+ fun print_rules ctxt =
+   let val pretty_thm = Thm.pretty_thm_item ctxt in
+@@ -101,6 +108,10 @@
+ val trans_del =
+   Thm.declaration_attribute (Data.map o apfst o apfst o Item_Net.remove);
+ 
++val trans_forward =
++  Thm.declaration_attribute
++    (Forward_Trans.map o Item_Net.update o Thm.trim_context);
++
+ val sym_add =
+   Thm.declaration_attribute (fn th =>
+     (Data.map o apfst o apsnd) (Item_Net.update (Thm.trim_context th)) #>
+@@ -129,6 +140,8 @@
+ val _ = Theory.setup
+  (Attrib.setup \<^binding>\<open>trans\<close> (Attrib.add_del trans_add trans_del)
+     "declaration of transitivity rule" #>
++  Attrib.setup \<^binding>\<open>trans_forward\<close> (Scan.succeed trans_forward)
++    "try resolving the first of two facts before the second" #>
+   Attrib.setup \<^binding>\<open>sym\<close> (Attrib.add_del sym_add sym_del)
+     "declaration of symmetry rule" #>
+   Attrib.setup \<^binding>\<open>symmetric\<close> (Scan.succeed symmetric)
+@@ -187,6 +200,22 @@
+                   map pretty_thm_item ths)]));
+ 
+     val opt_rules = Option.map (prep_rules ctxt) raw_rules;
++    val forward_rules = Item_Net.content (Forward_Trans.get (Context.Proof ctxt));
++    fun resolve ths rule =
++      let
++        val ordinary = Drule.multi_resolve (SOME ctxt) ths rule;
++      in
++        (case ths of
++          [th1, th2] =>
++            if Thm.nprems_of th1 = 0 andalso Thm.nprems_of th2 = 0 andalso
++              Thm.nprems_of rule = 2 andalso member Thm.eq_thm_prop forward_rules rule
++            then
++              Seq.append
++                (Drule.multi_resolve_forward (SOME ctxt) ths rule)
++                ordinary
++            else ordinary
++        | _ => ordinary)
++      end;
+     fun combine ths =
+       Seq.append
+         ((case opt_rules of
+@@ -195,7 +224,7 @@
+             (case ths of
+               [] => Item_Net.content (#1 (get_rules ctxt))
+             | th :: _ => Item_Net.retrieve (#1 (get_rules ctxt)) (strip_assums_concl th)))
+-        |> Seq.of_list |> Seq.maps (Drule.multi_resolve (SOME ctxt) ths)
++        |> Seq.of_list |> Seq.maps (resolve ths)
+         |> Seq.map (check_projection ths))
+         (Seq.single (Seq.Error (fn () =>
+           (Pretty.string_of o Pretty.block o Pretty.fbreaks)
+--- a/src/HOL/HOL.thy
++++ b/src/HOL/HOL.thy
+@@ -291,7 +291,7 @@
+ 
+ text \<open>For calculational reasoning:\<close>
+ 
+-lemma forw_subst: "a = b \<Longrightarrow> P b \<Longrightarrow> P a"
++lemma forw_subst [trans_forward]: "a = b \<Longrightarrow> P b \<Longrightarrow> P a"
+   by (rule ssubst)
+ 
+ lemma back_subst: "P a \<Longrightarrow> a = b \<Longrightarrow> P b"
