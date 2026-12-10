@@ -119,11 +119,56 @@ checked for patch applicability, not built. `Hook_Once_Regression` targets the
 superseded derive-hook design and cannot compile against the current no-hook
 kernel.
 
+## Equality-first calculation experiment, 10 December 2026
+
+The current no-hook checked-resolution/LFO source (`lifted-fo-kernel/combined-src`),
+including patch 04 and the verifier-memoization patch, was tested in two ordinary
+Isabelle2026 resource directories. The baseline retained `Calculation.calculate`.
+The candidate additionally applied
+[isabelle2026-calculation-equality-first.patch](isabelle2026-calculation-equality-first.patch).
+The patch marks HOL's `forw_subst` as a forward transitivity rule. For this rule
+only, `Calculation.calculate` tries the two premise-free facts with the equality
+premise first, retaining the former order as a lazy fallback. General resolution
+and `Drule.multi_resolve` were not changed. The patch applies cleanly with `-p1`
+to the Isabelle2026 baseline source.
+
+Both versions built `Hermite`, `Smith_Normal_Form`, `QR_Decomposition`,
+`Jordan_Normal_Form`, `Prime_Number_Theorem`, and
+`Median_Of_Medians_Selection` with one build job and eight ML threads. Command
+measurements below come from the session `.db` logs with a 0.01-second reporting
+threshold. Thus `<0.01` is an upper bound, not a precise timing.
+
+| Session and calculation command | Baseline | Equality first |
+| --- | ---: | ---: |
+| `Hermite/Hermite.thy:1413`, `finally` | 145.817 s | <0.01 s |
+| `Smith_Normal_Form/Diagonal_To_Smith.thy:299`, `also` | 92.798 s | <0.01 s |
+| `Smith_Normal_Form/Elementary_Divisor_Rings.thy:706`, `also` | 16.239 s | <0.01 s |
+| `Smith_Normal_Form/Diagonal_To_Smith.thy:237`, `also` | 12.571 s | <0.01 s |
+| `Smith_Normal_Form/Diagonal_To_Smith.thy:402`, `finally` | 12.391 s | <0.01 s |
+| `Smith_Normal_Form/Diagonal_To_Smith.thy:458`, `also` | 11.954 s | <0.01 s |
+| `Prime_Number_Theorem/Mertens_Theorems.thy:177`, `also` | 0.509 s | 0.652 s |
+
+The `Prime_Number_Theorem` difference is too small to infer a change in
+performance. Its whole session took 10 seconds on both versions. The candidate
+completed its full build in 18m45s. The baseline's wall time was distorted by
+machine pauses, so its whole-build elapsed time is not comparable; its target
+commands ran during active periods. `Hermite` used 3m16s CPU on the baseline
+and 50s on the candidate; `Smith_Normal_Form` used 13m51s and 11m37s.
+
+The earlier replay's exact count of 32,771 is the number of intermediate
+candidates examined before the first final result in the *old premise order*.
+It is not the total number of possible unifiers. The new order's candidate count
+has not been instrumented. The full patched build does, however, show that the
+new order avoids the costly search at Hermite and several independent Smith
+calculations. The isolated 0.001-second manual resolution in the prior section
+used an experimental guarded late matcher; it was not a full patched-stack
+measurement.
+
 ## Next work
 
-Assess the guarded late-assignment experiment for use specifically with
-the LFO kernel, including broader correctness and performance builds. Improve
-its 14.942-second full-step time if possible. Do not use it as a standalone
-replacement for patch 04 without a separate soundness argument. Also run
-broader builds before integrating the verifier-memoization patch into a release
-patch. Keep to one Isabelle build at a time.
+Review the small equality-first patch for inclusion upstream and test any
+revisions against the captured Hermite regression and the Smith examples. The
+guarded late-assignment experiment remains separate: do not use it as a
+standalone replacement for patch 04 without a soundness argument. Broader
+builds are still needed before integrating the verifier-memoization patch into
+a release patch. Keep to one Isabelle build at a time.

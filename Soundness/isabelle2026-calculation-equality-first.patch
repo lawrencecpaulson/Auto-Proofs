@@ -1,0 +1,79 @@
+--- a/src/Pure/Isar/calculation.ML
++++ b/src/Pure/Isar/calculation.ML
+@@ -42,6 +42,13 @@
+ val get_trans_rules = Item_Net.content o #1 o get_rules;
+ val get_sym_rules = Item_Net.content o #2 o get_rules;
+ val get_calculation = #2 o Data.get o Context.Proof;
++
++structure Forward_Trans = Generic_Data
++(
++  type T = thm Item_Net.T;
++  val empty = Thm.item_net_elim;
++  val merge = Item_Net.merge;
++);
+ 
+ fun print_rules ctxt =
+   let val pretty_thm = Thm.pretty_thm_item ctxt in
+@@ -101,6 +108,10 @@
+ val trans_del =
+   Thm.declaration_attribute (Data.map o apfst o apfst o Item_Net.remove);
+ 
++val trans_forward =
++  Thm.declaration_attribute
++    (Forward_Trans.map o Item_Net.update o Thm.trim_context);
++
+ val sym_add =
+   Thm.declaration_attribute (fn th =>
+     (Data.map o apfst o apsnd) (Item_Net.update (Thm.trim_context th)) #>
+@@ -129,6 +140,8 @@
+ val _ = Theory.setup
+  (Attrib.setup \<^binding>\<open>trans\<close> (Attrib.add_del trans_add trans_del)
+     "declaration of transitivity rule" #>
++  Attrib.setup \<^binding>\<open>trans_forward\<close> (Scan.succeed trans_forward)
++    "try resolving the first of two facts before the second" #>
+   Attrib.setup \<^binding>\<open>sym\<close> (Attrib.add_del sym_add sym_del)
+     "declaration of symmetry rule" #>
+   Attrib.setup \<^binding>\<open>symmetric\<close> (Scan.succeed symmetric)
+@@ -187,6 +200,22 @@
+                   map pretty_thm_item ths)]));
+ 
+     val opt_rules = Option.map (prep_rules ctxt) raw_rules;
++    val forward_rules = Item_Net.content (Forward_Trans.get (Context.Proof ctxt));
++    fun resolve ths rule =
++      let
++        val ordinary = Drule.multi_resolve (SOME ctxt) ths rule;
++      in
++        (case ths of
++          [th1, th2] =>
++            if Thm.nprems_of th1 = 0 andalso Thm.nprems_of th2 = 0 andalso
++              Thm.nprems_of rule = 2 andalso member Thm.eq_thm_prop forward_rules rule
++            then
++              Seq.append
++                (Drule.multi_resolve (SOME ctxt) [th2, th1] (Thm.permute_prems 0 1 rule))
++                ordinary
++            else ordinary
++        | _ => ordinary)
++      end;
+     fun combine ths =
+       Seq.append
+         ((case opt_rules of
+@@ -195,7 +224,7 @@
+             (case ths of
+               [] => Item_Net.content (#1 (get_rules ctxt))
+             | th :: _ => Item_Net.retrieve (#1 (get_rules ctxt)) (strip_assums_concl th)))
+-        |> Seq.of_list |> Seq.maps (Drule.multi_resolve (SOME ctxt) ths)
++        |> Seq.of_list |> Seq.maps (resolve ths)
+         |> Seq.map (check_projection ths))
+         (Seq.single (Seq.Error (fn () =>
+           (Pretty.string_of o Pretty.block o Pretty.fbreaks)
+--- a/src/HOL/Orderings.thy
++++ b/src/HOL/Orderings.thy
+@@ -889,6 +889,8 @@
+   back_subst
+   rev_mp
+   mp
++
++lemmas [trans_forward] = forw_subst
+ 
+ lemmas (in order) [trans] =
+   neq_le_trans
