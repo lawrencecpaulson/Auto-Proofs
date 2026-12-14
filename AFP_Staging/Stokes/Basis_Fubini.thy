@@ -14,10 +14,8 @@ lemma lborel_integral_basis_slice:
   assumes b: "b \<in> Basis"
     and h_int: "integrable lborel h"
     and h_borel: "h \<in> borel_measurable borel"
-  shows "(\<integral>x. h x \<partial>lborel) =
-    (\<integral>v. \<integral>t.
-      h (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j) \<partial>lborel
-      \<partial>Pi\<^sub>M (Basis - {b}) (\<lambda>_. lborel))"
+  shows "(\<integral>x. h x \<partial>lborel) = (\<integral>v. \<integral>t.
+      h (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j) \<partial>lborel \<partial>Pi\<^sub>M (Basis - {b}) (\<lambda>_. lborel))"
 proof -
   let ?B = "Basis :: 'a set"
   let ?M = "Pi\<^sub>M ?B (\<lambda>_. lborel)"
@@ -57,23 +55,19 @@ lemma lborel_integral_basis_derivative_zero:
     and g_int: "integrable lborel g"
     and g_borel: "g \<in> borel_measurable borel"
     and deriv: "\<And>v t. t \<in> {-R..R} \<Longrightarrow>
-      ((\<lambda>s. F (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))
-        has_vector_derivative
-          g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j))
-        (at t within {-R..R})"
-    and cont: "\<And>v. continuous_on {-R..R}
-      (\<lambda>t. g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j))"
-    and faces: "\<And>v. F (\<Sum>j\<in>Basis. (v(b:= -R)) j *\<^sub>R j) = 0 \<and>
-      F (\<Sum>j\<in>Basis. (v(b:=R)) j *\<^sub>R j) = 0"
-    and outside: "\<And>v t. t \<notin> {-R..R} \<Longrightarrow>
-      g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j) = 0"
+      ((\<lambda>s. F (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) has_vector_derivative
+          g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j)) (at t within {-R..R})"
+    and cont: "\<And>v. continuous_on {-R..R} (\<lambda>t. g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j))"
+    and faces: "\<And>v. F (\<Sum>j\<in>Basis. (v(b:= -R)) j *\<^sub>R j) =
+        0 \<and> F (\<Sum>j\<in>Basis. (v(b:=R)) j *\<^sub>R j) = 0"
+    and outside: "\<And>v t. t \<notin> {-R..R} \<Longrightarrow> g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j) = 0"
   shows "(\<integral>x. g x \<partial>lborel) = 0"
 proof -
   let ?T = "\<lambda>v. \<Sum>j\<in>Basis. v j *\<^sub>R j"
   have inner: "(\<integral>t. g (?T (v(b:=t))) \<partial>lborel) = 0" for v
   proof -
     have "(\<integral>t. g (?T (v(b:=t))) \<partial>lborel) =
-      (LINT t : {-R..R} | lborel. g (?T (v(b:=t))))"
+        (LINT t : {-R..R} | lborel. g (?T (v(b:=t))))"
       unfolding set_lebesgue_integral_def
       using local.outside by (metis (lifting) indicator_simps(1) pth_1 scaleR_eq_0_iff)
     also have "\<dots> = F (?T (v(b:=R))) - F (?T (v(b:= -R)))"
@@ -109,12 +103,9 @@ theorem lborel_integral_basis_derivative_zero_compact:
   assumes b: "b \<in> Basis"
     and support: "compact (closure {x. F x \<noteq> 0})"
     and g_int: "integrable lborel g"
-    and deriv: "\<And>v t.
-      ((\<lambda>s. F (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))
-        has_vector_derivative
-          g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j)) (at t)"
-    and cont: "\<And>v. continuous_on UNIV
-      (\<lambda>t. g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j))"
+    and deriv: "\<And>v t. ((\<lambda>s. F (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))
+        has_vector_derivative g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j)) (at t)"
+    and cont: "\<And>v. continuous_on UNIV (\<lambda>t. g (\<Sum>j\<in>Basis. (v(b:=t)) j *\<^sub>R j))"
   shows "(\<integral>x. g x \<partial>lborel) = 0"
 proof -
   let ?S = "{x::'a. F x \<noteq> 0}"
@@ -153,8 +144,7 @@ proof -
     by (rule continuous_on_subset[OF cont]) auto
   show ?thesis
     by (rule lborel_integral_basis_derivative_zero
-        [OF b less_imp_le[OF R] g_int g_borel
-            deriv_box cont_box faces outside])
+        [OF b less_imp_le[OF R] g_int g_borel deriv_box cont_box faces outside])
 qed
 
 lemma lborel_halfspace_integral_fst:
@@ -187,8 +177,7 @@ lemma compact_halfspace_support_slice:
     and t: "0 \<le> t"
   shows "compact (closure {y. F t y \<noteq> 0})"
 proof -
-  obtain R where side: "\<And>u y. 0 \<le> u \<Longrightarrow>
-      y \<notin> ball 0 R \<Longrightarrow> F u y = 0"
+  obtain R where side: "\<And>u y. 0 \<le> u \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F u y = 0"
     using compact_halfspace_support_bound[OF support] by meson
   have sub: "{y. F t y \<noteq> 0} \<subseteq> ball 0 R"
     using side t by fastforce
@@ -204,12 +193,10 @@ theorem tangential_halfspace_integral_zero_basis:
     and support: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
     and slice_int: "\<And>t. 0 \<le> t \<Longrightarrow> integrable lborel (g t)"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-    and cont: "\<And>t v. 0 \<le> t \<Longrightarrow> continuous_on UNIV
-      (\<lambda>s. g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and cont: "\<And>t v. 0 \<le> t \<Longrightarrow>
+        continuous_on UNIV (\<lambda>s. g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
 proof -
   have slice_zero: "(\<integral>y. g t y \<partial>lborel) = 0" if t: "0 \<le> t" for t
@@ -246,10 +233,8 @@ theorem tangential_halfspace_integral_zero_basis_with_derivative_support:
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
     and support_g: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod g p \<noteq> 0})"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod g)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
 proof -
@@ -262,8 +247,7 @@ proof -
     by (rule closure_minimal) (use closedH in auto)
   have contD: "continuous_on ?D (case_prod g)"
     by (rule continuous_on_subset[OF cont DH])
-  have zeroD: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow>
-      case_prod g p = 0"
+  have zeroD: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod g p = 0"
      using closure_subset[of ?S] subsetD by fastforce 
   have int: "set_integrable lborel ?H (case_prod g)"
     by (rule set_integrable_continuous_compact_support
@@ -280,8 +264,8 @@ proof -
   qed
   have slice_int: "\<And>t. 0 \<le> t \<Longrightarrow> integrable lborel (g t)"
     using support_g compact_halfspace_support_slice integrable_lborel_continuous_compact_support slice_cont by blast
-  have line_cont: "\<And>t v. 0 \<le> t \<Longrightarrow> continuous_on UNIV
-              (\<lambda>s. g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
+  have line_cont: "\<And>t v. 0 \<le> t \<Longrightarrow>
+      continuous_on UNIV (\<lambda>s. g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
       by (rule continuous_on_compose2
           [OF slice_cont basis_slice_continuous[OF b]]) auto
   show ?thesis
@@ -295,17 +279,13 @@ lemma tangential_halfspace_derivative_support_basis:
   assumes b: "b \<in> Basis"
     and support_F: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-  shows "compact (closure
-    {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod g p \<noteq> 0})"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+  shows "compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod g p \<noteq> 0})"
 proof -
    obtain R where R: "0 < R"
     and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-    and side: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
+    and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
     using compact_halfspace_support_bound[OF support_F] by metis
   let ?T = "\<lambda>v. \<Sum>j\<in>Basis. v j *\<^sub>R j"
   have g_tail: "g t y = 0" if rt: "R < t" for t :: real and y :: 'a
@@ -322,8 +302,7 @@ proof -
     show "g t y = 0"
       by (rule vector_derivative_zero_if_function_zero[OF D zero])
   qed
-  have g_side: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      y \<notin> cball 0 R \<Longrightarrow> g t y = 0"
+  have g_side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> cball 0 R \<Longrightarrow> g t y = 0"
   proof -
     fix t :: real and y :: 'a
     assume t: "0 \<le> t" and out: "y \<notin> cball 0 R"
@@ -334,8 +313,7 @@ proof -
     have update: "(?v(b:=?s)) = ?v" by auto
     have point: "?line ?s = y"
       by (simp add: update euclidean_representation)
-    have rep: "(\<Sum>j\<in>Basis.
-        (if j = b then y \<bullet> b else y \<bullet> j) *\<^sub>R j) = y"
+    have rep: "(\<Sum>j\<in>Basis. (if j = b then y \<bullet> b else y \<bullet> j) *\<^sub>R j) = y"
       by (smt (verit) euclidean_representation sum.cong)
     have op: "open ?U"
       using b basis_slice_continuous open_vimage by blast
@@ -343,8 +321,7 @@ proof -
       using out rep by simp
     have zero: "\<And>u. u \<in> ?U \<Longrightarrow> F t (?line u) = 0"
       by (simp add: side t)
-    have D: "((\<lambda>u. F t (?line u)) has_vector_derivative
-      g t y) (at ?s)"
+    have D: "((\<lambda>u. F t (?line u)) has_vector_derivative g t y) (at ?s)"
       using deriv[OF t, of ?v ?s]
       by (simp add: euclidean_representation)
     show "g t y = 0"
@@ -377,10 +354,8 @@ theorem tangential_halfspace_integral_zero_basis_C1:
   assumes b: "b \<in> Basis"
     and support_F: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod g)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
 proof -
@@ -422,10 +397,8 @@ lemma tangential_halfspace_derivative_integrable_basis:
   assumes b: "b \<in> Basis"
     and support_F: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative g t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod g)"
   shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod g)"
 proof -
@@ -445,18 +418,15 @@ theorem Stokes_halfspace_one_tangential_basis_C1:
     and support_P: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod P p \<noteq> 0})"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
     and cont_P: "continuous_on ({0..} \<times> UNIV) (case_prod P_t)"
     and support_Q: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
-    and deriv_Q: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. Q t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          Q_b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and deriv_Q: "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. Q t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+        has_vector_derivative Q_b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and cont_Q: "continuous_on ({0..} \<times> UNIV) (case_prod Q_b)"
   shows "(LINT p : {0..} \<times> UNIV | lborel.
-    case_prod (\<lambda>t y. P_t t y - Q_b t y) p) =
-    - (\<integral>y. P 0 y \<partial>lborel)"
+    case_prod (\<lambda>t y. P_t t y - Q_b t y) p) = - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?H = "{0..} \<times> UNIV"
   have int_P: "set_integrable lborel ?H (case_prod P_t)"
@@ -465,15 +435,13 @@ proof -
   have int_Q: "set_integrable lborel ?H (case_prod Q_b)"
     by (rule tangential_halfspace_derivative_integrable_basis
         [OF b support_Q deriv_Q cont_Q])
-  have split: "(LINT p : ?H | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_b t y) p) =
+  have split: "(LINT p : ?H | lborel. case_prod (\<lambda>t y. P_t t y - Q_b t y) p) =
     (LINT p : ?H | lborel. case_prod P_t p) -
     (LINT p : ?H | lborel. case_prod Q_b p)"
     using int_P int_Q
     by (simp add: set_lebesgue_integral_def set_integrable_def
       algebra_simps split_def)
-  have normal: "(LINT p : ?H | lborel. case_prod P_t p) =
-      - (\<integral>y. P 0 y \<partial>lborel)"
+  have normal: "(LINT p : ?H | lborel. case_prod P_t p) = - (\<integral>y. P 0 y \<partial>lborel)"
     by (rule normal_halfspace_FTC_C1[OF support_P deriv_P cont_P])
   have tangent: "(LINT p : ?H | lborel. case_prod Q_b p) = 0"
     by (rule tangential_halfspace_integral_zero_basis_C1
@@ -488,19 +456,16 @@ theorem Stokes_halfspace_basis_sum_C1:
     and support_P: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod P p \<noteq> 0})"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
     and cont_P: "continuous_on ({0..} \<times> UNIV) (case_prod P_t)"
-    and support_Q: "\<And>b. b \<in> B \<Longrightarrow> compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (Q b) p \<noteq> 0})"
+    and support_Q: "\<And>b. b \<in> B \<Longrightarrow>
+        compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (Q b) p \<noteq> 0})"
     and deriv_Q: "\<And>b t v s. b \<in> B \<Longrightarrow> 0 \<le> t \<Longrightarrow>
       ((\<lambda>u. Q b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          Q_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-    and cont_Q: "\<And>b. b \<in> B \<Longrightarrow>
-      continuous_on ({0..} \<times> UNIV) (case_prod (Q_b b))"
+        has_vector_derivative Q_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and cont_Q: "\<And>b. b \<in> B \<Longrightarrow> continuous_on ({0..} \<times> UNIV) (case_prod (Q_b b))"
   shows "(LINT p : {0..} \<times> UNIV | lborel.
-    case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y)) p) =
-    - (\<integral>y. P 0 y \<partial>lborel)"
+    case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y)) p) = - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?H = "{0..} \<times> UNIV"
   let ?S = "\<lambda>t y. \<Sum>b\<in>B. Q_b b t y"
@@ -510,22 +475,19 @@ proof -
   have int_P: "set_integrable lborel ?H (case_prod P_t)"
     by (rule normal_halfspace_derivative_integrable
         [OF support_P deriv_P cont_P])
-  have int_Q: "\<And>b. b \<in> B \<Longrightarrow>
-      set_integrable lborel ?H (case_prod (Q_b b))"
+  have int_Q: "\<And>b. b \<in> B \<Longrightarrow> set_integrable lborel ?H (case_prod (Q_b b))"
     using deriv_Q cont_Q basis support_Q tangential_halfspace_derivative_integrable_basis 
     by fastforce
   have h_int: "\<And>b. b \<in> B \<Longrightarrow> integrable lborel (?h b)"
     using int_Q by (simp add: set_integrable_def)
-  have fun_eq: "(\<lambda>p. indicator ?H p *\<^sub>R case_prod ?S p) =
-      (\<lambda>p. \<Sum>b\<in>B. ?h b p)"
+  have fun_eq: "(\<lambda>p. indicator ?H p *\<^sub>R case_prod ?S p) = (\<lambda>p. \<Sum>b\<in>B. ?h b p)"
     by (auto simp: split_def sum_distrib_left)
   have int_S: "set_integrable lborel ?H (case_prod ?S)"
     unfolding set_integrable_def fun_eq
     by (rule Bochner_Integration.integrable_sum[OF h_int])
   have sum_zero: "(LINT p : ?H | lborel. case_prod ?S p) = 0"
   proof -
-    have "(LINT p : ?H | lborel. case_prod ?S p) =
-        (\<Sum>b\<in>B. \<integral>p. ?h b p \<partial>lborel)"
+    have "(LINT p : ?H | lborel. case_prod ?S p) = (\<Sum>b\<in>B. \<integral>p. ?h b p \<partial>lborel)"
       unfolding set_lebesgue_integral_def fun_eq
       by (rule Bochner_Integration.integral_sum[OF h_int])
     also have "\<dots> = 0"
@@ -537,15 +499,13 @@ proof -
     qed
     finally show ?thesis .
   qed
-  have split: "(LINT p : ?H | lborel.
-      case_prod (\<lambda>t y. P_t t y - ?S t y) p) =
+  have split: "(LINT p : ?H | lborel. case_prod (\<lambda>t y. P_t t y - ?S t y) p) =
     (LINT p : ?H | lborel. case_prod P_t p) -
     (LINT p : ?H | lborel. case_prod ?S p)"
     using int_P int_S
     by (simp add: set_lebesgue_integral_def set_integrable_def
       algebra_simps split_def)
-  have normal: "(LINT p : ?H | lborel. case_prod P_t p) =
-      - (\<integral>y. P 0 y \<partial>lborel)"
+  have normal: "(LINT p : ?H | lborel. case_prod P_t p) = - (\<integral>y. P 0 y \<partial>lborel)"
     by (rule normal_halfspace_FTC_C1[OF support_P deriv_P cont_P])
   show ?thesis using split normal sum_zero by simp
 qed

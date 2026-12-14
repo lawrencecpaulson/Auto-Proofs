@@ -2,21 +2,17 @@ theory Boundary_Charts
   imports Block_Determinant
 begin
 
-definition closed_halfspace ::
-    "(real \<times> 'e::euclidean_space) set"
+definition closed_halfspace :: "(real \<times> 'e::euclidean_space) set"
   where "closed_halfspace = {p. 0 \<le> fst p}"
 
-definition open_halfspace ::
-    "(real \<times> 'e::euclidean_space) set"
+definition open_halfspace :: "(real \<times> 'e::euclidean_space) set"
   where "open_halfspace = {p. 0 < fst p}"
 
-definition halfspace_face ::
-    "(real \<times> 'e::euclidean_space) set \<Rightarrow> 'e set"
+definition halfspace_face :: "(real \<times> 'e::euclidean_space) set \<Rightarrow> 'e set"
   where "halfspace_face C = {y. (0,y) \<in> C}"
 
 lemma closed_halfspace_product:
-  "(closed_halfspace :: (real \<times> 'e::euclidean_space) set) =
-    {0..} \<times> UNIV"
+  "(closed_halfspace :: (real \<times> 'e::euclidean_space) set) = {0..} \<times> UNIV"
   by (auto simp: closed_halfspace_def)
 
 lemma closed_closed_halfspace:
@@ -33,8 +29,7 @@ lemma openin_open_halfspace:
   "openin (top_of_set (closed_halfspace ::
       (real \<times> 'e::euclidean_space) set)) open_halfspace"
   using open_open_halfspace
-  by (auto simp: openin_open open_halfspace_def
-    closed_halfspace_def)
+  by (auto simp: openin_open open_halfspace_def closed_halfspace_def)
 
 lemma halfspace_face_open:
   fixes C :: "(real \<times> 'e::euclidean_space) set"
@@ -43,11 +38,9 @@ lemma halfspace_face_open:
 proof -
   obtain U where U: "open U" "C = closed_halfspace \<inter> U"
     using C by (auto simp: openin_open)
-  have cont: "continuous_on UNIV
-      (\<lambda>y::'e. (0::real,y))"
+  have cont: "continuous_on UNIV (\<lambda>y::'e. (0::real,y))"
     by (intro continuous_intros)
-  have "halfspace_face C =
-    (\<lambda>y::'e. (0::real,y)) -` U"
+  have "halfspace_face C = (\<lambda>y::'e. (0::real,y)) -` U"
     using U by (auto simp: halfspace_face_def
       closed_halfspace_def)
   then show ?thesis
@@ -56,64 +49,43 @@ proof -
 qed
 
 lemma Ck_on_face_restriction:
-  fixes F :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-    (real \<times> 'e)"
+  fixes F :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2: "Ck_on 2 F U"
-  shows "Ck_on 2
-    (\<lambda>y. snd (F (0,y)))
-    (halfspace_face U)"
+  shows "Ck_on 2 (\<lambda>y. snd (F (0,y))) (halfspace_face U)"
 proof -
   have "open U"
     by (rule Ck_on_open[OF C2])
-  have cont: "continuous_on UNIV
-        (\<lambda>y::'e. (0::real,y))"
+  have cont: "continuous_on UNIV (\<lambda>y::'e. (0::real,y))"
     by (intro continuous_intros)
-  have "halfspace_face U =
-      (\<lambda>y::'e. (0::real,y)) -` U"
+  have "halfspace_face U = (\<lambda>y::'e. (0::real,y)) -` U"
     by (auto simp: halfspace_face_def)
   then  have open_face: "open (halfspace_face U)"
     using \<open>open U\<close> cont by (auto intro: open_vimage)
-  have pair_linear: "bounded_linear
-      (\<lambda>y::'e. (0::real,y))"
+  have pair_linear: "bounded_linear (\<lambda>y::'e. (0::real,y))"
     by (simp add: linear_conv_bounded_linear[symmetric])
       (rule linearI, auto)
-  have pair_C2: "Ck_on 2
-      (\<lambda>y::'e. (0::real,y))
-      (halfspace_face U)"
+  have pair_C2: "Ck_on 2 (\<lambda>y::'e. (0::real,y)) (halfspace_face U)"
     by (rule Ck_on_bounded_linear[OF pair_linear open_face])
-  have F_C2: "Ck_on 2
-      (\<lambda>y. F (0,y))
-      (halfspace_face U)"
+  have F_C2: "Ck_on 2 (\<lambda>y. F (0,y)) (halfspace_face U)"
     by (rule Ck_on_compose[OF C2 pair_C2])
       (auto simp: halfspace_face_def)
   show ?thesis
-    by (rule Ck_on_bounded_linear_compose
-        [OF bounded_linear_snd F_C2])
+    by (rule Ck_on_bounded_linear_compose[OF bounded_linear_snd F_C2])
 qed
 
 lemma positive_face_jacobian_from_cart_extension:
-  fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow>
-      real ^ (unit + 'n)"
+  fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
   assumes openU: "open U"
     and yU: "cart_tangent_inclusion y \<in> U"
-    and face_value:
-      "F (cart_tangent_inclusion y) $ Inl () = 0"
-    and differentiable:
-      "F differentiable (at (cart_tangent_inclusion y))"
-    and halfspace: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow>
-      F x \<in> cart_halfspace"
-    and face: "\<And>x. x \<in> U \<Longrightarrow>
-      x $ Inl () = 0 \<Longrightarrow> F x $ Inl () = 0"
-    and inverse: "jacobian F
-      (at (cart_tangent_inclusion y)) ** G = mat 1"
+    and face_value: "F (cart_tangent_inclusion y) $ Inl () = 0"
+    and differentiable: "F differentiable (at (cart_tangent_inclusion y))"
+    and halfspace: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> cart_halfspace"
+    and face: "\<And>x. x \<in> U \<Longrightarrow> x $ Inl () = 0 \<Longrightarrow> F x $ Inl () = 0"
+    and inverse: "jacobian F (at (cart_tangent_inclusion y)) ** G = mat 1"
     and positive: "0 < Determinants.det
       (jacobian F (at (cart_tangent_inclusion y)))"
-  shows "0 < Determinants.det
-    (jacobian
-      (\<lambda>u. cart_tangent_projection
-        (F (cart_tangent_inclusion u)))
-      (at y))"
+  shows "0 < Determinants.det (jacobian
+      (\<lambda>u. cart_tangent_projection (F (cart_tangent_inclusion u))) (at y))"
 proof -
   let ?x = "cart_tangent_inclusion y"
   let ?J = "jacobian F (at ?x)"
@@ -125,22 +97,17 @@ proof -
   have normal: "0 < ?J $ Inl () $ Inl ()"
     by (rule orientation(1))
   have block: "Determinants.det ?J =
-      ?J $ Inl () $ Inl () *
-        Determinants.det (tangential_block ?J)"
+      ?J $ Inl () $ Inl () * Determinants.det (tangential_block ?J)"
     by (rule orientation(2))
-  have block_pos:
-    "0 < Determinants.det (tangential_block ?J)"
+  have block_pos: "0 < Determinants.det (tangential_block ?J)"
   proof -
-    have "0 < ?J $ Inl () $ Inl () *
-        Determinants.det (tangential_block ?J)"
+    have "0 < ?J $ Inl () $ Inl () * Determinants.det (tangential_block ?J)"
       using positive block by simp
     with normal show ?thesis
       by (simp add: zero_less_mult_iff)
   qed
-  have face_jac: "jacobian
-      (\<lambda>u. cart_tangent_projection
-        (F (cart_tangent_inclusion u)))
-      (at y) = tangential_block ?J"
+  have face_jac: "jacobian (\<lambda>u. cart_tangent_projection
+        (F (cart_tangent_inclusion u))) (at y) = tangential_block ?J"
     using jacobian_restricted_to_face[OF differentiable]
     by (simp add: o_def)
   show ?thesis
@@ -148,35 +115,24 @@ proof -
 qed
 
 lemma positive_face_jacobian_from_inverse_extensions:
-  fixes F G :: "real ^ (unit + 'n::finite) \<Rightarrow>
-      real ^ (unit + 'n)"
+  fixes F G :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
   assumes C2F: "Ck_on 2 F U"
     and xU: "cart_tangent_inclusion y \<in> U"
     and C2G: "Ck_on 2 G V"
-    and image: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow> F x \<in> V"
-    and inverse: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow> G (F x) = x"
-    and halfspace: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow>
-      F x \<in> cart_halfspace"
-    and face: "\<And>x. x \<in> U \<Longrightarrow>
-      x $ Inl () = 0 \<Longrightarrow>
-      F x $ Inl () = 0"
+    and image: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> V"
+    and inverse: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> G (F x) = x"
+    and halfspace: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> cart_halfspace"
+    and face: "\<And>x. x \<in> U \<Longrightarrow> x $ Inl () = 0 \<Longrightarrow> F x $ Inl () = 0"
     and positive: "0 < Determinants.det
       (jacobian F (at (cart_tangent_inclusion y)))"
-  shows "0 < Determinants.det
-    (jacobian
-      (\<lambda>u. cart_tangent_projection
-        (F (cart_tangent_inclusion u)))
-      (at y))"
+  shows "0 < Determinants.det (jacobian
+      (\<lambda>u. cart_tangent_projection (F (cart_tangent_inclusion u))) (at y))"
 proof -
   let ?x = "cart_tangent_inclusion y"
   have openU: "open U"
     by (rule Ck_on_open[OF C2F])
   have xH: "?x \<in> cart_halfspace"
-    by (simp add: cart_tangent_inclusion_def
-      cart_halfspace_def)
+    by (simp add: cart_tangent_inclusion_def cart_halfspace_def)
   have xface: "?x $ Inl () = 0"
     by (simp add: cart_tangent_inclusion_def)
   have FxV: "F ?x \<in> V"
@@ -191,74 +147,53 @@ proof -
   have dG: "G differentiable (at (F ?x))"
     using Ck_on_Suc_iff[of 1 G V, THEN iffD1, OF C2G']
       FxV by blast
-  have inverse_J: "jacobian F (at ?x) **
-      jacobian G (at (F ?x)) = mat 1"
-    by (rule jacobian_local_inverse_halfspace
-      [OF openU xU xH dF dG inverse])
+  have inverse_J: "jacobian F (at ?x) ** jacobian G (at (F ?x)) = mat 1"
+    by (rule jacobian_local_inverse_halfspace[OF openU xU xH dF dG inverse])
   have Fface: "F ?x $ Inl () = 0"
     by (rule face[OF xU xface])
   show ?thesis
     by (rule positive_face_jacobian_from_cart_extension
-      [OF openU xU Fface dF halfspace face
-        inverse_J positive])
+      [OF openU xU Fface dF halfspace face inverse_J positive])
 qed
 
 lemma positive_face_jacobian_of_local_transition:
-  fixes F G :: "real ^ (unit + 'n::finite) \<Rightarrow>
-      real ^ (unit + 'n)"
+  fixes F G :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
     and h :: "real ^ 'n \<Rightarrow> real ^ 'n"
   assumes C2F: "Ck_on 2 F U"
     and xU: "cart_tangent_inclusion y \<in> U"
     and C2G: "Ck_on 2 G V"
-    and image: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow> F x \<in> V"
-    and inverse: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow> G (F x) = x"
-    and halfspace: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> cart_halfspace \<Longrightarrow>
-      F x \<in> cart_halfspace"
-    and face: "\<And>x. x \<in> U \<Longrightarrow>
-      x $ Inl () = 0 \<Longrightarrow>
-      F x $ Inl () = 0"
+    and image: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> V"
+    and inverse: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> G (F x) = x"
+    and halfspace: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> cart_halfspace"
+    and face: "\<And>x. x \<in> U \<Longrightarrow> x $ Inl () = 0 \<Longrightarrow> F x $ Inl () = 0"
     and positive: "0 < Determinants.det
       (jacobian F (at (cart_tangent_inclusion y)))"
     and openW: "open W"
     and yW: "y \<in> W"
-    and agree: "\<And>z. z \<in> W \<Longrightarrow>
-      h z = cart_tangent_projection
-        (F (cart_tangent_inclusion z))"
+    and agree: "\<And>z. z \<in> W \<Longrightarrow> h z =
+        cart_tangent_projection (F (cart_tangent_inclusion z))"
   shows "0 < Determinants.det (jacobian h (at y))"
 proof -
-  let ?g = "\<lambda>z. cart_tangent_projection
-    (F (cart_tangent_inclusion z))"
-  have face_pos: "0 < Determinants.det
-      (jacobian ?g (at y))"
+  let ?g = "\<lambda>z. cart_tangent_projection (F (cart_tangent_inclusion z))"
+  have face_pos: "0 < Determinants.det (jacobian ?g (at y))"
     by (rule positive_face_jacobian_from_inverse_extensions
       [OF C2F xU C2G image inverse halfspace face positive])
-  have "frechet_derivative h (at y) =
-    frechet_derivative ?g (at y)"
-    by (rule frechet_derivative_transform_within_open
-      [OF openW yW agree])
+  have "frechet_derivative h (at y) = frechet_derivative ?g (at y)"
+    by (rule frechet_derivative_transform_within_open[OF openW yW agree])
   then have "jacobian h (at y) = jacobian ?g (at y)"
     by (simp add: jacobian_def)
   with face_pos show ?thesis by simp
 qed
 
 lemma positive_face_jacobian_from_product_extensions:
-  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-    (real \<times> 'e)"
+  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
-    and image: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> closed_halfspace \<Longrightarrow> F x \<in> V"
-    and inverse: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> closed_halfspace \<Longrightarrow> G (F x) = x"
-    and halfspace: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> closed_halfspace \<Longrightarrow>
-      F x \<in> closed_halfspace"
-    and face: "\<And>x. x \<in> U \<Longrightarrow>
-      fst x = 0 \<Longrightarrow> fst (F x) = 0"
+    and image: "\<And>x. x \<in> U \<Longrightarrow> x \<in> closed_halfspace \<Longrightarrow> F x \<in> V"
+    and inverse: "\<And>x. x \<in> U \<Longrightarrow> x \<in> closed_halfspace \<Longrightarrow> G (F x) = x"
+    and halfspace: "\<And>x. x \<in> U \<Longrightarrow> x \<in> closed_halfspace \<Longrightarrow> F x \<in> closed_halfspace"
+    and face: "\<And>x. x \<in> U \<Longrightarrow> fst x = 0 \<Longrightarrow> fst (F x) = 0"
     and positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
   shows "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
 proof -
@@ -272,25 +207,22 @@ proof -
     by (rule Ck_on_cart_map_of_product[OF C2G])
   have yUc: "cart_tangent_inclusion (eucl_to_vec y) \<in> ?Uc"
     using xU by simp
-  have imc: "?Fc x \<in> ?Vc" if x: "x \<in> ?Uc"
-    and xH: "x \<in> cart_halfspace" for x
+  have imc: "?Fc x \<in> ?Vc" if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
     using image[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
-  have invc: "?Gc (?Fc x) = x" if x: "x \<in> ?Uc"
-    and xH: "x \<in> cart_halfspace" for x
+  have invc: "?Gc (?Fc x) = x"
+    if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
     using inverse[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
   have halfc: "?Fc x \<in> cart_halfspace"
-    if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace"
-    for x
+    if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
     using halfspace[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
   have facec: "?Fc x $ Inl () = 0"
-    if x: "x \<in> ?Uc" and xface: "x $ Inl () = 0"
-    for x
+    if x: "x \<in> ?Uc" and xface: "x $ Inl () = 0" for x
     using face[of "cart_to_product x"] x xface
     by (simp add: cart_map_of_product_def)
   have dF: "F differentiable (at (0,y))"
@@ -307,13 +239,10 @@ proof -
 qed
 
 lemma product_halfspace_extension_jacobian_unique:
-  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-    (real \<times> 'e)"
+  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2F: "Ck_on 2 F U" and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V" and xV: "(0,y) \<in> V"
-    and agree: "\<And>p. p \<in> U \<Longrightarrow> p \<in> V
-      \<Longrightarrow> p \<in> closed_halfspace
-      \<Longrightarrow> F p = G p"
+    and agree: "\<And>p. p \<in> U \<Longrightarrow> p \<in> V \<Longrightarrow> p \<in> closed_halfspace \<Longrightarrow> F p = G p"
   shows "frechet_derivative F (at (0,y)) = frechet_derivative G (at (0,y))"
   by (rule halfspace_ambient_derivative_unique_local[where U="U \<inter> V"])
      (use xU xV agree Ck_on_open[OF C2F] Ck_on_open[OF C2G]
@@ -359,8 +288,7 @@ lemma face_open: "open (halfspace_face C)"
 lemma restrict:
   assumes V: "openin (top_of_set M) V"
     and VD: "V \<subseteq> D"
-  shows "halfspace_chart M V (to_chart ` V)
-    to_chart from_chart"
+  shows "halfspace_chart M V (to_chart ` V) to_chart from_chart"
 proof -
   have VC: "V \<subseteq> M"
     using V by (auto simp: openin_open)
@@ -396,34 +324,31 @@ proof -
     using open_C by (auto simp: openin_open)
   have xU: "?x \<in> U" and xH: "?x \<in> closed_halfspace"
     using xC U by auto
-  obtain e :: real where e: "0 < e"
-    "cball ?x e \<subseteq> U"
+  obtain \<epsilon> :: real where \<epsilon>: "0 < \<epsilon>"
+    "cball ?x \<epsilon> \<subseteq> U"
     using open_contains_cball[THEN iffD1, OF U(1)]
       xU by blast
-  let ?Bc = "ball ?x e \<inter> closed_halfspace"
-  let ?Kc = "cball ?x e \<inter> closed_halfspace"
+  let ?Bc = "ball ?x \<epsilon> \<inter> closed_halfspace"
+  let ?Kc = "cball ?x \<epsilon> \<inter> closed_halfspace"
   let ?V = "from_chart ` ?Bc"
   let ?K = "from_chart ` ?Kc"
-  have ballU: "ball ?x e \<subseteq> U"
-    using e(2) by auto
-  have Bc: "?Bc = C \<inter> ball ?x e"
+  have ballU: "ball ?x \<epsilon> \<subseteq> U"
+    using \<epsilon>(2) by auto
+  have Bc: "?Bc = C \<inter> ball ?x \<epsilon>"
     using ballU U(2) by auto
   have Kc: "?Kc \<subseteq> C"
-    using e(2) U(2) by auto
+    using \<epsilon>(2) U(2) by auto
   have Bopen: "openin (top_of_set C) ?Bc"
     using Bc
-    by (auto simp: openin_open
-      intro!: exI[of _ "ball ?x e"])
-  have inv_homeo: "homeomorphism C D
-      from_chart to_chart"
+    by (auto simp: openin_open intro!: exI[of _ "ball ?x \<epsilon>"])
+  have inv_homeo: "homeomorphism C D from_chart to_chart"
     by (rule homeomorphism_symD[OF homeo])
   have Vopen_D: "openin (top_of_set D) ?V"
-    by (rule homeomorphism_imp_open_map
-      [OF inv_homeo Bopen])
+    by (rule homeomorphism_imp_open_map[OF inv_homeo Bopen])
   have Vopen: "openin (top_of_set M) ?V"
     by (rule openin_trans[OF Vopen_D open_D])
   have xB: "?x \<in> ?Bc"
-    using e(1) xH by simp
+    using \<epsilon>(1) xH by simp
   have pV: "p \<in> ?V"
     using to_from[OF p] xB by (metis imageI)
   have compactKc: "compact ?Kc"
@@ -447,76 +372,55 @@ end
 lemma zero_face_chart_homeomorphism:
   fixes C :: "(real \<times> 'e::euclidean_space) set"
   assumes homeo: "homeomorphism D C to_chart from_chart"
-  shows "homeomorphism
-    {p\<in>D. fst (to_chart p) = 0}
-    (halfspace_face C)
-    (\<lambda>p. snd (to_chart p))
-    (\<lambda>y. from_chart (0,y))"
+  shows "homeomorphism {p\<in>D. fst (to_chart p) =
+    0} (halfspace_face C) (\<lambda>p. snd (to_chart p)) (\<lambda>y. from_chart (0,y))"
 proof (rule homeomorphismI)
   have cont_to: "continuous_on D to_chart"
     by (rule homeomorphism_cont1[OF homeo])
-  have cont_to_restricted: "continuous_on
-      {p\<in>D. fst (to_chart p) = 0} to_chart"
+  have cont_to_restricted: "continuous_on {p\<in>D. fst (to_chart p) = 0} to_chart"
     by (rule continuous_on_subset[OF cont_to]) auto
   have cont_snd: "continuous_on UNIV snd"
     by (intro continuous_intros)
-  show "continuous_on
-      {p\<in>D. fst (to_chart p) = 0}
-      (\<lambda>p. snd (to_chart p))"
-    by (rule continuous_on_compose2
-      [OF cont_snd cont_to_restricted])
-       auto
+  show "continuous_on {p\<in>D. fst (to_chart p) = 0} (\<lambda>p. snd (to_chart p))"
+    by (rule continuous_on_compose2[OF cont_snd cont_to_restricted]) auto
   have cont_from: "continuous_on C from_chart"
     by (rule homeomorphism_cont2[OF homeo])
-  have cont_pair: "continuous_on (halfspace_face C)
-      (\<lambda>y::'e. (0::real,y))"
+  have cont_pair: "continuous_on (halfspace_face C) (\<lambda>y::'e. (0::real,y))"
     by (intro continuous_intros)
-  have pair_image: "(\<lambda>y::'e. (0::real,y)) `
-      halfspace_face C \<subseteq> C"
+  have pair_image: "(\<lambda>y::'e. (0::real,y)) ` halfspace_face C \<subseteq> C"
     by (auto simp: halfspace_face_def)
-  show "continuous_on (halfspace_face C)
-      (\<lambda>y. from_chart (0,y))"
-    by (rule continuous_on_compose2
-      [OF cont_from cont_pair pair_image])
-  show "(\<lambda>p. snd (to_chart p)) `
-      {p\<in>D. fst (to_chart p) = 0}
-      \<subseteq> halfspace_face C"
+  show "continuous_on (halfspace_face C) (\<lambda>y. from_chart (0,y))"
+    by (rule continuous_on_compose2[OF cont_from cont_pair pair_image])
+  show "(\<lambda>p. snd (to_chart p)) ` {p\<in>D. fst (to_chart p) = 0} \<subseteq> halfspace_face C"
     using homeomorphism_image1[OF homeo]
     by (auto simp: split_pairs halfspace_face_def)
-  show "(\<lambda>y. from_chart (0,y)) `
-      halfspace_face C \<subseteq>
-      {p\<in>D. fst (to_chart p) = 0}"
+  show "(\<lambda>y. from_chart (0,y)) ` halfspace_face C \<subseteq> {p\<in>D. fst (to_chart p) = 0}"
     using pair_image homeomorphism_image2[OF homeo] homeomorphism_apply2[OF homeo]
     by fastforce
-  show "p \<in> {p\<in>D. fst (to_chart p) = 0} \<Longrightarrow>
-      from_chart (0, snd (to_chart p)) = p" for p
+  show "p \<in> {p\<in>D. fst (to_chart p) = 0} \<Longrightarrow> from_chart (0, snd (to_chart p)) = p"
+    for p
     using homeomorphism_apply1[OF homeo]
     by (cases "to_chart p") force+
-  show "\<And>y. y \<in> halfspace_face C \<Longrightarrow>
-      snd (to_chart (from_chart (0,y))) = y"
+  show "\<And>y. y \<in> halfspace_face C \<Longrightarrow> snd (to_chart (from_chart (0,y))) = y"
   using halfspace_face_def homeo homeomorphism_apply2 by fastforce
 qed
 
 lemma identity_closed_halfspace_chart:
-  "halfspace_chart
-    (closed_halfspace :: (real \<times> 'e::euclidean_space) set)
+  "halfspace_chart (closed_halfspace :: (real \<times> 'e::euclidean_space) set)
     closed_halfspace closed_halfspace id id"
   by (unfold_locales)
      (auto simp: openin_open id_def
        intro: homeomorphism_ident)
 
 lemma identity_open_halfspace_chart:
-  "halfspace_chart
-    (open_halfspace :: (real \<times> 'e::euclidean_space) set)
+  "halfspace_chart (open_halfspace :: (real \<times> 'e::euclidean_space) set)
     open_halfspace open_halfspace id id"
 proof 
   show "openin (top_of_set open_halfspace) open_halfspace"
     by (simp add: openin_open)
-  show "openin (top_of_set closed_halfspace)
-      open_halfspace"
+  show "openin (top_of_set closed_halfspace) open_halfspace"
     by (rule openin_open_halfspace)
-  show "homeomorphism open_halfspace
-      open_halfspace id id"
+  show "homeomorphism open_halfspace open_halfspace id id"
     by (simp add: id_def homeomorphism_ident)
 qed
 
@@ -528,20 +432,14 @@ locale halfspace_atlas =
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real \<times> 'e"
     and from_chart :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> 'a"
   assumes chart: "\<And>i. i \<in> I \<Longrightarrow>
-      halfspace_chart M (D i) (C i)
-        (to_chart i) (from_chart i)"
+      halfspace_chart M (D i) (C i) (to_chart i) (from_chart i)"
     and cover: "M \<subseteq> (\<Union>i\<in>I. D i)"
-    and face_compatible: "\<And>i j p.
-      i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-      p \<in> D i \<Longrightarrow> p \<in> D j \<Longrightarrow>
-      (fst (to_chart i p) = 0 \<longleftrightarrow>
-        fst (to_chart j p) = 0)"
+    and face_compatible: "\<And>i j p. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> p \<in> D i \<Longrightarrow>
+        p \<in> D j \<Longrightarrow> (fst (to_chart i p) = 0 \<longleftrightarrow> fst (to_chart j p) = 0)"
 begin
 
 definition boundary_carrier where
-  "boundary_carrier \<equiv>
-    {p\<in>M. \<exists>i\<in>I.
-      p \<in> D i \<and> fst (to_chart i p) = 0}"
+  "boundary_carrier \<equiv> {p\<in>M. \<exists>i\<in>I. p \<in> D i \<and> fst (to_chart i p) = 0}"
 
 definition interior_carrier where
   "interior_carrier \<equiv> M - boundary_carrier"
@@ -558,8 +456,7 @@ lemma boundary_subset_carrier:
 lemma boundary_chart_classify:
   assumes i: "i \<in> I"
     and p: "p \<in> D i"
-  shows "p \<in> boundary_carrier \<longleftrightarrow>
-    fst (to_chart i p) = 0"
+  shows "p \<in> boundary_carrier \<longleftrightarrow> fst (to_chart i p) = 0"
 proof
   assume "p \<in> boundary_carrier"
   then obtain j where j: "j \<in> I" "p \<in> D j"
@@ -577,39 +474,31 @@ qed
 
 lemma chart_interior_open:
   assumes i: "i \<in> I"
-  shows "openin (top_of_set M)
-    {p\<in>D i. 0 < fst (to_chart i p)}"
+  shows "openin (top_of_set M) {p\<in>D i. 0 < fst (to_chart i p)}"
 proof -
   have d_open: "openin (top_of_set M) (D i)"
     by (rule halfspace_chart.open_D[OF chart[OF i]])
   have cont: "continuous_on (D i) (to_chart i)"
-    by (rule homeomorphism_cont1
-      [OF halfspace_chart.homeo[OF chart[OF i]]])
+    by (rule homeomorphism_cont1[OF halfspace_chart.homeo[OF chart[OF i]]])
   have U_open: "open {x::real \<times> 'e. 0 < fst x}"
     by (intro open_Collect_less continuous_intros)
-  have all: "\<forall>T. open T \<longrightarrow>
-      openin (top_of_set (D i))
-        (D i \<inter> (to_chart i) -` T)"
+  have all: "\<forall>T. open T \<longrightarrow> openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` T)"
     using cont by (simp only: continuous_openin_preimage_eq)
   have rel: "openin (top_of_set (D i))
-      (D i \<inter> (to_chart i) -`
-        {x::real \<times> 'e. 0 < fst x})"
+      (D i \<inter> (to_chart i) -` {x::real \<times> 'e. 0 < fst x})"
     using all U_open by blast
-  have "openin (top_of_set M)
-      (D i \<inter> (to_chart i) -` {x. 0 < fst x})"
+  have "openin (top_of_set M) (D i \<inter> (to_chart i) -` {x. 0 < fst x})"
     by (rule openin_trans[OF rel d_open])
   moreover have "D i \<inter> (to_chart i) -` {x. 0 < fst x} =
-    {p\<in>D i. 0 < fst (to_chart i p)}"
+      {p\<in>D i. 0 < fst (to_chart i p)}"
     by auto
   ultimately show ?thesis by simp
 qed
 
 lemma interior_carrier_union:
-  "interior_carrier =
-    (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
+  "interior_carrier = (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
 proof
-  show "interior_carrier \<subseteq>
-    (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
+  show "interior_carrier \<subseteq> (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
   proof
     fix p
     assume p: "p \<in> interior_carrier"
@@ -628,9 +517,7 @@ proof
     with i show "p \<in> (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
       using boundary_chart_classify interior_carrier_def p by auto
   qed
-  show "(\<Union>i\<in>I.
-      {p\<in>D i. 0 < fst (to_chart i p)})
-    \<subseteq> interior_carrier"
+  show "(\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)}) \<subseteq> interior_carrier"
       using boundary_chart_classify domain_subset_carrier interior_carrier_def by auto
 qed
 
@@ -676,8 +563,7 @@ proof -
     using boundary_carrier_closed
     by (auto simp: closedin_closed)
   have K0M: "K0 \<subseteq> M"
-    using V0(5) domain_subset_carrier[OF i(1)]
-    by auto
+    using V0(5) domain_subset_carrier[OF i(1)] by auto
   have Keq: "?K = K0 \<inter> T"
     using T(2) K0M by auto
   have compactK: "compact ?K"
@@ -698,34 +584,24 @@ lemma finite_boundary_chart_neighborhoods:
     "P \<subseteq> K"
     "K \<subseteq> (\<Union>p\<in>P. V p)"
     "\<And>p. p \<in> P \<Longrightarrow> j p \<in> I"
-    "\<And>p. p \<in> P \<Longrightarrow>
-      openin (top_of_set boundary_carrier) (V p)"
+    "\<And>p. p \<in> P \<Longrightarrow> openin (top_of_set boundary_carrier) (V p)"
     "\<And>p. p \<in> P \<Longrightarrow> p \<in> V p"
     "\<And>p. p \<in> P \<Longrightarrow> compact (L p)"
     "\<And>p. p \<in> P \<Longrightarrow> V p \<subseteq> L p"
-    "\<And>p. p \<in> P \<Longrightarrow>
-      L p \<subseteq> boundary_carrier \<inter> D (j p)"
+    "\<And>p. p \<in> P \<Longrightarrow> L p \<subseteq> boundary_carrier \<inter> D (j p)"
 proof -
-  have "\<exists>i W Q.
-      i \<in> I \<and>
-      openin (top_of_set boundary_carrier) W \<and>
-      p \<in> W \<and> compact Q \<and>
-      W \<subseteq> Q \<and>
-      Q \<subseteq> boundary_carrier \<inter> D i"
+  have "\<exists>i W Q. i \<in> I \<and> openin (top_of_set boundary_carrier) W \<and>
+      p \<in> W \<and> compact Q \<and> W \<subseteq> Q \<and> Q \<subseteq> boundary_carrier \<inter> D i"
     if p: "p \<in> K" for p
     using boundary_compact_relative_neighborhood [OF subsetD[OF KB p]]
     by metis
   then obtain j V L where data: "\<And>p. p \<in> K \<Longrightarrow>
-      j p \<in> I \<and>
-      openin (top_of_set boundary_carrier) (V p) \<and>
-      p \<in> V p \<and> compact (L p) \<and>
-      V p \<subseteq> L p \<and>
-      L p \<subseteq> boundary_carrier \<inter> D (j p)"
+      j p \<in> I \<and> openin (top_of_set boundary_carrier) (V p) \<and>
+      p \<in> V p \<and> compact (L p) \<and> V p \<subseteq> L p \<and> L p \<subseteq> boundary_carrier \<inter> D (j p)"
     by metis
   have "\<forall>p\<in>K. \<exists>U. open U \<and> V p = boundary_carrier \<inter> U"
     using data by (auto simp: openin_open)
-  then obtain U where U: "\<And>p. p \<in> K \<Longrightarrow>
-      open (U p) \<and> V p = boundary_carrier \<inter> U p"
+  then obtain U where U: "\<And>p. p \<in> K \<Longrightarrow> open (U p) \<and> V p = boundary_carrier \<inter> U p"
     by metis
   have cover: "K \<subseteq> (\<Union>p\<in>K. U p)"
     using data U by auto
@@ -750,8 +626,7 @@ proof -
     using data[of p] P(1) that by auto
   have VL: "V p \<subseteq> L p" if "p \<in> P" for p
     using data[of p] P(1) that by auto
-  have LD: "L p \<subseteq> boundary_carrier \<inter> D (j p)"
-    if "p \<in> P" for p
+  have LD: "L p \<subseteq> boundary_carrier \<inter> D (j p)" if "p \<in> P" for p
     using data[of p] P(1) that by auto
   show ?thesis
     by (rule that[OF P(2,1) coverV jI Vopen pV compactL VL LD])
@@ -759,15 +634,13 @@ qed
 
 lemma boundary_chart_domain_open:
   assumes i: "i \<in> I"
-  shows "openin (top_of_set boundary_carrier)
-    (boundary_carrier \<inter> D i)"
+  shows "openin (top_of_set boundary_carrier) (boundary_carrier \<inter> D i)"
 proof -
   have D_open: "openin (top_of_set M) (D i)"
     by (rule halfspace_chart.open_D[OF chart[OF i]])
   obtain U where U: "open U" "D i = M \<inter> U"
     using D_open by (auto simp: openin_open)
-  have "boundary_carrier \<inter> D i =
-      boundary_carrier \<inter> U"
+  have "boundary_carrier \<inter> D i = boundary_carrier \<inter> U"
     using U boundary_subset_carrier by auto
   with U show ?thesis
     by (auto simp: openin_open)
@@ -780,16 +653,11 @@ lemma boundary_chart_codomain_open:
 
 lemma boundary_restricted_homeomorphism:
   assumes i: "i \<in> I"
-  shows "homeomorphism
-    (boundary_carrier \<inter> D i)
-    (halfspace_face (C i))
-    (\<lambda>p. snd (to_chart i p))
-    (\<lambda>y. from_chart i (0,y))"
+  shows "homeomorphism (boundary_carrier \<inter> D i) (halfspace_face (C i))
+    (\<lambda>p. snd (to_chart i p)) (\<lambda>y. from_chart i (0,y))"
 proof -
-  have eq: "boundary_carrier \<inter> D i =
-    {p\<in>D i. fst (to_chart i p) = 0}"
-    using boundary_chart_classify[OF i]
-    by auto
+  have eq: "boundary_carrier \<inter> D i = {p\<in>D i. fst (to_chart i p) = 0}"
+    using boundary_chart_classify[OF i] by auto
   show ?thesis
     unfolding eq
     by (rule zero_face_chart_homeomorphism
@@ -800,21 +668,17 @@ lemma boundary_chart_cover:
   "boundary_carrier \<subseteq> (\<Union>i\<in>I. boundary_carrier \<inter> D i)"
   using boundary_subset_carrier cover by auto
 
-definition coordinate_overlap ::
-    "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
+definition coordinate_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
   where "coordinate_overlap i j \<equiv> {x\<in>C i. from_chart i x \<in> D j}"
 
-definition coordinate_transition ::
-    "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
+definition coordinate_transition :: "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
   where "coordinate_transition i j x \<equiv> to_chart j (from_chart i x)"
 
 lemma coordinate_overlap_image:
   assumes i: "i \<in> I"
-  shows "coordinate_overlap i j =
-    to_chart i ` (D i \<inter> D j)"
+  shows "coordinate_overlap i j = to_chart i ` (D i \<inter> D j)"
 proof
-  show "coordinate_overlap i j \<subseteq>
-      to_chart i ` (D i \<inter> D j)"
+  show "coordinate_overlap i j \<subseteq> to_chart i ` (D i \<inter> D j)"
   proof
     fix x
     assume x: "x \<in> coordinate_overlap i j"
@@ -822,15 +686,13 @@ proof
       and pj: "from_chart i x \<in> D j"
       by (auto simp: coordinate_overlap_def)
     have pi: "from_chart i x \<in> D i"
-      using halfspace_chart.inverse_image[OF chart[OF i]] xi
-      by auto
+      using halfspace_chart.inverse_image[OF chart[OF i]] xi by auto
     have "to_chart i (from_chart i x) = x"
       by (rule halfspace_chart.from_to[OF chart[OF i] xi])
     with pi pj show "x \<in> to_chart i ` (D i \<inter> D j)"
       by (metis IntI imageI)
   qed
-  show "to_chart i ` (D i \<inter> D j) \<subseteq>
-      coordinate_overlap i j"
+  show "to_chart i ` (D i \<inter> D j) \<subseteq> coordinate_overlap i j"
   proof
     fix x
     assume "x \<in> to_chart i ` (D i \<inter> D j)"
@@ -849,23 +711,18 @@ qed
 
 lemma coordinate_overlap_open:
   assumes i: "i \<in> I" and j: "j \<in> I"
-  shows "openin (top_of_set closed_halfspace)
-    (coordinate_overlap i j)"
+  shows "openin (top_of_set closed_halfspace) (coordinate_overlap i j)"
 proof -
   have open_Dj: "openin (top_of_set M) (D j)"
     by (rule halfspace_chart.open_D[OF chart[OF j]])
   have sub: "D i \<subseteq> M"
     by (rule domain_subset_carrier[OF i])
-  have open_inter: "openin (top_of_set (D i))
-      (D i \<inter> D j)"
+  have open_inter: "openin (top_of_set (D i)) (D i \<inter> D j)"
     using open_Dj sub by (auto simp: openin_open)
-  have open_image: "openin (top_of_set (C i))
-      (to_chart i ` (D i \<inter> D j))"
-    by (rule homeomorphism_imp_open_map
-      [OF halfspace_chart.homeo[OF chart[OF i]]
+  have open_image: "openin (top_of_set (C i)) (to_chart i ` (D i \<inter> D j))"
+    by (rule homeomorphism_imp_open_map[OF halfspace_chart.homeo[OF chart[OF i]]
         open_inter])
-  have open_C: "openin (top_of_set closed_halfspace)
-      (C i)"
+  have open_C: "openin (top_of_set closed_halfspace) (C i)"
     by (rule halfspace_chart.open_C[OF chart[OF i]])
   show ?thesis
     using openin_trans[OF open_image open_C]
@@ -875,28 +732,22 @@ qed
 lemma coordinate_transition_inverse:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and x: "x \<in> coordinate_overlap i j"
-  shows "coordinate_transition i j x
-      \<in> coordinate_overlap j i"
-    and "coordinate_transition j i
-      (coordinate_transition i j x) = x"
+  shows "coordinate_transition i j x \<in> coordinate_overlap j i"
+    and "coordinate_transition j i (coordinate_transition i j x) = x"
 proof -
   have xi: "x \<in> C i" and pj: "from_chart i x \<in> D j"
     using x by (auto simp: coordinate_overlap_def)
   have pi: "from_chart i x \<in> D i"
-    using halfspace_chart.inverse_image[OF chart[OF i]] xi
-    by auto
+    using halfspace_chart.inverse_image[OF chart[OF i]] xi by auto
   have zC: "coordinate_transition i j x \<in> C j"
     using halfspace_chart.chart_image[OF chart[OF j]] pj
     by (auto simp: coordinate_transition_def)
-  have zfrom: "from_chart j
-      (coordinate_transition i j x) = from_chart i x"
+  have zfrom: "from_chart j (coordinate_transition i j x) = from_chart i x"
     using halfspace_chart.to_from[OF chart[OF j] pj]
     by (simp add: coordinate_transition_def)
-  show "coordinate_transition i j x
-      \<in> coordinate_overlap j i"
+  show "coordinate_transition i j x \<in> coordinate_overlap j i"
     using zC zfrom pi by (simp add: coordinate_overlap_def)
-  show "coordinate_transition j i
-      (coordinate_transition i j x) = x"
+  show "coordinate_transition j i (coordinate_transition i j x) = x"
     using zfrom halfspace_chart.from_to[OF chart[OF i] xi]
     by (simp add: coordinate_transition_def)
 qed
@@ -905,8 +756,7 @@ definition boundary_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> 'e set"
   where "boundary_overlap i j \<equiv>
     {y\<in>halfspace_face (C i). from_chart i (0,y) \<in> D j}"
 
-definition boundary_transition ::
-    "'i \<Rightarrow> 'i \<Rightarrow> 'e \<Rightarrow> 'e"
+definition boundary_transition :: "'i \<Rightarrow> 'i \<Rightarrow> 'e \<Rightarrow> 'e"
   where "boundary_transition i j y \<equiv> snd (to_chart j (from_chart i (0,y)))"
 
 lemma boundary_in_coordinate_overlap:
@@ -944,11 +794,9 @@ lemma coordinate_transition_in_halfspace:
 lemma boundary_overlap_image:
   assumes i: "i \<in> I"
   shows "boundary_overlap i j =
-    (\<lambda>p. snd (to_chart i p)) `
-      (boundary_carrier \<inter> D i \<inter> D j)"
+    (\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j)"
 proof
-  show "boundary_overlap i j \<subseteq>
-    (\<lambda>p. snd (to_chart i p)) `
+  show "boundary_overlap i j \<subseteq> (\<lambda>p. snd (to_chart i p)) `
       (boundary_carrier \<inter> D i \<inter> D j)"
   proof
     fix y
@@ -965,29 +813,23 @@ proof
     have pj: "?p \<in> D j"
       using y by (simp add: boundary_overlap_def)
     have "snd (to_chart i ?p) = y"
-      using halfspace_chart.from_to[OF chart[OF i] xy]
-      by simp
-    moreover have "?p \<in>
-        boundary_carrier \<inter> D i \<inter> D j"
+      using halfspace_chart.from_to[OF chart[OF i] xy] by simp
+    moreover have "?p \<in> boundary_carrier \<inter> D i \<inter> D j"
       using pb pi pj by auto
-    ultimately show "y \<in>
-      (\<lambda>p. snd (to_chart i p)) `
+    ultimately show "y \<in> (\<lambda>p. snd (to_chart i p)) `
         (boundary_carrier \<inter> D i \<inter> D j)"
       by (metis imageI)
   qed
-  show "(\<lambda>p. snd (to_chart i p)) `
-      (boundary_carrier \<inter> D i \<inter> D j)
+  show "(\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j)
     \<subseteq> boundary_overlap i j"
   proof
     fix y
-    assume "y \<in> (\<lambda>p. snd (to_chart i p)) `
-      (boundary_carrier \<inter> D i \<inter> D j)"
+    assume "y \<in> (\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j)"
     then obtain p where p: "p \<in> boundary_carrier"
       "p \<in> D i" "p \<in> D j"
       "y = snd (to_chart i p)" by auto
     have face0: "fst (to_chart i p) = 0"
-      using boundary_chart_classify[OF i p(2)] p(1)
-      by simp
+      using boundary_chart_classify[OF i p(2)] p(1) by simp
     have xy: "(0,y) = to_chart i p"
       using face0 p by (cases "to_chart i p") auto
     have "y \<in> halfspace_face (C i)"
@@ -1016,55 +858,37 @@ proof -
     "openin (top_of_set (boundary_carrier \<inter> D i))
       (boundary_carrier \<inter> D i \<inter> D j)"
     using boundary_chart_domain_open j by (meson inf_le1 openin_subtopology_Int_subset)
-  have rel_open: "openin (top_of_set
-      (halfspace_face (C i)))
-      ((\<lambda>p. snd (to_chart i p)) `
-        (boundary_carrier \<inter> D i \<inter> D j))"
+  have rel_open: "openin (top_of_set (halfspace_face (C i)))
+      ((\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j))"
     by (rule homeomorphism_imp_open_map
       [OF boundary_restricted_homeomorphism[OF i]])
        (rule dom_open_restricted)
-  have "openin (top_of_set (halfspace_face (C i)))
-      (boundary_overlap i j)"
+  have "openin (top_of_set (halfspace_face (C i))) (boundary_overlap i j)"
     using rel_open by (simp add: boundary_overlap_image[OF i])
   then show ?thesis
-    by (rule openin_open_trans[OF _
-      boundary_chart_codomain_open[OF i]])
+    by (rule openin_open_trans[OF _ boundary_chart_codomain_open[OF i]])
 qed
 
 lemma boundary_overlap_homeomorphism:
   assumes i: "i \<in> I"
-  shows "homeomorphism
-    (boundary_carrier \<inter> D i \<inter> D j)
-    (boundary_overlap i j)
-    (\<lambda>p. snd (to_chart i p))
-    (\<lambda>y. from_chart i (0,y))"
+  shows "homeomorphism (boundary_carrier \<inter> D i \<inter> D j) (boundary_overlap i j)
+    (\<lambda>p. snd (to_chart i p)) (\<lambda>y. from_chart i (0,y))"
 proof (rule homeomorphism_of_subsets [OF boundary_restricted_homeomorphism[OF i]])
-  show "(\<lambda>p. snd (to_chart i p)) `
-      (boundary_carrier \<inter> D i \<inter> D j) =
-    boundary_overlap i j"
+  show "(\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j) =
+      boundary_overlap i j"
     by (simp add: boundary_overlap_image[OF i])
 qed auto
 
 lemma boundary_transition_homeomorphism:
   assumes i: "i \<in> I" and j: "j \<in> I"
-  shows "homeomorphism
-    (boundary_overlap i j)
-    (boundary_overlap j i)
-    (boundary_transition i j)
-    (boundary_transition j i)"
+  shows "homeomorphism (boundary_overlap i j)
+    (boundary_overlap j i) (boundary_transition i j) (boundary_transition j i)"
 proof -
-  have h_i: "homeomorphism
-      (boundary_overlap i j)
-      (boundary_carrier \<inter> D i \<inter> D j)
-      (\<lambda>y. from_chart i (0,y))
-      (\<lambda>p. snd (to_chart i p))"
-    by (rule homeomorphism_symD
-      [OF boundary_overlap_homeomorphism[OF i]])
-  have h_j: "homeomorphism
-      (boundary_carrier \<inter> D i \<inter> D j)
-      (boundary_overlap j i)
-      (\<lambda>p. snd (to_chart j p))
-      (\<lambda>y. from_chart j (0,y))"
+  have h_i: "homeomorphism (boundary_overlap i j) (boundary_carrier \<inter> D i \<inter> D j)
+      (\<lambda>y. from_chart i (0,y)) (\<lambda>p. snd (to_chart i p))"
+    by (rule homeomorphism_symD[OF boundary_overlap_homeomorphism[OF i]])
+  have h_j: "homeomorphism (boundary_carrier \<inter> D i \<inter> D j) (boundary_overlap j i)
+      (\<lambda>p. snd (to_chart j p)) (\<lambda>y. from_chart j (0,y))"
     using boundary_overlap_homeomorphism[OF j, of i]
     by (simp add: Int_assoc Int_left_commute Int_commute)
   show ?thesis
@@ -1076,9 +900,7 @@ qed
 lemma boundary_transition_chart_point:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "from_chart j
-      (0,boundary_transition i j y) =
-    from_chart i (0,y)"
+  shows "from_chart j (0,boundary_transition i j y) = from_chart i (0,y)"
 proof -
   let ?p = "from_chart i (0,y)"
   have xi: "(0,y) \<in> C i"
@@ -1090,13 +912,10 @@ proof -
     using halfspace_chart.inverse_image[OF chart[OF i]]
       xi by auto
   have i0: "fst (to_chart i ?p) = 0"
-    using halfspace_chart.from_to[OF chart[OF i] xi]
-    by simp
+    using halfspace_chart.from_to[OF chart[OF i] xi] by simp
   have j0: "fst (to_chart j ?p) = 0"
-    using face_compatible[OF i j pi pj] i0
-    by simp
-  have pair: "to_chart j ?p =
-      (0,boundary_transition i j y)"
+    using face_compatible[OF i j pi pj] i0 by simp
+  have pair: "to_chart j ?p = (0,boundary_transition i j y)"
     using j0 by (cases "to_chart j ?p")
       (simp add: boundary_transition_def)
   show ?thesis
@@ -1107,30 +926,21 @@ qed
 end
 
 lemma identity_closed_halfspace_atlas:
-  "halfspace_atlas
-    (closed_halfspace :: (real \<times> 'e::euclidean_space) set)
-    (UNIV::unit set)
-    (\<lambda>_. closed_halfspace)
-    (\<lambda>_. closed_halfspace)
-    (\<lambda>_. id) (\<lambda>_. id)"
+  "halfspace_atlas (closed_halfspace :: (real \<times> 'e::euclidean_space) set)
+    (UNIV::unit set) (\<lambda>_. closed_halfspace)
+    (\<lambda>_. closed_halfspace) (\<lambda>_. id) (\<lambda>_. id)"
   by (auto intro: halfspace_atlas.intro identity_closed_halfspace_chart)
 
 lemma identity_open_halfspace_atlas:
-  "halfspace_atlas
-    (open_halfspace :: (real \<times> 'e::euclidean_space) set)
-    (UNIV::unit set)
-    (\<lambda>_. open_halfspace)
-    (\<lambda>_. open_halfspace)
-    (\<lambda>_. id) (\<lambda>_. id)"
+  "halfspace_atlas (open_halfspace :: (real \<times> 'e::euclidean_space) set)
+    (UNIV::unit set) (\<lambda>_. open_halfspace)
+    (\<lambda>_. open_halfspace) (\<lambda>_. id) (\<lambda>_. id)"
   by (auto intro: halfspace_atlas.intro identity_open_halfspace_chart)
 
 lemma identity_closed_halfspace_boundary:
   "halfspace_atlas.boundary_carrier
-    (closed_halfspace :: (real \<times> 'e::euclidean_space) set)
-    (UNIV::unit set)
-    (\<lambda>_. closed_halfspace)
-    (\<lambda>_. id) =
-    {p. fst p = 0}"
+    (closed_halfspace :: (real \<times> 'e::euclidean_space) set) (UNIV::unit set)
+    (\<lambda>_. closed_halfspace) (\<lambda>_. id) = {p. fst p = 0}"
 proof -
   interpret A: halfspace_atlas
     "closed_halfspace :: (real \<times> 'e) set"
@@ -1146,10 +956,8 @@ qed
 
 lemma identity_open_halfspace_boundary:
   "halfspace_atlas.boundary_carrier
-    (open_halfspace :: (real \<times> 'e::euclidean_space) set)
-    (UNIV::unit set)
-    (\<lambda>_. open_halfspace)
-    (\<lambda>_. id) = {}"
+    (open_halfspace :: (real \<times> 'e::euclidean_space) set) (UNIV::unit set)
+    (\<lambda>_. open_halfspace) (\<lambda>_. id) = {}"
 proof -
   interpret A: halfspace_atlas
     "open_halfspace :: (real \<times> 'e) set"
@@ -1170,27 +978,18 @@ locale C2_halfspace_atlas =
     and C :: "'i \<Rightarrow> (real \<times> 'e::euclidean_space) set"
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real \<times> 'e"
     and from_chart :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> 'a" +
-  assumes transition_extension: "\<And>i j y.
-    i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-    y \<in> boundary_overlap i j \<Longrightarrow>
-    \<exists>U F. open U \<and> (0,y) \<in> U \<and>
-      Ck_on 2 F U \<and>
-      (\<forall>x\<in>U \<inter> C i.
-        from_chart i x \<in> D j \<longrightarrow>
-          F x = to_chart j (from_chart i x))"
+  assumes transition_extension: "\<And>i j y. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
+    y \<in> boundary_overlap i j \<Longrightarrow> \<exists>U F. open U \<and> (0,y) \<in> U \<and> Ck_on 2 F U \<and>
+      (\<forall>x\<in>U \<inter> C i. from_chart i x \<in> D j \<longrightarrow> F x = to_chart j (from_chart i x))"
 begin
 
 lemma local_transition_extensions_inverse:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "\<exists>U V F G.
-    Ck_on 2 F U \<and> (0,y) \<in> U \<and> Ck_on 2 G V \<and>
-    (\<forall>x\<in>U \<inter> closed_halfspace.
-      F x \<in> V \<and> G (F x) = x \<and>
-      F x \<in> closed_halfspace \<and>
-      F x = coordinate_transition i j x) \<and>
-    (\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0) \<and>
-    (\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0)"
+  shows "\<exists>U V F G. Ck_on 2 F U \<and> (0,y) \<in> U \<and> Ck_on 2 G V \<and>
+    (\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
+      F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x) \<and>
+    (\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0) \<and> (\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0)"
 proof -
   let ?x = "(0,y)"
   have xij: "?x \<in> coordinate_overlap i j"
@@ -1199,24 +998,21 @@ proof -
   have zji: "?z \<in> coordinate_overlap j i"
     by (rule coordinate_transition_inverse(1)[OF i j xij])
   have zface: "fst ?z = 0"
-    by (rule coordinate_transition_preserves_face[OF i j xij])
-       simp
+    by (rule coordinate_transition_preserves_face[OF i j xij]) simp
   have zboundary: "snd ?z \<in> boundary_overlap j i"
     using zji zface
     by (cases ?z) (auto simp: boundary_overlap_def
       coordinate_overlap_def halfspace_face_def)
   obtain U0 F where U0: "open U0" "?x \<in> U0"
     and C2F: "Ck_on 2 F U0"
-    and agreeF: "\<forall>q\<in>U0 \<inter> C i.
-      from_chart i q \<in> D j \<longrightarrow>
-        F q = coordinate_transition i j q"
+    and agreeF: "\<forall>q\<in>U0 \<inter> C i. from_chart i q \<in> D j \<longrightarrow> F q =
+        coordinate_transition i j q"
     using transition_extension[OF i j y]
     by (auto simp: coordinate_transition_def)
   obtain V G where V: "open V" "(0,snd ?z) \<in> V"
     and C2G: "Ck_on 2 G V"
-    and agreeG: "\<forall>q\<in>V \<inter> C j.
-      from_chart j q \<in> D i \<longrightarrow>
-        G q = coordinate_transition j i q"
+    and agreeG: "\<forall>q\<in>V \<inter> C j. from_chart j q \<in> D i \<longrightarrow> G q =
+        coordinate_transition j i q"
     using transition_extension[OF j i zboundary]
     by (auto simp: coordinate_transition_def)
   obtain Oi where Oi: "open Oi"
@@ -1251,9 +1047,8 @@ proof -
     by (rule open_Int[OF V(1) Oj(1)])
   have C2V: "Ck_on 2 G ?V"
     by (rule Ck_on_subset[OF C2G openV]) auto
-  have local: "F q \<in> V \<and> G (F q) = q \<and>
-      F q \<in> closed_halfspace \<and>
-      F q = coordinate_transition i j q"
+  have local: "F q \<in> V \<and> G (F q) =
+      q \<and> F q \<in> closed_halfspace \<and> F q = coordinate_transition i j q"
     if q: "q \<in> ?U \<inter> closed_halfspace" for q
   proof -
     have qij: "q \<in> coordinate_overlap i j"
@@ -1277,13 +1072,11 @@ proof -
     ultimately show ?thesis
       using FqV GFq Fq by simp
   qed
-  have localV: "F q \<in> ?V \<and> G (F q) = q \<and>
-      F q \<in> closed_halfspace \<and>
-      F q = coordinate_transition i j q"
+  have localV: "F q \<in> ?V \<and> G (F q) =
+      q \<and> F q \<in> closed_halfspace \<and> F q = coordinate_transition i j q"
     if "q \<in> ?U \<inter> closed_halfspace" for q
     using local[OF that] that by auto
-  have face: "fst (F q) = 0" if q: "q \<in> ?U"
-    and qface: "fst q = 0" for q
+  have face: "fst (F q) = 0" if q: "q \<in> ?U" and qface: "fst q = 0" for q
   proof -
     have qH: "q \<in> closed_halfspace"
       using qface by (simp add: closed_halfspace_def)
@@ -1293,8 +1086,7 @@ proof -
       using coordinate_transition_preserves_face[OF i j qij qface]
         Fq by simp
   qed
-  have Gface: "fst (G q) = 0" if q: "q \<in> ?V"
-    and qface: "fst q = 0" for q
+  have Gface: "fst (G q) = 0" if q: "q \<in> ?V" and qface: "fst q = 0" for q
   proof -
     have qH: "q \<in> closed_halfspace"
       using qface by (simp add: closed_halfspace_def)
@@ -1313,29 +1105,24 @@ qed
 
 lemma boundary_transition_C2:
   assumes i: "i \<in> I" and j: "j \<in> I"
-  shows "Ck_on 2 (boundary_transition i j)
-    (boundary_overlap i j)"
+  shows "Ck_on 2 (boundary_transition i j) (boundary_overlap i j)"
 proof (rule Ck_onI[OF boundary_overlap_open[OF i j]])
   fix y
   assume y: "y \<in> boundary_overlap i j"
   obtain U F where U: "open U" "(0,y) \<in> U"
     and F: "Ck_on 2 F U"
-    and agree: "\<forall>x\<in>U \<inter> C i.
-      from_chart i x \<in> D j \<longrightarrow>
-        F x = to_chart j (from_chart i x)"
+    and agree: "\<forall>x\<in>U \<inter> C i. from_chart i x \<in> D j \<longrightarrow> F x =
+        to_chart j (from_chart i x)"
     using transition_extension[OF i j y] by blast
   let ?V = "boundary_overlap i j \<inter> halfspace_face U"
-  have face_C2: "Ck_on 2
-      (\<lambda>z. snd (F (0,z))) (halfspace_face U)"
+  have face_C2: "Ck_on 2 (\<lambda>z. snd (F (0,z))) (halfspace_face U)"
     by (rule Ck_on_face_restriction[OF F])
   have openV: "open ?V"
     using boundary_overlap_open[OF i j]
       Ck_on_open[OF face_C2] by auto
-  have face_V: "Ck_on 2
-      (\<lambda>z. snd (F (0,z))) ?V"
+  have face_V: "Ck_on 2 (\<lambda>z. snd (F (0,z))) ?V"
     using Ck_on_subset face_C2 openV by blast
-  have eq: "boundary_transition i j z =
-      snd (F (0,z))" if z: "z \<in> ?V" for z
+  have eq: "boundary_transition i j z = snd (F (0,z))" if z: "z \<in> ?V" for z
   proof -
     have "(0,z) \<in> C i" "(0,z) \<in> U" "from_chart i (0,z) \<in> D j"
       using z by (simp_all add: boundary_overlap_def halfspace_face_def)
@@ -1358,37 +1145,21 @@ locale oriented_C2_halfspace_atlas =
     and I :: "'i set"
     and D :: "'i \<Rightarrow> 'a set"
     and C :: "'i \<Rightarrow> (real \<times> 'e::euclidean_space) set"
-    and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow>
-      real \<times> 'e"
-    and from_chart :: "'i \<Rightarrow>
-      real \<times> 'e \<Rightarrow> 'a" +
-  assumes oriented_transition_extension: "\<And>i j y.
-    i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-    y \<in> boundary_overlap i j \<Longrightarrow>
-    \<exists>U V W F G.
-      Ck_on 2 F U \<and>
-      (0,y) \<in> U \<and>
-      Ck_on 2 G V \<and>
-      (\<forall>x\<in>U \<inter> closed_halfspace.
-        F x \<in> V \<and> G (F x) = x \<and>
-        F x \<in> closed_halfspace) \<and>
-      (\<forall>x\<in>U.
-        fst x = 0 \<longrightarrow>
-          fst (F x) = 0) \<and>
-      0 < eucl.det
-        (frechet_derivative F (at (0,y))) \<and>
-      open W \<and> y \<in> W \<and>
-      (\<forall>z\<in>W.
-        boundary_transition i j z =
-          snd (F (0,z)))"
+    and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real \<times> 'e"
+    and from_chart :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> 'a" +
+  assumes oriented_transition_extension: "\<And>i j y. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
+    y \<in> boundary_overlap i j \<Longrightarrow> \<exists>U V W F G. Ck_on 2 F U \<and> (0,y) \<in> U \<and>
+      Ck_on 2 G V \<and> (\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
+        F x \<in> closed_halfspace) \<and> (\<forall>x\<in>U. fst x = 0 \<longrightarrow>
+          fst (F x) = 0) \<and> 0 < eucl.det (frechet_derivative F (at (0,y))) \<and>
+      open W \<and> y \<in> W \<and> (\<forall>z\<in>W. boundary_transition i j z = snd (F (0,z)))"
 begin
 
 lemma positive_boundary_transition:
   assumes i: "i \<in> I"
     and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "0 < eucl.det
-    (frechet_derivative (boundary_transition i j) (at y))"
+  shows "0 < eucl.det (frechet_derivative (boundary_transition i j) (at y))"
 proof -
   obtain U V W F G where ext: "Ck_on 2 F U" "(0,y) \<in> U" "Ck_on 2 G V"
     "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and> F x \<in> closed_halfspace"
@@ -1413,16 +1184,11 @@ locale positively_oriented_C2_halfspace_atlas =
     and I :: "'i set"
     and D :: "'i \<Rightarrow> 'a set"
     and C :: "'i \<Rightarrow> (real \<times> 'e::euclidean_space) set"
-    and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow>
-      real \<times> 'e"
-    and from_chart :: "'i \<Rightarrow>
-      real \<times> 'e \<Rightarrow> 'a" +
-  assumes positive_coordinate_extension_exists: "\<And>i j y.
-    i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-    y \<in> boundary_overlap i j \<Longrightarrow>
-    \<exists>U F. Ck_on 2 F U \<and> (0,y) \<in> U \<and>
-      (\<forall>x\<in>U \<inter> closed_halfspace.
-        F x = coordinate_transition i j x) \<and>
+    and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real \<times> 'e"
+    and from_chart :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> 'a" +
+  assumes positive_coordinate_extension_exists: "\<And>i j y. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
+    y \<in> boundary_overlap i j \<Longrightarrow> \<exists>U F. Ck_on 2 F U \<and> (0,y) \<in> U \<and>
+      (\<forall>x\<in>U \<inter> closed_halfspace. F x = coordinate_transition i j x) \<and>
       0 < eucl.det (frechet_derivative F (at (0,y)))"
 begin
 
@@ -1437,8 +1203,7 @@ proof -
     and xV: "(0,y) \<in> V"
     and agreeG: "\<forall>x\<in>V \<inter> closed_halfspace. G x = coordinate_transition i j x"
     and positive: "0 < eucl.det (frechet_derivative G (at (0,y)))"
-    using positive_coordinate_extension_exists[OF i j y]
-    by blast
+    using positive_coordinate_extension_exists[OF i j y] by blast
   have agree: "F x = G x" if "x \<in> U" "x \<in> V" "x \<in> closed_halfspace" for x
     using that agreeF agreeG by auto
   show ?thesis
@@ -1451,13 +1216,12 @@ lemma boundary_coefficient_transition_for_extensions:
     and C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
-      F x \<in> closed_halfspace \<and>
-      F x = coordinate_transition i j x"
+    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
+        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
     and faceF: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
     and faceG: "\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0"
   shows "product_boundary_coeff (product_pull_near_top F G A) y =
-         pull_top (boundary_transition i j) (product_boundary_coeff A) y"
+    pull_top (boundary_transition i j) (product_boundary_coeff A) y"
 proof -
   have "open U" by (rule Ck_on_open[OF C2F])
   have "open V" by (rule Ck_on_open[OF C2G])
@@ -1511,7 +1275,7 @@ lemma local_boundary_coefficient_transition:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
   shows "\<exists>F G. \<forall>A. product_boundary_coeff (product_pull_near_top F G A) y =
-      pull_top (boundary_transition i j) (product_boundary_coeff A) y"
+    pull_top (boundary_transition i j) (product_boundary_coeff A) y"
   using local_transition_extensions_inverse[OF assms]
   using boundary_coefficient_transition_for_extensions assms by blast
 
@@ -1523,12 +1287,10 @@ proof -
   obtain U V F G where C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
-      F x \<in> closed_halfspace \<and>
-      F x = coordinate_transition i j x"
+    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
+        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
     and face: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
-    using local_transition_extensions_inverse[OF i j y]
-    by blast
+    using local_transition_extensions_inverse[OF i j y] by blast
   have positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
     by (rule positive_coordinate_extension [OF i j y C2F xU]) (use local in auto)
   have face_pos: "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"

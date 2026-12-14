@@ -14,7 +14,7 @@ lemma normal_slice_FTC:
   fixes F f :: "real \<Rightarrow> 'a \<Rightarrow> real"
   assumes ab: "a \<le> b"
     and deriv: "\<And>y t. y \<in> C \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {a..b})"
+        ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {a..b})"
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {a..b} (\<lambda>t. f t y)"
   shows "\<And>y. y \<in> C \<Longrightarrow> (LINT t : {a..b} | lborel. f t y) = F b y - F a y"
 proof -
@@ -34,11 +34,11 @@ lemma normal_slice_FTC_integral:
   fixes F f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes ab: "a \<le> b"
     and deriv: "\<And>y t. y \<in> C \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {a..b})"
+        ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {a..b})"
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {a..b} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({a..b} \<times> C) (case_prod f)"
   shows "(LINT p : {a..b} \<times> C | lborel. case_prod f p) =
-         (LINT y : C | lborel. F b y - F a y)"
+    (LINT y : C | lborel. F b y - F a y)"
 proof -
   let ?h = "\<lambda>(t,y). indicator ({a..b} \<times> C) (t,y) *\<^sub>R f t y"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
@@ -78,7 +78,7 @@ lemma second_slice_FTC_integral:
   fixes F f :: "'a::euclidean_space \<Rightarrow> real \<Rightarrow> real"
   assumes ab: "a \<le> b"
     and deriv: "\<And>x t. x \<in> C \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. F x s) has_vector_derivative f x t) (at t within {a..b})"
+        ((\<lambda>s. F x s) has_vector_derivative f x t) (at t within {a..b})"
     and cont: "\<And>x. x \<in> C \<Longrightarrow> continuous_on {a..b} (f x)"
     and int: "set_integrable lborel (C \<times> {a..b}) (case_prod f)"
   shows "(LINT p : C \<times> {a..b} | lborel. case_prod f p) =
@@ -118,7 +118,7 @@ lemma second_slice_FTC_zero:
   fixes F f :: "'a::euclidean_space \<Rightarrow> real \<Rightarrow> real"
   assumes ab: "a \<le> b"
     and deriv: "\<And>x t. x \<in> C \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. F x s) has_vector_derivative f x t) (at t within {a..b})"
+        ((\<lambda>s. F x s) has_vector_derivative f x t) (at t within {a..b})"
     and cont: "\<And>x. x \<in> C \<Longrightarrow> continuous_on {a..b} (f x)"
     and int: "set_integrable lborel (C \<times> {a..b}) (case_prod f)"
     and faces_zero: "\<And>x. x \<in> C \<Longrightarrow> F x a = 0 \<and> F x b = 0"
@@ -146,11 +146,11 @@ theorem Stokes_box_2D:
   fixes P Q P_t Q_y :: "real \<Rightarrow> real \<Rightarrow> real"
   assumes ab: "a \<le> b" and cd: "c \<le> d"
     and deriv_P: "\<And>y t. y \<in> {c..d} \<Longrightarrow> t \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {a..b})"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {a..b})"
     and cont_P: "\<And>y. y \<in> {c..d} \<Longrightarrow> continuous_on {a..b} (\<lambda>t. P_t t y)"
     and int_P: "set_integrable lborel ({a..b} \<times> {c..d}) (case_prod P_t)"
     and deriv_Q: "\<And>t y. t \<in> {a..b} \<Longrightarrow> y \<in> {c..d} \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y within {c..d})"
+        ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y within {c..d})"
     and cont_Q: "\<And>t. t \<in> {a..b} \<Longrightarrow> continuous_on {c..d} (Q_y t)"
     and int_Q: "set_integrable lborel ({a..b} \<times> {c..d}) (case_prod Q_y)"
   shows "(LINT p : {a..b} \<times> {c..d} | lborel.
@@ -179,7 +179,7 @@ lemma frechet_derivative_along_line:
   assumes dF: "F differentiable (at (l s))"
     and dl: "(l has_vector_derivative v) (at s)"
   shows "((\<lambda>u. F (l u)) has_vector_derivative
-      frechet_derivative F (at (l s)) v) (at s)"
+    frechet_derivative F (at (l s)) v) (at s)"
 proof -
   let ?D = "frechet_derivative F (at (l s))"
   have comp: "((F \<circ> l) has_derivative (?D \<circ> (\<lambda>r. r *\<^sub>R v))) (at s)"
@@ -198,12 +198,11 @@ theorem Green_rectangle_four_edges:
   fixes P Q P_y Q_x :: "real \<Rightarrow> real \<Rightarrow> real"
   assumes ab: "a \<le> b" and cd: "c \<le> d"
     and deriv_Q: "\<And>y x. y \<in> {c..d} \<Longrightarrow> x \<in> {a..b} \<Longrightarrow>
-      ((\<lambda>s. Q s y) has_vector_derivative Q_x x y) (at x within {a..b})"
-    and cont_Q_x: "\<And>y. y \<in> {c..d} \<Longrightarrow>
-      continuous_on {a..b} (\<lambda>x. Q_x x y)"
+        ((\<lambda>s. Q s y) has_vector_derivative Q_x x y) (at x within {a..b})"
+    and cont_Q_x: "\<And>y. y \<in> {c..d} \<Longrightarrow> continuous_on {a..b} (\<lambda>x. Q_x x y)"
     and int_Q_x: "set_integrable lborel ({a..b} \<times> {c..d}) (case_prod Q_x)"
     and deriv_P: "\<And>x y. x \<in> {a..b} \<Longrightarrow> y \<in> {c..d} \<Longrightarrow>
-      ((\<lambda>s. P x s) has_vector_derivative P_y x y) (at y within {c..d})"
+        ((\<lambda>s. P x s) has_vector_derivative P_y x y) (at y within {c..d})"
     and cont_P_y: "\<And>x. x \<in> {a..b} \<Longrightarrow> continuous_on {c..d} (P_y x)"
     and int_P_y: "set_integrable lborel ({a..b} \<times> {c..d}) (case_prod P_y)"
     and int_P_bottom: "set_integrable lborel {a..b} (\<lambda>x. P x c)"
@@ -212,10 +211,8 @@ theorem Green_rectangle_four_edges:
     and int_Q_left: "set_integrable lborel {c..d} (\<lambda>y. Q a y)"
   shows "(LINT p : {a..b} \<times> {c..d} | lborel.
       case_prod (\<lambda>x y. Q_x x y - P_y x y) p) =
-    (LINT x : {a..b} | lborel. P x c) +
-    (LINT y : {c..d} | lborel. Q b y) -
-    (LINT x : {a..b} | lborel. P x d) -
-    (LINT y : {c..d} | lborel. Q a y)"
+    (LINT x : {a..b} | lborel. P x c) + (LINT y : {c..d} | lborel. Q b y) -
+    (LINT x : {a..b} | lborel. P x d) - (LINT y : {c..d} | lborel. Q a y)"
 proof -
   have box: "(LINT p : {a..b} \<times> {c..d} | lborel.
       case_prod (\<lambda>x y. Q_x x y - P_y x y) p) =
@@ -238,8 +235,7 @@ text \<open>\<open>Ck_on 1\<close> supplies the multivariable \<open>C\<^sup>1\<
   for both scalar coefficients on one neighbourhood of the rectangle.\<close>
 
 definition green_rectangle_C1 ::
-    "(real \<times> real \<Rightarrow> real) \<Rightarrow>
-      (real \<times> real \<Rightarrow> real) \<Rightarrow>
+    "(real \<times> real \<Rightarrow> real) \<Rightarrow> (real \<times> real \<Rightarrow> real) \<Rightarrow>
       real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> bool" where
   "green_rectangle_C1 P Q a b c d \<equiv>
     (\<exists>U. {a..b} \<times> {c..d} \<subseteq> U \<and> Ck_on 1 P U \<and> Ck_on 1 Q U)"
@@ -262,28 +258,25 @@ theorem Green_rectangle_four_edges_C1:
   fixes P Q :: "real \<times> real \<Rightarrow> real"
   assumes ab: "a \<le> b" and cd: "c \<le> d"
     and C1: "green_rectangle_C1 P Q a b c d"
-  shows "(LINT p : {a..b} \<times> {c..d} | lborel.
-      frechet_derivative Q (at p) (1,0) -
+  shows "(LINT p : {a..b} \<times> {c..d} | lborel. frechet_derivative Q (at p) (1,0) -
       frechet_derivative P (at p) (0,1)) =
-    (LINT x : {a..b} | lborel. P (x,c)) +
-    (LINT y : {c..d} | lborel. Q (b,y)) -
-    (LINT x : {a..b} | lborel. P (x,d)) -
-    (LINT y : {c..d} | lborel. Q (a,y))"
+    (LINT x : {a..b} | lborel. P (x,c)) + (LINT y : {c..d} | lborel. Q (b,y)) -
+    (LINT x : {a..b} | lborel. P (x,d)) - (LINT y : {c..d} | lborel. Q (a,y))"
 proof -
   let ?R = "{a..b} \<times> {c..d}"
   obtain U where RU: "?R \<subseteq> U"
     and PC1: "Ck_on 1 P U" and QC1: "Ck_on 1 Q U"
     using C1 by (auto simp: green_rectangle_C1_def)
   let ?D = "\<lambda>f v p. frechet_derivative f (at p) v"
-  have partial_cont: "continuous_on ?R (?D f v)" if "Ck_on 1 f U"
-    for f :: "real \<times> real \<Rightarrow> real" and v
+  have partial_cont: "continuous_on ?R (?D f v)"
+    if "Ck_on 1 f U" for f :: "real \<times> real \<Rightarrow> real" and v
   proof -
     have "continuous_on U (?D f v)"
       using that by (cases v) (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
     then show ?thesis by (rule continuous_on_subset[OF _ RU])
   qed
-  have partial_int: "set_integrable lborel ?R (?D f v)" if "Ck_on 1 f U"
-    for f :: "real \<times> real \<Rightarrow> real" and v
+  have partial_int: "set_integrable lborel ?R (?D f v)"
+    if "Ck_on 1 f U" for f :: "real \<times> real \<Rightarrow> real" and v
     unfolding set_integrable_def
     by (intro borel_integrable_compact compact_Times compact_Icc partial_cont[OF that])
   have along: "((\<lambda>t. f (l t)) has_vector_derivative ?D f v (l s)) (at s within S)"
@@ -330,17 +323,17 @@ theorem Stokes_halfspace_2D:
   fixes P Q P_t Q_y :: "real \<Rightarrow> real \<Rightarrow> real"
   assumes R: "0 \<le> R" and cd: "c \<le> d"
     and deriv_P: "\<And>y t. y \<in> {c..d} \<Longrightarrow> t \<in> {0..R} \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {0..R})"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {0..R})"
     and cont_P: "\<And>y. y \<in> {c..d} \<Longrightarrow> continuous_on {0..R} (\<lambda>t. P_t t y)"
     and int_P: "set_integrable lborel ({0..R} \<times> {c..d}) (case_prod P_t)"
     and deriv_Q: "\<And>t y. t \<in> {0..R} \<Longrightarrow> y \<in> {c..d} \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y within {c..d})"
+        ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y within {c..d})"
     and cont_Q: "\<And>t. t \<in> {0..R} \<Longrightarrow> continuous_on {c..d} (Q_y t)"
     and int_Q: "set_integrable lborel ({0..R} \<times> {c..d}) (case_prod Q_y)"
     and upper_zero: "\<And>y. y \<in> {c..d} \<Longrightarrow> P R y = 0"
     and sides_zero: "\<And>t. t \<in> {0..R} \<Longrightarrow> Q t c = 0 \<and> Q t d = 0"
-    and bulk_zero: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      (t,y) \<notin> {0..R} \<times> {c..d} \<Longrightarrow> P_t t y - Q_y t y = 0"
+    and bulk_zero: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<notin> {0..R} \<times> {c..d} \<Longrightarrow> P_t t y - Q_y t y =
+        0"
     and boundary_zero: "\<And>y. y \<notin> {c..d} \<Longrightarrow> P 0 y = 0"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
     - (\<integral>y. P 0 y \<partial>lborel)"
@@ -371,7 +364,7 @@ proof -
     finally show ?thesis .
   qed
   have "(LINT t : {0..R} | lborel. Q t d - Q t c) =
-        (LINT t : {0..R} | lborel. 0)"
+      (LINT t : {0..R} | lborel. 0)"
     by (rule set_lebesgue_integral_cong) (auto simp: sides_zero)
   then  have sides: "(LINT t : {0..R} | lborel. Q t d - Q t c) = 0"
     by simp
@@ -393,13 +386,13 @@ lemma normal_halfspace_FTC:
   fixes F f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes R: "0 \<le> R"
     and deriv: "\<And>y t. y \<in> C \<Longrightarrow> t \<in> {0..R} \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..R})"
+        ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..R})"
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {0..R} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({0..R} \<times> C) (case_prod f)"
     and end_zero: "\<And>y. y \<in> C \<Longrightarrow> F R y = 0"
     and tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> C \<Longrightarrow> f t y = 0"
   shows "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
-       - (LINT y : C | lborel. F 0 y)"
+    - (LINT y : C | lborel. F 0 y)"
 proof -
   have restrict: "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
       (LINT p : {0..R} \<times> C | lborel. case_prod f p)"
@@ -447,7 +440,7 @@ lemma halfline_FTC_compact:
   fixes F f :: "real \<Rightarrow> real"
   assumes R: "0 \<le> R"
     and deriv: "\<And>t. t \<in> {0..R} \<Longrightarrow>
-      (F has_vector_derivative f t) (at t within {0..R})"
+        (F has_vector_derivative f t) (at t within {0..R})"
     and cont: "continuous_on {0..R} f"
     and end_zero: "F R = 0"
     and tail_zero: "\<And>t. R < t \<Longrightarrow> f t = 0"
@@ -519,8 +512,7 @@ next
     by (metis has_vector_derivative_at_within has_vector_derivative_const)
   have Z: "(F has_vector_derivative 0) (at 0 within {0..})"
     by (rule has_vector_derivative_transform
-        [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=0,
-         OF _ _ D0])
+        [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=0, OF _ _ D0])
        (use zero in auto)
   have eq: "{0..} - {0::real} = {0<..}" by auto
   then have ne: "at (0::real) within {0..} \<noteq> bot"
@@ -540,7 +532,7 @@ corollary halfline_FTC_from_coefficient_support:
   fixes F f :: "real \<Rightarrow> real"
   assumes R: "0 \<le> R"
     and deriv_box: "\<And>t. t \<in> {0..R} \<Longrightarrow>
-      (F has_vector_derivative f t) (at t within {0..R})"
+        (F has_vector_derivative f t) (at t within {0..R})"
     and cont: "continuous_on {0..R} f"
     and coeff_zero: "\<And>t. R \<le> t \<Longrightarrow> F t = 0"
     and deriv_tail: "\<And>t. R < t \<Longrightarrow> (F has_vector_derivative f t) (at t)"
@@ -586,8 +578,7 @@ theorem normal_halfspace_FTC_compact_support:
   fixes F f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes support: "compact (closure
     {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
+    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
     and cont: "\<And>y. continuous_on {0..} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
@@ -647,8 +638,7 @@ lemma normal_halfspace_derivative_integrable:
   fixes F f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes support: "compact (closure
     {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
-    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
+    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> ((\<lambda>s. F s y) has_vector_derivative f t y) (at t)"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
   shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
 proof -
@@ -707,8 +697,7 @@ proof -
   have int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
     by (rule normal_halfspace_derivative_integrable[OF support deriv cont])
   show ?thesis
-    by (rule normal_halfspace_FTC_compact_support
-        [OF support deriv slice int])
+    by (rule normal_halfspace_FTC_compact_support[OF support deriv slice int])
 qed
 
 lemma tangential_halfspace_derivative_integrable_2D:
@@ -731,8 +720,7 @@ proof -
   have DH: "?D \<subseteq> ?H" by auto
   have contD: "continuous_on ?D (case_prod g)"
     by (rule continuous_on_subset[OF cont DH])
-  have zero: "case_prod g p = 0"
-    if H: "p \<in> ?H" and out: "p \<notin> ?D" for p
+  have zero: "case_prod g p = 0" if H: "p \<in> ?H" and out: "p \<notin> ?D" for p
   proof -
     obtain t y where p: "p = (t,y)" by (cases p) auto
     have t: "0 \<le> t" using H p by auto
@@ -762,8 +750,7 @@ theorem tangential_halfspace_integral_zero_2D:
   fixes Q g :: "real \<Rightarrow> real \<Rightarrow> real"
   assumes support: "compact (closure
     {p::real \<times> real. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
-    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
+    and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> ((\<lambda>s. Q t s) has_vector_derivative g t y) (at y)"
     and cont: "\<And>t. 0 \<le> t \<Longrightarrow> continuous_on UNIV (g t)"
     and int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod g)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
@@ -789,7 +776,7 @@ proof -
   have deriv_out: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> {-R..R} \<Longrightarrow> g t y = 0"
    using deriv coeff_out by (meson vector_derivative_zero_off_closed_interval)
   have DH: "{0..} \<times> {-R..R} \<subseteq> {0..} \<times> UNIV" by auto
-  have zero_out: "case_prod g p = 0" 
+  have zero_out: "case_prod g p = 0"
     if "p \<in> {0..} \<times> UNIV" and "p \<notin> {0..} \<times> {-R..R}" for p
   proof -
     obtain t y where p: "p = (t,y)" by (cases p) auto
@@ -809,14 +796,14 @@ theorem Stokes_halfspace_2D_compact_support:
     and support_Q: "compact (closure
       {p::real \<times> real. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
     and cont_P: "\<And>y. continuous_on {0..} (\<lambda>t. P_t t y)"
     and int_P: "set_integrable lborel ({0..} \<times> UNIV) (case_prod P_t)"
     and deriv_Q: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y)"
+        ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y)"
     and cont_Q: "\<And>t. 0 \<le> t \<Longrightarrow> continuous_on UNIV (Q_y t)"
     and int_Q: "set_integrable lborel ({0..} \<times> UNIV) (case_prod Q_y)"
-  shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) = 
+  shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
             - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?H = "{0..} \<times> UNIV"
@@ -841,9 +828,9 @@ theorem Stokes_halfspace_2D_C1:
     and support_Q: "compact (closure
       {p::real \<times> real. 0 \<le> fst p \<and> case_prod Q p \<noteq> 0})"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t)"
     and deriv_Q: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y)"
+        ((\<lambda>s. Q t s) has_vector_derivative Q_y t y) (at y)"
     and cont_P: "continuous_on ({0..} \<times> UNIV) (case_prod P_t)"
     and cont_Q: "continuous_on ({0..} \<times> UNIV) (case_prod Q_y)"
   shows "(LINT p : {0..} \<times> UNIV | lborel.
@@ -856,8 +843,7 @@ proof -
     have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> {0..} \<times> UNIV"
       by auto
     show ?thesis
-      using continuous_on_compose2[OF cont_P pair_cont image]
-      by simp
+      using continuous_on_compose2[OF cont_P pair_cont image] by simp
   qed
   have slice_Q: "continuous_on UNIV (Q_y t)" if t: "0 \<le> t" for t
   proof -
@@ -876,8 +862,7 @@ proof -
         [OF support_Q deriv_Q cont_Q])
   show ?thesis
     by (rule Stokes_halfspace_2D_compact_support
-        [OF support_P support_Q deriv_P slice_P int_P
-            deriv_Q slice_Q int_Q])
+        [OF support_P support_Q deriv_P slice_P int_P deriv_Q slice_Q int_Q])
 qed
 
 end

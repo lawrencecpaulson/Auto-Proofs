@@ -27,20 +27,16 @@ definition disk_cayley :: "bool \<Rightarrow> complex \<Rightarrow> complex" whe
 definition disk_uncayley :: "bool \<Rightarrow> complex \<Rightarrow> complex" where
   "disk_uncayley b w \<equiv> (if b then (w - 1) / (w + 1) else (1 - w) / (1 + w))"
 
-definition complex_to_halfspace ::
-    "complex \<Rightarrow> real \<times> (real ^ 1)" where
+definition complex_to_halfspace :: "complex \<Rightarrow> real \<times> (real ^ 1)" where
   "complex_to_halfspace z \<equiv> (Re z, vec (Im z))"
 
-definition halfspace_to_complex ::
-    "real \<times> (real ^ 1) \<Rightarrow> complex" where
+definition halfspace_to_complex :: "real \<times> (real ^ 1) \<Rightarrow> complex" where
   "halfspace_to_complex x \<equiv> Complex (fst x) ((snd x) $ 1)"
 
-definition disk_to_chart ::
-    "bool \<Rightarrow> complex \<Rightarrow> real \<times> (real ^ 1)" where
+definition disk_to_chart :: "bool \<Rightarrow> complex \<Rightarrow> real \<times> (real ^ 1)" where
   "disk_to_chart b z \<equiv> complex_to_halfspace (disk_cayley b z)"
 
-definition disk_from_chart ::
-    "bool \<Rightarrow> real \<times> (real ^ 1) \<Rightarrow> complex" where
+definition disk_from_chart :: "bool \<Rightarrow> real \<times> (real ^ 1) \<Rightarrow> complex" where
   "disk_from_chart b x \<equiv> disk_uncayley b (halfspace_to_complex x)"
 
 lemma halfspace_complex_inverse [simp]:
@@ -263,8 +259,7 @@ proof -
     using assms
     by (simp add: halfspace_to_complex_def closed_halfspace_def)
   show ?thesis
-    by (simp add: disk_to_chart_def
-      disk_from_chart_def
+    by (simp add: disk_to_chart_def disk_from_chart_def
       disk_cayley_uncayley[OF re])
 qed
 
@@ -352,10 +347,8 @@ proof -
     using x by (simp add: closed_halfspace_def halfspace_to_complex_def)
   show ?thesis
     using disk_cayley_uncayley[OF re, of b]
-    by (simp add: disk_to_chart_def
-      disk_from_chart_def
-      disk_transition_extension_def
-      disk_cayley_other)
+    by (simp add: disk_to_chart_def disk_from_chart_def
+      disk_transition_extension_def disk_cayley_other)
 qed
 
 lemma complex_to_halfspace_bounded_linear:
@@ -432,13 +425,13 @@ qed
 lemma complex_inverse_face_coefficient:
   fixes u :: real
   assumes u: "u \<noteq> 0"
-  shows "- (inverse (Complex 0 u) * inverse (Complex 0 u)) = of_real (inverse (u\<^sup>2))"
+  shows "- (inverse (Complex 0 u) * inverse (Complex 0 u)) = inverse (u\<^sup>2)"
   using u
   by (simp add: complex_eq_iff inverse_complex.sel power2_eq_square divide_inverse)
 
 lemma complex_halfspace_real_scale:
   fixes r :: real and h :: "real \<times> (real ^ 1)"
-  shows "complex_to_halfspace (of_real r * halfspace_to_complex h) = r *\<^sub>R h"
+  shows "complex_to_halfspace (r * halfspace_to_complex h) = r *\<^sub>R h"
   by (cases h)
     (simp add: complex_to_halfspace_def
       halfspace_to_complex_def
@@ -448,8 +441,8 @@ lemma complex_halfspace_real_scale:
 lemma disk_transition_face_has_derivative:
   fixes u :: real
   assumes u: "u \<noteq> 0"
-  shows "(disk_transition_extension has_derivative (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h))
-    (at (0, vec u))"
+  shows "(disk_transition_extension has_derivative
+    (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h)) (at (0, vec u))"
 proof -
   let ?x = "(0,vec u) :: real \<times> (real ^ 1)"
   let ?w = "halfspace_to_complex ?x"
@@ -462,24 +455,23 @@ proof -
       simp
   have dinv: "(inverse has_derivative (\<lambda>h. - (inverse ?w * h * inverse ?w))) (at ?w)"
     by (rule Deriv.has_derivative_inverse'[OF wn])
-  have di: "((\<lambda>x. inverse (halfspace_to_complex x)) has_derivative (\<lambda>h. - (inverse ?w *
-        halfspace_to_complex h * inverse ?w))) (at ?x)"
+  have di: "((\<lambda>x. inverse (halfspace_to_complex x)) has_derivative
+      (\<lambda>h. - (inverse ?w * halfspace_to_complex h * inverse ?w))) (at ?x)"
     using has_derivative_compose[OF dh dinv]
     by (simp add: o_def)
   have dc: "(complex_to_halfspace has_derivative complex_to_halfspace) (at (inverse ?w))"
     by (rule bounded_linear.has_derivative[OF complex_to_halfspace_bounded_linear])
       simp
   have dF: "(disk_transition_extension has_derivative (\<lambda>h. complex_to_halfspace
-        (- (inverse ?w *
-          halfspace_to_complex h * inverse ?w)))) (at ?x)"
+        (- (inverse ?w * halfspace_to_complex h * inverse ?w)))) (at ?x)"
     unfolding disk_transition_extension_def
     using has_derivative_compose[OF di dc]
     by (simp add: o_def)
-  have coeff: "- (inverse ?w * inverse ?w) = of_real (inverse (u\<^sup>2))"
+  have coeff: "- (inverse ?w * inverse ?w) = inverse (u\<^sup>2)"
     using complex_inverse_face_coefficient[OF u]
     by (simp add: w)
   have alg: "- (inverse ?w * halfspace_to_complex h * inverse ?w) =
-               of_real (inverse (u\<^sup>2)) * halfspace_to_complex h" for h
+      inverse (u\<^sup>2) * halfspace_to_complex h" for h
     using local.coeff
     by (metis mult.commute mult.left_commute mult_minus_right)
   have "complex_to_halfspace (- (inverse ?w * halfspace_to_complex h * inverse ?w)) =
@@ -500,15 +492,15 @@ proof -
       simp
   have fp: "(f has_derivative (\<lambda>h. r *\<^sub>R h)) (at (cart_to_product ?x))"
     using f by simp
-  have d1: "((\<lambda>v. f (cart_to_product v)) has_derivative (\<lambda>h. r *\<^sub>R cart_to_product h))
-    (at ?x)"
+  have d1: "((\<lambda>v. f (cart_to_product v)) has_derivative
+      (\<lambda>h. r *\<^sub>R cart_to_product h)) (at ?x)"
     using has_derivative_compose[OF dc fp]
     by (simp add: o_def)
   have dp: "(product_to_cart has_derivative product_to_cart) (at (f p))"
     by (rule bounded_linear.has_derivative[OF product_to_cart_bounded_linear])
       simp
-  have d2: "(cart_map_of_product f has_derivative (\<lambda>h. product_to_cart
-        (r *\<^sub>R cart_to_product h))) (at ?x)"
+  have d2: "(cart_map_of_product f has_derivative
+      (\<lambda>h. product_to_cart (r *\<^sub>R cart_to_product h))) (at ?x)"
     unfolding cart_map_of_product_def
     using has_derivative_compose[OF d1] dp
     by (simp add: o_def)

@@ -15,6 +15,6 @@ identifies the local coordinate sign. The separate staged entry
 cutoff results.
 
 Principal results are in `BoundaryIntegration/Global_Gluing.thy`,
-`One_Dimensional_Integration.thy`, `BoundaryIntegration/Disk_Stokes.thy`, and
-`BoundaryIntegration/Green_Form.thy`. The session builds its PDF document
-from `document/root.tex`.
+`One_Dimensional_Integration.thy`, and `BoundaryIntegration/Disk_Stokes.thy`.
+The disk theory also contains the Green-form theorem. The session builds its
+PDF document from `document/root.tex`.

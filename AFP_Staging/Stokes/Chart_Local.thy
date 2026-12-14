@@ -3,10 +3,8 @@ theory Chart_Local
 begin
 
 definition zero_extend_halfspace ::
-    "(real \<times> 'a) set \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
-      real \<Rightarrow> 'a \<Rightarrow> real"
-  where "zero_extend_halfspace U F t y =
-    (if (t,y) \<in> U then F t y else 0)"
+    "(real \<times> 'a) set \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real"
+  where "zero_extend_halfspace U F t y = (if (t,y) \<in> U then F t y else 0)"
 
 text \<open>
   At the boundary of a half-space, the normal derivative is naturally
@@ -21,14 +19,12 @@ lemma vector_derivative_zero_on_halfline_within:
     and zero: "\<And>s. 0 \<le> s \<Longrightarrow> F s = 0"
   shows "f = 0"
 proof -
-  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0)
-      (at t within {0..})"
+  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at t within {0..})"
     by (rule has_vector_derivative_at_within)
        (rule has_vector_derivative_const)
   have Z: "(F has_vector_derivative 0) (at t within {0..})"
     by (rule has_vector_derivative_transform
-        [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=t,
-         OF _ _ D0])
+        [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=t, OF _ _ D0])
        (use t zero in auto)
   have ne: "at t within {0..} \<noteq> bot"
   proof (cases "t = 0")
@@ -53,27 +49,22 @@ lemma normal_halfspace_derivative_integrable_within:
   assumes support: "compact (closure
     {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
     and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..})"
+        ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
   shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
 proof -
-  have ex: "\<exists>R. 0 < R \<and>
-    (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0) \<and>
-    (\<forall>t y. 0 \<le> t \<longrightarrow>
-      y \<notin> ball 0 R \<longrightarrow> F t y = 0)"
+  have ex: "\<exists>R. 0 < R \<and> (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0) \<and>
+      (\<forall>t y. 0 \<le> t \<longrightarrow> y \<notin> ball 0 R \<longrightarrow> F t y = 0)"
   proof (rule compact_halfspace_support_bound[OF support])
     fix R assume R: "0 < R"
       and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow>
-        y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
+      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
     show ?thesis
       by (rule exI[where x=R]) (use R upper side in auto)
   qed
   then obtain R where R: "0 < R"
     and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-    and side: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
+    and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
     by auto
   let ?D = "{0..R} \<times> cball (0::'a) R"
   let ?H = "({0..}::real set) \<times> (UNIV::'a set)"
@@ -82,8 +73,7 @@ proof -
   have DH: "?D \<subseteq> ?H" by auto
   have contD: "continuous_on ?D (case_prod f)"
     by (rule continuous_on_subset[OF cont DH])
-  have zero: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow>
-      case_prod f p = 0"
+  have zero: "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod f p = 0"
   proof -
     fix p :: "real \<times> 'a"
     assume H: "p \<in> ?H" and out: "p \<notin> ?D"
@@ -92,8 +82,7 @@ proof -
     show "case_prod f p = 0"
     proof (cases "R < t")
       case True
-      have D: "((\<lambda>s. F s y) has_vector_derivative f t y)
-          (at t within {0..})"
+      have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
         by (rule deriv[OF t])
       have at_eq: "at t within {0..} = at t"
         by (rule at_within_open_subset[where S="{0<..}"])
@@ -110,14 +99,12 @@ proof -
         using out p t by auto
       have notball: "y \<notin> ball 0 R"
         using outY by auto
-      have D: "((\<lambda>s. F s y) has_vector_derivative f t y)
-          (at t within {0..})"
+      have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
         by (rule deriv[OF t])
       have zeroF: "\<And>s. 0 \<le> s \<Longrightarrow> F s y = 0"
         using side[OF _ notball] by auto
       have "f t y = 0"
-        by (rule vector_derivative_zero_on_halfline_within
-            [OF t D zeroF])
+        by (rule vector_derivative_zero_on_halfline_within[OF t D zeroF])
       then show ?thesis by (simp add: p)
     qed
   qed
@@ -131,19 +118,16 @@ theorem normal_halfspace_FTC_within:
   assumes support: "compact (closure
     {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod F p \<noteq> 0})"
     and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..})"
+        ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
     and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
     - (\<integral>y. F 0 y \<partial>lborel)"
 proof -
-  have ex: "\<exists>R. 0 < R \<and>
-    (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0)"
+  have ex: "\<exists>R. 0 < R \<and> (\<forall>t y. R \<le> t \<longrightarrow> F t y = 0)"
   proof (rule compact_halfspace_support_bound[OF support])
     fix R assume R: "0 < R"
       and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
-      and side: "\<And>t y. 0 \<le> t \<Longrightarrow>
-        y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
+      and side: "\<And>t y. 0 \<le> t \<Longrightarrow> y \<notin> ball 0 R \<Longrightarrow> F t y = 0"
     show ?thesis
       by (rule exI[where x=R]) (use R upper in auto)
   qed
@@ -151,16 +135,13 @@ proof -
     and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
     by auto
   have deriv_box: "\<And>y t. y \<in> UNIV \<Longrightarrow> t \<in> {0..R} \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..R})"
+      ((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..R})"
   proof -
     fix y :: 'a and t :: real
     assume "y \<in> UNIV" and t: "t \<in> {0..R}"
-    have D: "((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..})"
+    have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
       by (rule deriv) (use t in auto)
-    show "((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..R})"
+    show "((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..R})"
       by (rule has_vector_derivative_within_subset[OF D]) auto
   qed
   have slice: "\<And>y. continuous_on {0..} (\<lambda>t. f t y)"
@@ -168,15 +149,13 @@ proof -
     fix y :: 'a
     have pair_cont: "continuous_on {0..} (\<lambda>t. (t,y))"
       by (intro continuous_intros)
-    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq>
-        ({0..}::real set) \<times> (UNIV::'a set)"
+    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> ({0..}::real set) \<times> (UNIV::'a set)"
       by auto
     have "continuous_on {0..} (\<lambda>t. case_prod f (t,y))"
       by (rule continuous_on_compose2[OF cont pair_cont image])
     then show "continuous_on {0..} (\<lambda>t. f t y)" by simp
   qed
-  have cont_box: "\<And>y. y \<in> UNIV \<Longrightarrow>
-      continuous_on {0..R} (\<lambda>t. f t y)"
+  have cont_box: "\<And>y. y \<in> UNIV \<Longrightarrow> continuous_on {0..R} (\<lambda>t. f t y)"
     by (rule continuous_on_subset[OF slice]) auto
   have int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
     by (rule normal_halfspace_derivative_integrable_within
@@ -185,14 +164,12 @@ proof -
     by (rule set_integrable_subset[OF int]) (auto intro: borel_Times)
   have end_zero: "\<And>y. y \<in> UNIV \<Longrightarrow> F R y = 0"
     using upper by simp
-  have tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> UNIV \<Longrightarrow>
-      f t y = 0"
+  have tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> UNIV \<Longrightarrow> f t y = 0"
   proof -
     fix t :: real and y :: 'a
     assume rt: "R < t" and "y \<in> UNIV"
     have t: "0 \<le> t" using R rt by auto
-    have D: "((\<lambda>s. F s y) has_vector_derivative f t y)
-        (at t within {0..})"
+    have D: "((\<lambda>s. F s y) has_vector_derivative f t y) (at t within {0..})"
       by (rule deriv[OF t])
     have at_eq: "at t within {0..} = at t"
       by (rule at_within_open_subset[where S="{0<..}"])
@@ -206,8 +183,7 @@ proof -
   have "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
       - (LINT y : UNIV | lborel. F 0 y)"
     by (rule normal_halfspace_FTC
-        [OF less_imp_le[OF R] deriv_box cont_box int_box
-            end_zero tail_zero])
+        [OF less_imp_le[OF R] deriv_box cont_box int_box end_zero tail_zero])
   then show ?thesis by (simp add: set_lebesgue_integral_def)
 qed
 
@@ -231,8 +207,7 @@ proof (unfold continuous_on_open_invariant, intro allI impI)
     unfolding continuous_on_open_invariant by blast
   have op: "open ((A \<inter> U) \<union> (B \<inter> W))"
     using open_A open_B open_U open_W by auto
-  have eq: "((A \<inter> U) \<union> (B \<inter> W)) \<inter> H =
-      f -` C \<inter> H"
+  have eq: "((A \<inter> U) \<union> (B \<inter> W)) \<inter> H = f -` C \<inter> H"
     using cover eq_A eq_B by blast
   show "\<exists>A. open A \<and> A \<inter> H = f -` C \<inter> H"
     using op eq by blast
@@ -244,8 +219,7 @@ lemma continuous_on_zero_extension_relative:
     and compact_K: "compact K"
     and KU: "K \<subseteq> U"
     and cont: "continuous_on (H \<inter> U) F"
-    and zero: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow>
-      x \<notin> K \<Longrightarrow> F x = 0"
+    and zero: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow> x \<notin> K \<Longrightarrow> F x = 0"
   shows "continuous_on H (\<lambda>x. if x \<in> U then F x else 0)"
 proof -
   let ?E = "\<lambda>x. if x \<in> U then F x else 0"
@@ -275,10 +249,8 @@ qed
 lemma compact_support_zero_extension_relative:
   fixes F :: "'a::euclidean_space \<Rightarrow> real"
   assumes compact_K: "compact K"
-    and zero: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow>
-      x \<notin> K \<Longrightarrow> F x = 0"
-  shows "compact (closure
-    {x. x \<in> H \<and> (if x \<in> U then F x else 0) \<noteq> 0})"
+    and zero: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow> x \<notin> K \<Longrightarrow> F x = 0"
+  shows "compact (closure {x. x \<in> H \<and> (if x \<in> U then F x else 0) \<noteq> 0})"
 proof -
   let ?S = "{x. x \<in> H \<and> (if x \<in> U then F x else 0) \<noteq> 0}"
   have sub: "?S \<subseteq> K"
@@ -290,8 +262,7 @@ qed
 
 lemma set_integral_zero_extension:
   fixes f :: "'a \<Rightarrow> real"
-  shows "(LINT x : H | M. if x \<in> U then f x else 0) =
-    (LINT x : H \<inter> U | M. f x)"
+  shows "(LINT x : H | M. if x \<in> U then f x else 0) = (LINT x : H \<inter> U | M. f x)"
   unfolding set_lebesgue_integral_def
   by (rule Bochner_Integration.integral_cong[OF refl])
      (auto simp: indicator_def)
@@ -306,26 +277,21 @@ lemma zero_extend_vector_derivative_along:
     and t: "t \<in> S"
     and path_H: "\<And>s. s \<in> S \<Longrightarrow> c s \<in> H"
     and deriv: "c t \<in> U \<Longrightarrow>
-      ((\<lambda>s. F (c s)) has_vector_derivative g (c t))
-        (at t within S)"
-    and zero_F: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow>
-      x \<notin> K \<Longrightarrow> F x = 0"
-  shows "((\<lambda>s. if c s \<in> U then F (c s) else 0)
-      has_vector_derivative
-        (if c t \<in> U then g (c t) else 0)) (at t within S)"
+        ((\<lambda>s. F (c s)) has_vector_derivative g (c t)) (at t within S)"
+    and zero_F: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow> x \<notin> K \<Longrightarrow> F x = 0"
+  shows "((\<lambda>s. if c s \<in> U then F (c s) else 0) has_vector_derivative
+    (if c t \<in> U then g (c t) else 0)) (at t within S)"
 proof (cases "c t \<in> U")
   case True
   have op: "open (c -` U)"
-    using continuous_open_preimage[OF cont_c open_UNIV open_U]
-    by simp
+    using continuous_open_preimage[OF cont_c open_UNIV open_U] by simp
   have tin: "t \<in> c -` U" using True by simp
   obtain d where d: "0 < d" and ball: "ball t d \<subseteq> c -` U"
     by (rule openE[OF op tin])
-  have D: "((\<lambda>s. F (c s)) has_vector_derivative g (c t))
-      (at t within S)"
+  have D: "((\<lambda>s. F (c s)) has_vector_derivative g (c t)) (at t within S)"
     by (rule deriv[OF True])
-  have "((\<lambda>s. if c s \<in> U then F (c s) else 0)
-      has_vector_derivative g (c t)) (at t within S)"
+  have "((\<lambda>s. if c s \<in> U then F (c s) else 0) has_vector_derivative
+      g (c t)) (at t within S)"
   proof (rule has_vector_derivative_transform_within[OF D d t])
     fix s assume "s \<in> S" and near: "dist s t < d"
     have "s \<in> ball t d" using near by (simp add: dist_commute)
@@ -345,12 +311,11 @@ next
   obtain d where d: "0 < d"
     and ball: "ball t d \<subseteq> c -` (- K)"
     by (rule openE[OF op tin])
-  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0)
-      (at t within S)"
+  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at t within S)"
     by (rule has_vector_derivative_at_within)
        (rule has_vector_derivative_const)
-  have D: "((\<lambda>s. if c s \<in> U then F (c s) else 0)
-      has_vector_derivative 0) (at t within S)"
+  have D: "((\<lambda>s. if c s \<in> U then F (c s) else 0) has_vector_derivative
+      0) (at t within S)"
   proof (rule has_vector_derivative_transform_within[OF D0 d t])
     fix s assume s: "s \<in> S" and near: "dist s t < d"
     have "s \<in> ball t d" using near by (simp add: dist_commute)
@@ -372,29 +337,24 @@ lemma vector_derivative_zero_on_relative_open:
     and ne: "at t within S \<noteq> bot"
     and path_H: "\<And>s. s \<in> S \<Longrightarrow> c s \<in> H"
     and point: "c t \<in> U" "c t \<notin> K"
-    and deriv: "((\<lambda>s. F (c s)) has_vector_derivative g)
-      (at t within S)"
-    and zero_F: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow>
-      x \<notin> K \<Longrightarrow> F x = 0"
+    and deriv: "((\<lambda>s. F (c s)) has_vector_derivative g) (at t within S)"
+    and zero_F: "\<And>x. x \<in> H \<Longrightarrow> x \<in> U \<Longrightarrow> x \<notin> K \<Longrightarrow> F x = 0"
   shows "g = 0"
 proof -
   let ?W = "U - K"
   have open_W: "open ?W"
     using open_U closed_K by auto
   have op: "open (c -` ?W)"
-    using continuous_open_preimage[OF cont_c open_UNIV open_W]
-    by simp
+    using continuous_open_preimage[OF cont_c open_UNIV open_W] by simp
   have tin: "t \<in> c -` ?W"
     using point by simp
   obtain d where d: "0 < d"
     and ball: "ball t d \<subseteq> c -` ?W"
     by (rule openE[OF op tin])
-  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0)
-      (at t within S)"
+  have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at t within S)"
     by (rule has_vector_derivative_at_within)
        (rule has_vector_derivative_const)
-  have Z: "((\<lambda>s. F (c s)) has_vector_derivative 0)
-      (at t within S)"
+  have Z: "((\<lambda>s. F (c s)) has_vector_derivative 0) (at t within S)"
   proof (rule has_vector_derivative_transform_within[OF D0 d t])
     fix s assume s: "s \<in> S" and near: "dist s t < d"
     have "s \<in> ball t d" using near by (simp add: dist_commute)
@@ -431,15 +391,12 @@ lemma normal_zero_extension_derivative:
   assumes open_U: "open U"
     and compact_K: "compact K"
     and KU: "K \<subseteq> U"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
     and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative G t y)
-        (at t within {0..})"
+        ((\<lambda>s. F s y) has_vector_derivative G t y) (at t within {0..})"
     and t: "0 \<le> t"
-  shows "((\<lambda>s. if (s,y) \<in> U then F s y else 0)
-    has_vector_derivative
-      (if (t,y) \<in> U then G t y else 0)) (at t within {0..})"
+  shows "((\<lambda>s. if (s,y) \<in> U then F s y else 0) has_vector_derivative
+    (if (t,y) \<in> U then G t y else 0)) (at t within {0..})"
 proof -
   let ?c = "\<lambda>s. (s,y)"
   have "closed K"
@@ -447,8 +404,7 @@ proof -
   have cont_c: "continuous_on UNIV ?c"
     by (intro continuous_intros)
   have D: "((\<lambda>s. if ?c s \<in> U then case_prod F (?c s) else 0)
-      has_vector_derivative
-        (if ?c t \<in> U then case_prod G (?c t) else 0))
+      has_vector_derivative (if ?c t \<in> U then case_prod G (?c t) else 0))
       (at t within {0..})"
   proof (rule zero_extend_vector_derivative_along
       [OF open_U \<open>closed K\<close> KU cont_c])
@@ -473,11 +429,9 @@ lemma normal_local_derivative_zero_outside_support:
   fixes F G :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes open_U: "open U"
     and compact_K: "compact K"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
     and deriv: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative G t y)
-        (at t within {0..})"
+        ((\<lambda>s. F s y) has_vector_derivative G t y) (at t within {0..})"
     and t: "0 \<le> t"
     and pU: "(t,y) \<in> U"
     and pK: "(t,y) \<notin> K"
@@ -517,18 +471,13 @@ theorem normal_zero_extension_C1:
   assumes open_U: "open U"
     and compact_K: "compact K"
     and K_chart: "K \<subseteq> ({0..} \<times> UNIV) \<inter> U"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
     and deriv_F: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
-      ((\<lambda>s. F s y) has_vector_derivative G t y)
-        (at t within {0..})"
-    and cont_G: "continuous_on (({0..} \<times> UNIV) \<inter> U)
-      (case_prod G)"
-  shows "compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and>
+        ((\<lambda>s. F s y) has_vector_derivative G t y) (at t within {0..})"
+    and cont_G: "continuous_on (({0..} \<times> UNIV) \<inter> U) (case_prod G)"
+  shows "compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and>
         case_prod (zero_extend_halfspace U F) p \<noteq> 0})"
-    and "continuous_on ({0..} \<times> UNIV)
-      (case_prod (zero_extend_halfspace U G))"
+    and "continuous_on ({0..} \<times> UNIV) (case_prod (zero_extend_halfspace U G))"
     and "\<And>t y. 0 \<le> t \<Longrightarrow>
       ((\<lambda>s. zero_extend_halfspace U F s y) has_vector_derivative
         zero_extend_halfspace U G t y) (at t within {0..})"
@@ -537,19 +486,15 @@ proof -
   have KU: "K \<subseteq> U" using K_chart by auto
   have E_support: "compact (closure
     {p. p \<in> ?H \<and> (if p \<in> U then case_prod F p else 0) \<noteq> 0})"
-    by (rule compact_support_zero_extension_relative
-        [OF compact_K zero_F])
+    by (rule compact_support_zero_extension_relative[OF compact_K zero_F])
   have support_set_eq:
-    "{p::real \<times> 'a. 0 \<le> fst p \<and>
-        case_prod (zero_extend_halfspace U F) p \<noteq> 0} =
+    "{p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (zero_extend_halfspace U F) p \<noteq> 0} =
       {p. p \<in> ?H \<and> (if p \<in> U then case_prod F p else 0) \<noteq> 0}"
     by (rule set_eqI) (case_tac x, simp add: zero_extend_halfspace_def)
-  show "compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and>
+  show "compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and>
         case_prod (zero_extend_halfspace U F) p \<noteq> 0})"
     by (subst support_set_eq, rule E_support)
-  have zero_G: "\<And>p. p \<in> ?H \<Longrightarrow> p \<in> U \<Longrightarrow>
-      p \<notin> K \<Longrightarrow> case_prod G p = 0"
+  have zero_G: "\<And>p. p \<in> ?H \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod G p = 0"
   proof -
     fix p :: "real \<times> 'a"
     assume H: "p \<in> ?H" and pU: "p \<in> U" and pK: "p \<notin> K"
@@ -561,8 +506,7 @@ proof -
          (use pU pK p in auto)
     then show "case_prod G p = 0" by (simp add: p)
   qed
-  have E_cont: "continuous_on ?H
-      (\<lambda>p. if p \<in> U then case_prod G p else 0)"
+  have E_cont: "continuous_on ?H (\<lambda>p. if p \<in> U then case_prod G p else 0)"
     by (rule continuous_on_zero_extension_relative
         [OF open_U compact_K KU cont_G zero_G])
   show "continuous_on ?H (case_prod (zero_extend_halfspace U G))"
@@ -570,7 +514,7 @@ proof -
     fix p :: "real \<times> 'a"
     assume "p \<in> ?H"
     show "(if p \<in> U then case_prod G p else 0) =
-      case_prod (zero_extend_halfspace U G) p"
+        case_prod (zero_extend_halfspace U G) p"
       by (cases p) (simp add: zero_extend_halfspace_def)
   qed
   fix t :: real and y :: 'a
@@ -585,11 +529,9 @@ qed
 lemma basis_slice_reconstruct:
   fixes b y :: "'a::euclidean_space"
   assumes b: "b \<in> Basis"
-  shows "(\<Sum>j\<in>Basis.
-    ((\<lambda>k. y \<bullet> k)(b:=y \<bullet> b)) j *\<^sub>R j) = y"
+  shows "(\<Sum>j\<in>Basis. ((\<lambda>k. y \<bullet> k)(b:=y \<bullet> b)) j *\<^sub>R j) = y"
 proof -
-  have update: "((\<lambda>k. y \<bullet> k)(b:=y \<bullet> b)) =
-      (\<lambda>k. y \<bullet> k)"
+  have update: "((\<lambda>k. y \<bullet> k)(b:=y \<bullet> b)) = (\<lambda>k. y \<bullet> k)"
     by auto
   show ?thesis by (simp add: update euclidean_representation)
 qed
@@ -601,20 +543,15 @@ lemma tangential_zero_extension_derivative:
     and open_U: "open U"
     and compact_K: "compact K"
     and KU: "K \<subseteq> U"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
       ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+        has_vector_derivative G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and t: "0 \<le> t"
   shows "((\<lambda>u. if (t,\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j) \<in> U
-      then F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j) else 0)
-    has_vector_derivative
+      then F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j) else 0) has_vector_derivative
       (if (t,\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U
-       then G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) else 0))
-      (at s)"
+       then G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) else 0)) (at s)"
 proof -
   let ?line = "\<lambda>u. \<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j"
   let ?c = "\<lambda>u. (t, ?line u)"
@@ -625,8 +562,7 @@ proof -
        (rule continuous_on_const,
         rule basis_slice_continuous[OF b])
   have D: "((\<lambda>u. if ?c u \<in> U then case_prod F (?c u) else 0)
-      has_vector_derivative
-        (if ?c s \<in> U then case_prod G (?c s) else 0))
+      has_vector_derivative (if ?c s \<in> U then case_prod G (?c s) else 0))
       (at s within UNIV)"
   proof (rule zero_extend_vector_derivative_along
       [OF open_U \<open>closed K\<close> KU cont_c])
@@ -653,13 +589,10 @@ lemma tangential_local_derivative_zero_outside_support:
   assumes b: "b \<in> Basis"
     and open_U: "open U"
     and compact_K: "compact K"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
-    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and deriv: "\<And>t v s. 0 \<le> t \<Longrightarrow> (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
       ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+        has_vector_derivative G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     and t: "0 \<le> t"
     and pU: "(t,y) \<in> U"
     and pK: "(t,y) \<notin> K"
@@ -710,44 +643,31 @@ theorem tangential_zero_extension_C1:
     and open_U: "open U"
     and compact_K: "compact K"
     and K_chart: "K \<subseteq> ({0..} \<times> UNIV) \<inter> U"
-    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow>
-      p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
-    and deriv_F: "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
+    and zero_F: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod F p = 0"
+    and deriv_F: "\<And>t v s. 0 \<le> t \<Longrightarrow> (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U \<Longrightarrow>
       ((\<lambda>u. F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-    and cont_G: "continuous_on (({0..} \<times> UNIV) \<inter> U)
-      (case_prod G)"
-  shows "compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and>
+        has_vector_derivative G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and cont_G: "continuous_on (({0..} \<times> UNIV) \<inter> U) (case_prod G)"
+  shows "compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and>
         case_prod (zero_extend_halfspace U F) p \<noteq> 0})"
-    and "continuous_on ({0..} \<times> UNIV)
-      (case_prod (zero_extend_halfspace U G))"
-    and "\<And>t v s. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>u. zero_extend_halfspace U F t
-          (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          zero_extend_halfspace U G t
-            (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and "continuous_on ({0..} \<times> UNIV) (case_prod (zero_extend_halfspace U G))"
+    and "\<And>t v s. 0 \<le> t \<Longrightarrow> ((\<lambda>u. zero_extend_halfspace U F t
+          (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j)) has_vector_derivative
+          zero_extend_halfspace U G t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
 proof -
   let ?H = "{0..} \<times> UNIV :: (real \<times> 'a) set"
   have KU: "K \<subseteq> U" using K_chart by auto
   have E_support: "compact (closure
     {p. p \<in> ?H \<and> (if p \<in> U then case_prod F p else 0) \<noteq> 0})"
-    by (rule compact_support_zero_extension_relative
-        [OF compact_K zero_F])
+    by (rule compact_support_zero_extension_relative[OF compact_K zero_F])
   have support_set_eq:
-    "{p::real \<times> 'a. 0 \<le> fst p \<and>
-        case_prod (zero_extend_halfspace U F) p \<noteq> 0} =
+    "{p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (zero_extend_halfspace U F) p \<noteq> 0} =
       {p. p \<in> ?H \<and> (if p \<in> U then case_prod F p else 0) \<noteq> 0}"
     by (rule set_eqI) (case_tac x, simp add: zero_extend_halfspace_def)
-  show "compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and>
+  show "compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and>
         case_prod (zero_extend_halfspace U F) p \<noteq> 0})"
     by (subst support_set_eq, rule E_support)
-  have zero_G: "\<And>p. p \<in> ?H \<Longrightarrow> p \<in> U \<Longrightarrow>
-      p \<notin> K \<Longrightarrow> case_prod G p = 0"
+  have zero_G: "\<And>p. p \<in> ?H \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K \<Longrightarrow> case_prod G p = 0"
   proof -
     fix p :: "real \<times> 'a"
     assume H: "p \<in> ?H" and pU: "p \<in> U" and pK: "p \<notin> K"
@@ -759,8 +679,7 @@ proof -
          (use pU pK p in auto)
     then show "case_prod G p = 0" by (simp add: p)
   qed
-  have E_cont: "continuous_on ?H
-      (\<lambda>p. if p \<in> U then case_prod G p else 0)"
+  have E_cont: "continuous_on ?H (\<lambda>p. if p \<in> U then case_prod G p else 0)"
     by (rule continuous_on_zero_extension_relative
         [OF open_U compact_K KU cont_G zero_G])
   show "continuous_on ?H (case_prod (zero_extend_halfspace U G))"
@@ -768,13 +687,12 @@ proof -
     fix p :: "real \<times> 'a"
     assume "p \<in> ?H"
     show "(if p \<in> U then case_prod G p else 0) =
-      case_prod (zero_extend_halfspace U G) p"
+        case_prod (zero_extend_halfspace U G) p"
       by (cases p) (simp add: zero_extend_halfspace_def)
   qed
   fix t :: real and v :: "'a \<Rightarrow> real" and s :: real
   assume t: "0 \<le> t"
-  show "((\<lambda>u. zero_extend_halfspace U F t
-        (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
+  show "((\<lambda>u. zero_extend_halfspace U F t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
       has_vector_derivative zero_extend_halfspace U G t
         (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
     unfolding zero_extend_halfspace_def
@@ -789,20 +707,16 @@ theorem Stokes_halfspace_basis_sum_within:
     and support_P: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod P p \<noteq> 0})"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow>
-      ((\<lambda>s. P s y) has_vector_derivative P_t t y)
-        (at t within {0..})"
+        ((\<lambda>s. P s y) has_vector_derivative P_t t y) (at t within {0..})"
     and cont_P: "continuous_on ({0..} \<times> UNIV) (case_prod P_t)"
-    and support_Q: "\<And>b. b \<in> B \<Longrightarrow> compact (closure
-      {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (Q b) p \<noteq> 0})"
+    and support_Q: "\<And>b. b \<in> B \<Longrightarrow>
+        compact (closure {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod (Q b) p \<noteq> 0})"
     and deriv_Q: "\<And>b t v s. b \<in> B \<Longrightarrow> 0 \<le> t \<Longrightarrow>
       ((\<lambda>u. Q b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
-        has_vector_derivative
-          Q_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-    and cont_Q: "\<And>b. b \<in> B \<Longrightarrow>
-      continuous_on ({0..} \<times> UNIV) (case_prod (Q_b b))"
+        has_vector_derivative Q_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
+    and cont_Q: "\<And>b. b \<in> B \<Longrightarrow> continuous_on ({0..} \<times> UNIV) (case_prod (Q_b b))"
   shows "(LINT p : {0..} \<times> UNIV | lborel.
-    case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y)) p) =
-    - (\<integral>y. P 0 y \<partial>lborel)"
+    case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y)) p) = - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   let ?H = "{0..} \<times> UNIV"
   let ?S = "\<lambda>t y. \<Sum>b\<in>B. Q_b b t y"
@@ -812,8 +726,7 @@ proof -
   have int_P: "set_integrable lborel ?H (case_prod P_t)"
     by (rule normal_halfspace_derivative_integrable_within
         [OF support_P deriv_P cont_P])
-  have int_Q: "\<And>b. b \<in> B \<Longrightarrow>
-      set_integrable lborel ?H (case_prod (Q_b b))"
+  have int_Q: "\<And>b. b \<in> B \<Longrightarrow> set_integrable lborel ?H (case_prod (Q_b b))"
   proof -
     fix b assume bB: "b \<in> B"
     show "set_integrable lborel ?H (case_prod (Q_b b))"
@@ -823,22 +736,19 @@ proof -
   qed
   have h_int: "\<And>b. b \<in> B \<Longrightarrow> integrable lborel (?h b)"
     using int_Q by (simp add: set_integrable_def)
-  have fun_eq: "(\<lambda>p. indicator ?H p *\<^sub>R case_prod ?S p) =
-      (\<lambda>p. \<Sum>b\<in>B. ?h b p)"
+  have fun_eq: "(\<lambda>p. indicator ?H p *\<^sub>R case_prod ?S p) = (\<lambda>p. \<Sum>b\<in>B. ?h b p)"
     by (rule ext) (auto simp: split_def sum_distrib_left)
   have int_S: "set_integrable lborel ?H (case_prod ?S)"
     unfolding set_integrable_def fun_eq
     by (rule Bochner_Integration.integrable_sum[OF h_int])
   have sum_zero: "(LINT p : ?H | lborel. case_prod ?S p) = 0"
   proof -
-    have "(LINT p : ?H | lborel. case_prod ?S p) =
-        (\<Sum>b\<in>B. \<integral>p. ?h b p \<partial>lborel)"
+    have "(LINT p : ?H | lborel. case_prod ?S p) = (\<Sum>b\<in>B. \<integral>p. ?h b p \<partial>lborel)"
       unfolding set_lebesgue_integral_def fun_eq
       by (rule Bochner_Integration.integral_sum[OF h_int])
     also have "\<dots> = 0"
     proof -
-      have each: "\<And>b. b \<in> B \<Longrightarrow>
-          (\<integral>p. ?h b p \<partial>lborel) = 0"
+      have each: "\<And>b. b \<in> B \<Longrightarrow> (\<integral>p. ?h b p \<partial>lborel) = 0"
       proof -
         fix b assume bB: "b \<in> B"
         show "(\<integral>p. ?h b p \<partial>lborel) = 0"
@@ -852,15 +762,13 @@ proof -
     qed
     finally show ?thesis .
   qed
-  have split: "(LINT p : ?H | lborel.
-      case_prod (\<lambda>t y. P_t t y - ?S t y) p) =
+  have split: "(LINT p : ?H | lborel. case_prod (\<lambda>t y. P_t t y - ?S t y) p) =
     (LINT p : ?H | lborel. case_prod P_t p) -
     (LINT p : ?H | lborel. case_prod ?S p)"
     using int_P int_S
     by (simp add: set_lebesgue_integral_def set_integrable_def
       algebra_simps split_def)
-  have normal: "(LINT p : ?H | lborel. case_prod P_t p) =
-      - (\<integral>y. P 0 y \<partial>lborel)"
+  have normal: "(LINT p : ?H | lborel. case_prod P_t p) = - (\<integral>y. P 0 y \<partial>lborel)"
     by (rule normal_halfspace_FTC_within[OF support_P deriv_P cont_P])
   show ?thesis using split normal sum_zero by simp
 qed

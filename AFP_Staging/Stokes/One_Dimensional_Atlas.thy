@@ -14,14 +14,12 @@ proof -
     by (rule compact_imp_bounded[OF support])
   obtain R where R: "0 < R"
     and bound: "closure ?S \<subseteq> ball 0 R"
-    using bounded_subset_ballD[OF bounded, of 0]
-    by auto
+    using bounded_subset_ballD[OF bounded, of 0] by auto
   have zero_F: "F t = 0" if "R \<le> t" for t
   proof (rule ccontr)
     assume "F t \<noteq> 0"
     then have "t \<in> closure ?S"
-      using that R closure_subset[of ?S]
-      by auto
+      using that R closure_subset[of ?S] by auto
     then have "t \<in> ball 0 R"
       using bound by auto
     then show False
@@ -67,7 +65,8 @@ proof -
   let ?dE = "\<lambda>t. if t \<in> U then g t else 0"
   have zeroU: "F t = 0" if "t \<in> {0..}" "t \<in> U" "t \<notin> K" for t
     by (rule zeroF) (use that C in auto)
-  have dE: "(?E has_vector_derivative ?dE t) (at t within {0..})" if t: "0 \<le> t" for t
+  have dE: "(?E has_vector_derivative ?dE t) (at t within {0..})"
+    if t: "0 \<le> t" for t
   proof -
     have raw: "((\<lambda>s. if id s \<in> U then F (id s) else 0) has_vector_derivative
         (if id t \<in> U then g (id t) else 0)) (at t within {0..})"
@@ -114,27 +113,27 @@ proof -
 qed
 
 lemma one_dimensional_boundary_partition_sum:
-  fixes eps :: "'i \<Rightarrow> real"
-    and sigma :: "'v \<Rightarrow> real"
-    and phi :: "'i \<Rightarrow> 'v \<Rightarrow> real"
-    and omega :: "'v \<Rightarrow> real"
+  fixes \<epsilon> :: "'i \<Rightarrow> real"
+    and \<sigma> :: "'v \<Rightarrow> real"
+    and \<phi> :: "'i \<Rightarrow> 'v \<Rightarrow> real"
+    and \<omega> :: "'v \<Rightarrow> real"
   assumes finiteF: "finite F"
     and finiteB: "finite B"
     and face_point: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> point i \<in> B"
-    and sign: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> eps i = sigma (point i)"
-    and unity: "\<And>p. p \<in> B \<Longrightarrow> omega p \<noteq> 0 \<Longrightarrow>
-      (\<Sum>i\<in>F. if face i \<and> point i = p then phi i p else 0) = 1"
-  shows "(\<Sum>i\<in>F. if face i then - eps i * phi i (point i) * omega (point i) else 0) =
-    finite_boundary_zero_integral B (\<lambda>p. - sigma p * omega p)"
+    and sign: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> \<epsilon> i = \<sigma> (point i)"
+    and unity: "\<And>p. p \<in> B \<Longrightarrow> \<omega> p \<noteq> 0 \<Longrightarrow>
+        (\<Sum>i\<in>F. if face i \<and> point i = p then \<phi> i p else 0) = 1"
+  shows "(\<Sum>i\<in>F. if face i then - \<epsilon> i * \<phi> i (point i) * \<omega> (point i) else 0) =
+    finite_boundary_zero_integral B (\<lambda>p. - \<sigma> p * \<omega> p)"
 proof -
-  let ?weight = "\<lambda>i p. if face i \<and> point i = p then phi i p else 0"
-  let ?boundary = "\<lambda>p. - sigma p * omega p"
-  let ?term = "\<lambda>i. if face i then - eps i * phi i (point i) * omega (point i) else 0"
+  let ?weight = "\<lambda>i p. if face i \<and> point i = p then \<phi> i p else 0"
+  let ?boundary = "\<lambda>p. - \<sigma> p * \<omega> p"
+  let ?term = "\<lambda>i. if face i then - \<epsilon> i * \<phi> i (point i) * \<omega> (point i) else 0"
   have each: "?term i = (\<Sum>p\<in>B. ?weight i p * ?boundary p)" if "i \<in> F" for i
   proof (cases "face i")
     case True
     have "(\<Sum>p\<in>B. ?weight i p * ?boundary p) =
-          (\<Sum>p\<in>B. if point i = p then phi i p * ?boundary p else 0)"
+        (\<Sum>p\<in>B. if point i = p then \<phi> i p * ?boundary p else 0)"
       by (intro sum.cong) (auto simp: True)
     with True face_point[OF that] sign[OF that] show ?thesis
       by (simp add: sum.delta'[OF finiteB] ac_simps)
@@ -146,6 +145,59 @@ proof -
   also have "\<dots> = (\<Sum>p\<in>B. ?boundary p)"
     by (intro sum.cong) (use unity in force)+
   finally show ?thesis by (simp add: finite_boundary_zero_integral_def)
+qed
+
+subsection \<open>Gluing a finite atlas\<close>
+
+theorem Stokes_one_dimensional_finite_atlas_gluing:
+  fixes \<epsilon> :: "'i \<Rightarrow> real"
+    and \<sigma> :: "'v \<Rightarrow> real"
+    and \<phi> :: "'i \<Rightarrow> 'v \<Rightarrow> real"
+    and \<omega> :: "'v \<Rightarrow> real"
+    and G g :: "'i \<Rightarrow> real \<Rightarrow> real"
+  assumes finiteF: "finite F"
+    and finiteB: "finite B"
+    and openC: "\<And>i. i \<in> F \<Longrightarrow> openin (top_of_set {0::real..}) (C i)"
+    and compactK: "\<And>i. i \<in> F \<Longrightarrow> compact (K i)"
+    and KC: "\<And>i. i \<in> F \<Longrightarrow> K i \<subseteq> C i"
+    and zeroG: "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow> t \<notin> K i \<Longrightarrow> G i t = 0"
+    and deriv: "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow>
+        (G i has_vector_derivative g i t) (at t within {0..})"
+    and cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on (C i) (g i)"
+    and face: "\<And>i. i \<in> F \<Longrightarrow> face i \<longleftrightarrow> 0 \<in> C i"
+    and face_point: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> point i \<in> B"
+    and boundary_value: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> G i 0 =
+        \<phi> i (point i) * \<omega> (point i)"
+    and sign: "\<And>i. i \<in> F \<Longrightarrow> face i \<Longrightarrow> \<epsilon> i = \<sigma> (point i)"
+    and unity: "\<And>p. p \<in> B \<Longrightarrow> \<omega> p \<noteq> 0 \<Longrightarrow>
+        (\<Sum>i\<in>F. if face i \<and> point i = p then \<phi> i p else 0) = 1"
+  shows "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+    finite_boundary_zero_integral B (\<lambda>p. - \<sigma> p * \<omega> p)"
+proof -
+  have local: "(LINT t : C i | lborel. g i t) = (if face i then - G i 0 else 0)"
+    if i: "i \<in> F" for i
+  proof -
+    have eq: "(LINT t : C i | lborel. g i t) =
+        finite_boundary_zero_integral ({0::real} \<inter> C i) (\<lambda>_. - G i 0)"
+      by (rule Stokes_one_dimensional_chart_C1
+        [OF openC[OF i] compactK[OF i] KC[OF i]
+          zeroG[OF i] deriv[OF i] cont[OF i]])
+    show ?thesis
+      using eq face[OF i]
+      by (auto simp: finite_boundary_zero_integral_def)
+  qed
+  have body: "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+      (\<Sum>i\<in>F. if face i then - \<epsilon> i * \<phi> i (point i) * \<omega> (point i) else 0)"
+      using local boundary_value
+      by (intro sum.cong[OF refl]) (auto simp: algebra_simps)
+  show ?thesis
+    using body
+      one_dimensional_boundary_partition_sum
+        [where F=F and B=B and face=face and
+          point=point and \<epsilon>=\<epsilon> and \<sigma>=\<sigma>
+          and \<phi>=\<phi> and \<omega>=\<omega>,
+          OF finiteF finiteB face_point sign unity]
+    by simp
 qed
 
 end

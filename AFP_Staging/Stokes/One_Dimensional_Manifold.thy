@@ -1,5 +1,5 @@
 theory One_Dimensional_Manifold
-  imports One_Dimensional_Atlas_Gluing
+  imports One_Dimensional_Atlas
     "HOL-Analysis.Change_Of_Vars"
     "HOL-Analysis.Higher_Differentiability_Multi"
     "HOL-Analysis.Abstract_Topological_Spaces"
@@ -8,53 +8,40 @@ begin
 theorem oriented_real_integral_change_of_variables:
   fixes g :: "real \<Rightarrow> real"
     and g' :: "real \<Rightarrow> real \<Rightarrow> real"
-    and alpha beta :: "real \<Rightarrow> real"
+    and \<alpha> \<beta> :: "real \<Rightarrow> real"
   assumes measurable: "S \<in> sets lebesgue"
-    and derivative: "\<And>x. x \<in> S \<Longrightarrow>
-      (g has_derivative g' x) (at x within S)"
+    and derivative: "\<And>x. x \<in> S \<Longrightarrow> (g has_derivative g' x) (at x within S)"
     and injective: "inj_on g S"
-    and integrable: "beta absolutely_integrable_on (g ` S)"
-    and chart_sign: "eps_j * eps_j = 1"
-    and oriented: "\<And>x. x \<in> S \<Longrightarrow>
-      \<bar>eucl.det (g' x)\<bar> =
-        eps_i * eps_j * eucl.det (g' x)"
-    and compatible: "\<And>x. x \<in> S \<Longrightarrow>
-      alpha x = eucl.det (g' x) * beta (g x)"
-  shows "eps_i * integral S alpha =
-    eps_j * integral (g ` S) beta"
+    and integrable: "\<beta> absolutely_integrable_on (g ` S)"
+    and chart_sign: "\<epsilon>_j * \<epsilon>_j = 1"
+    and oriented: "\<And>x. x \<in> S \<Longrightarrow> \<bar>eucl.det (g' x)\<bar> = \<epsilon>_i * \<epsilon>_j * eucl.det (g' x)"
+    and compatible: "\<And>x. x \<in> S \<Longrightarrow> \<alpha> x = eucl.det (g' x) * \<beta> (g x)"
+  shows "\<epsilon>_i * integral S \<alpha> = \<epsilon>_j * integral (g ` S) \<beta>"
 proof -
-  have change: "integral (g ` S) beta =
-    integral S (\<lambda>x.
-      \<bar>eucl.det (g' x)\<bar> *\<^sub>R beta (g x))"
-  proof (rule integral_change_of_variables
-      [where f=beta and g=g and g'=g' and S=S])
+  have change: "integral (g ` S) \<beta> =
+      integral S (\<lambda>x. \<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x))"
+  proof (rule integral_change_of_variables[where f=\<beta> and g=g and g'=g' and S=S])
     show "S \<in> sets lebesgue"
       by (rule measurable)
-    show "\<And>x. x \<in> S \<Longrightarrow>
-      (g has_derivative g' x) (at x within S)"
+    show "\<And>x. x \<in> S \<Longrightarrow> (g has_derivative g' x) (at x within S)"
       by (rule derivative)
     show "inj_on g S"
       by (rule injective)
-    show "beta absolutely_integrable_on g ` S \<or>
-      (\<lambda>x. \<bar>eucl.det (g' x)\<bar> *\<^sub>R beta (g x))
-        absolutely_integrable_on S"
+    show "\<beta> absolutely_integrable_on g ` S \<or>
+        (\<lambda>x. \<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x)) absolutely_integrable_on S"
       using integrable by blast
   qed
-  have pointwise: "eps_i * alpha x =
-      eps_j * (\<bar>eucl.det (g' x)\<bar> *\<^sub>R beta (g x))"
+  have pointwise: "\<epsilon>_i * \<alpha> x = \<epsilon>_j * (\<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x))"
     if x: "x \<in> S" for x
   proof -
-    have "eps_j * \<bar>eucl.det (g' x)\<bar> =
-        eps_i * eucl.det (g' x)"
+    have "\<epsilon>_j * \<bar>eucl.det (g' x)\<bar> = \<epsilon>_i * eucl.det (g' x)"
       using oriented[OF x] chart_sign
       by (simp add: mult_ac)
     then show ?thesis
       by (simp add: compatible[OF x] mult_ac)
   qed
-  have "integral S (\<lambda>x. eps_i * alpha x) =
-      integral S (\<lambda>x.
-        eps_j *
-          (\<bar>eucl.det (g' x)\<bar> *\<^sub>R beta (g x)))"
+  have "integral S (\<lambda>x. \<epsilon>_i * \<alpha> x) =
+      integral S (\<lambda>x. \<epsilon>_j * (\<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x)))"
     by (rule integral_cong) (use pointwise in auto)
   then show ?thesis
     by (simp add: change)
@@ -114,34 +101,31 @@ proof -
     using open_C by (auto simp: openin_open)
   have xU: "?x \<in> U" and xH: "?x \<in> {0..}"
     using xC U by auto
-  obtain e :: real where e: "0 < e"
-    "cball ?x e \<subseteq> U"
+  obtain \<epsilon> :: real where \<epsilon>: "0 < \<epsilon>"
+    "cball ?x \<epsilon> \<subseteq> U"
     using open_contains_cball[THEN iffD1, OF U(1)]
       xU by blast
-  let ?Bc = "ball ?x e \<inter> {0..}"
-  let ?Kc = "cball ?x e \<inter> {0..}"
+  let ?Bc = "ball ?x \<epsilon> \<inter> {0..}"
+  let ?Kc = "cball ?x \<epsilon> \<inter> {0..}"
   let ?V = "from_chart ` ?Bc"
   let ?K = "from_chart ` ?Kc"
-  have ballU: "ball ?x e \<subseteq> U"
-    using e(2) by auto
-  have Bc: "?Bc = C \<inter> ball ?x e"
+  have ballU: "ball ?x \<epsilon> \<subseteq> U"
+    using \<epsilon>(2) by auto
+  have Bc: "?Bc = C \<inter> ball ?x \<epsilon>"
     using ballU U(2) by auto
   have Kc: "?Kc \<subseteq> C"
-    using e(2) U(2) by auto
+    using \<epsilon>(2) U(2) by auto
   have Bopen: "openin (top_of_set C) ?Bc"
     using Bc
-    by (auto simp: openin_open
-      intro!: exI[of _ "ball ?x e"])
-  have inv_homeo: "homeomorphism C D
-      from_chart to_chart"
+    by (auto simp: openin_open intro!: exI[of _ "ball ?x \<epsilon>"])
+  have inv_homeo: "homeomorphism C D from_chart to_chart"
     by (rule homeomorphism_symD[OF homeo])
   have Vopen_D: "openin (top_of_set D) ?V"
-    by (rule homeomorphism_imp_open_map
-      [OF inv_homeo Bopen])
+    by (rule homeomorphism_imp_open_map[OF inv_homeo Bopen])
   have Vopen: "openin (top_of_set M) ?V"
     by (rule openin_trans[OF Vopen_D open_D])
   have xB: "?x \<in> ?Bc"
-    using e(1) xH by simp
+    using \<epsilon>(1) xH by simp
   have pV: "p \<in> ?V"
     using to_from[OF p] xB by (metis imageI)
   have compactKc: "compact ?Kc"
@@ -171,14 +155,10 @@ locale halfline_atlas =
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and from_chart :: "'i \<Rightarrow> real \<Rightarrow> 'a"
   assumes chart: "\<And>i. i \<in> I \<Longrightarrow>
-      halfline_chart M (D i) (C i)
-        (to_chart i) (from_chart i)"
+      halfline_chart M (D i) (C i) (to_chart i) (from_chart i)"
     and cover: "M \<subseteq> (\<Union>i\<in>I. D i)"
-    and face_compatible: "\<And>i j p.
-      i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-      p \<in> D i \<Longrightarrow> p \<in> D j \<Longrightarrow>
-      (to_chart i p = 0 \<longleftrightarrow>
-        to_chart j p = 0)"
+    and face_compatible: "\<And>i j p. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> p \<in> D i \<Longrightarrow>
+        p \<in> D j \<Longrightarrow> (to_chart i p = 0 \<longleftrightarrow> to_chart j p = 0)"
 begin
 
 definition overlap where
@@ -195,27 +175,22 @@ lemma overlap_subset_codomain:
 
 lemma overlap_preimage:
   assumes i: "i \<in> I"
-  shows "overlap i j =
-    {t\<in>C i. from_chart i t \<in> D j}"
+  shows "overlap i j = {t\<in>C i. from_chart i t \<in> D j}"
 proof
-  show "overlap i j \<subseteq>
-    {t\<in>C i. from_chart i t \<in> D j}"
+  show "overlap i j \<subseteq> {t\<in>C i. from_chart i t \<in> D j}"
     using halfline_chart.chart_image[OF chart[OF i]]
       halfline_chart.to_from[OF chart[OF i]]
     by (auto simp: overlap_def)
-  show "{t\<in>C i. from_chart i t \<in> D j}
-      \<subseteq> overlap i j"
+  show "{t\<in>C i. from_chart i t \<in> D j} \<subseteq> overlap i j"
   proof
     fix t assume t: "t \<in> {t\<in>C i. from_chart i t \<in> D j}"
     have p: "from_chart i t \<in> D i"
-      using t halfline_chart.inverse_image[OF chart[OF i]]
-      by auto
+      using t halfline_chart.inverse_image[OF chart[OF i]] by auto
     have "to_chart i (from_chart i t) = t"
       by (rule halfline_chart.from_to[OF chart[OF i]])
          (use t in auto)
     moreover have
-      "to_chart i (from_chart i t) \<in>
-        to_chart i ` (D i \<inter> D j)"
+      "to_chart i (from_chart i t) \<in> to_chart i ` (D i \<inter> D j)"
       using p t by blast
     ultimately have "t \<in> to_chart i ` (D i \<inter> D j)"
       by simp
@@ -229,8 +204,7 @@ lemma overlap_open:
   shows "openin (top_of_set (C i)) (overlap i j)"
 proof -
   have di: "D i \<subseteq> M"
-    by (rule halfline_chart.domain_subset_carrier
-      [OF chart[OF i]])
+    by (rule halfline_chart.domain_subset_carrier[OF chart[OF i]])
   have dj: "openin (top_of_set M) (D j)"
     by (rule halfline_chart.open_D[OF chart[OF j]])
   have rel: "openin (top_of_set (D i)) (D i \<inter> D j)"
@@ -238,20 +212,17 @@ proof -
     by (auto simp: openin_open)
   show ?thesis
     by (rule homeomorphism_imp_open_map
-      [OF halfline_chart.homeo[OF chart[OF i]] rel,
-        folded overlap_def])
+      [OF halfline_chart.homeo[OF chart[OF i]] rel, folded overlap_def])
 qed
 
 lemma overlap_measurable:
   assumes i: "i \<in> I" and j: "j \<in> I"
   shows "overlap i j \<in> sets lebesgue"
 proof -
-  have measurable_halfline:
-      "{0::real..} \<in> sets lebesgue"
+  have measurable_halfline: "{0::real..} \<in> sets lebesgue"
     by (simp add: sets_completionI_sets sets_lborel)
   have measurable_C: "C i \<in> sets lebesgue"
-    by (rule lebesgue_openin
-      [OF halfline_chart.open_C[OF chart[OF i]]
+    by (rule lebesgue_openin[OF halfline_chart.open_C[OF chart[OF i]]
         measurable_halfline])
   show ?thesis
     using overlap_open[OF i j] measurable_C
@@ -291,8 +262,7 @@ qed
 lemma transition_point:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and t: "t \<in> overlap i j"
-  shows "from_chart j (transition i j t) =
-    from_chart i t"
+  shows "from_chart j (transition i j t) = from_chart i t"
 proof -
   have p: "from_chart i t \<in> D j"
     using t overlap_preimage[OF i] by auto
@@ -313,8 +283,7 @@ proof (rule inj_onI)
     by (rule transition_inverse[OF i j x])
   have y_id: "transition j i (transition i j y) = y"
     by (rule transition_inverse[OF i j y])
-  have "transition j i (transition i j x) =
-      transition j i (transition i j y)"
+  have "transition j i (transition i j x) = transition j i (transition i j y)"
     using eq by simp
   then show "x = y"
     using x_id y_id by argo
@@ -341,8 +310,7 @@ proof
     have "transition i j (transition j i t) = t"
       by (rule transition_inverse[OF j i t])
     moreover have
-      "transition i j (transition j i t) \<in>
-        transition i j ` overlap i j"
+      "transition i j (transition j i t) \<in> transition i j ` overlap i j"
       using p by blast
     ultimately have "t \<in> transition i j ` overlap i j"
       by simp
@@ -351,9 +319,7 @@ proof
 qed
 
 definition boundary_carrier where
-  "boundary_carrier =
-    {p\<in>M. \<exists>i\<in>I.
-      p \<in> D i \<and> to_chart i p = 0}"
+  "boundary_carrier = {p\<in>M. \<exists>i\<in>I. p \<in> D i \<and> to_chart i p = 0}"
 
 definition interior_carrier where
   "interior_carrier = M - boundary_carrier"
@@ -370,16 +336,14 @@ lemma boundary_subset_carrier:
 lemma boundary_chart_classify:
   assumes i: "i \<in> I"
     and p: "p \<in> D i"
-  shows "p \<in> boundary_carrier \<longleftrightarrow>
-    to_chart i p = 0"
+  shows "p \<in> boundary_carrier \<longleftrightarrow> to_chart i p = 0"
 proof
   assume "p \<in> boundary_carrier"
   then obtain j where j: "j \<in> I" "p \<in> D j"
     "to_chart j p = 0"
     by (auto simp: boundary_carrier_def)
   show "to_chart i p = 0"
-    using face_compatible[OF i j(1) p j(2)] j(3)
-    by simp
+    using face_compatible[OF i j(1) p j(2)] j(3) by simp
 next
   assume "to_chart i p = 0"
   moreover have "p \<in> M"
@@ -431,51 +395,41 @@ proof -
   have eqD: "boundary_carrier \<inter> D i = {p}"
     by (rule boundary_chart_singleton[OF i(1) pDi])
   have eq: "{p} = boundary_carrier \<inter> U"
-    using eqD U boundary_subset_carrier
-    by auto
+    using eqD U boundary_subset_carrier by auto
   show ?thesis
     unfolding eq
     using U(1) by (auto simp: openin_open)
 qed
 
 lemma boundary_discrete:
-  "discrete_topology boundary_carrier =
-    top_of_set boundary_carrier"
-  by (simp add: discrete_topology_unique
-    boundary_singleton_open)
+  "discrete_topology boundary_carrier = top_of_set boundary_carrier"
+  by (simp add: discrete_topology_unique boundary_singleton_open)
 
 lemma chart_interior_open:
   assumes i: "i \<in> I"
-  shows "openin (top_of_set M)
-    {p\<in>D i. 0 < to_chart i p}"
+  shows "openin (top_of_set M) {p\<in>D i. 0 < to_chart i p}"
 proof -
   have d_open: "openin (top_of_set M) (D i)"
     by (rule halfline_chart.open_D[OF chart[OF i]])
   have cont: "continuous_on (D i) (to_chart i)"
-    by (rule halfline_chart.chart_continuous
-      [OF chart[OF i]])
+    by (rule halfline_chart.chart_continuous[OF chart[OF i]])
   have U_open: "open ({0<..}::real set)"
     by simp
-  have rel: "openin (top_of_set (D i))
-      (D i \<inter> (to_chart i) -` {0<..})"
+  have rel: "openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` {0<..})"
     using cont U_open
     by (simp add: continuous_openin_preimage_eq)
-  have "openin (top_of_set M)
-      (D i \<inter> (to_chart i) -` {0<..})"
+  have "openin (top_of_set M) (D i \<inter> (to_chart i) -` {0<..})"
     by (rule openin_trans[OF rel d_open])
   moreover have
-      "D i \<inter> (to_chart i) -` {0<..} =
-        {p\<in>D i. 0 < to_chart i p}"
+      "D i \<inter> (to_chart i) -` {0<..} = {p\<in>D i. 0 < to_chart i p}"
     by auto
   ultimately show ?thesis by simp
 qed
 
 lemma interior_carrier_union:
-  "interior_carrier =
-    (\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p})"
+  "interior_carrier = (\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p})"
 proof
-  show "interior_carrier \<subseteq>
-    (\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p})"
+  show "interior_carrier \<subseteq> (\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p})"
   proof
     fix p assume p: "p \<in> interior_carrier"
     then have "p \<in> M"
@@ -491,13 +445,10 @@ proof
       using p boundary_chart_classify[OF i]
       by (auto simp: interior_carrier_def)
     with nonnegative show
-      "p \<in> (\<Union>i\<in>I.
-        {p\<in>D i. 0 < to_chart i p})"
+      "p \<in> (\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p})"
       using i by auto
   qed
-  show "(\<Union>i\<in>I.
-      {p\<in>D i. 0 < to_chart i p}) \<subseteq>
-      interior_carrier"
+  show "(\<Union>i\<in>I. {p\<in>D i. 0 < to_chart i p}) \<subseteq> interior_carrier"
     using domain_subset_carrier
       boundary_chart_classify
     by (auto simp: interior_carrier_def)
@@ -532,8 +483,7 @@ proof (unfold locally_compact_space_def, intro ballI)
     using V(3,5) domain_subset_carrier[OF i(1)]
     by (simp add: compactin_subtopology)
   then show "\<exists>U K. openin (top_of_set M) U \<and>
-      compactin (top_of_set M) K \<and>
-      p \<in> U \<and> U \<subseteq> K"
+      compactin (top_of_set M) K \<and> p \<in> U \<and> U \<subseteq> K"
     using V by blast
 qed
 
@@ -541,8 +491,7 @@ lemma carrier_Hausdorff:
   "Hausdorff_space (top_of_set M)"
 proof (unfold Hausdorff_space_def, intro allI impI)
   fix p q
-  assume pq: "p \<in> topspace (top_of_set M) \<and>
-      q \<in> topspace (top_of_set M) \<and> p \<noteq> q"
+  assume pq: "p \<in> topspace (top_of_set M) \<and> q \<in> topspace (top_of_set M) \<and> p \<noteq> q"
   obtain U V where UV: "open U" "open V"
     "p \<in> U" "q \<in> V" "U \<inter> V = {}"
     using separation_t2[of p q] pq by blast
@@ -558,12 +507,9 @@ proof (unfold Hausdorff_space_def, intro allI impI)
   have qQ: "q \<in> ?Q" using pq UV(4) by simp
   have disjoint: "disjnt ?P ?Q"
     using UV(5) unfolding disjnt_def by blast
-  show "\<exists>P Q.
-      openin (top_of_set M) P \<and>
-      openin (top_of_set M) Q \<and>
-      p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"],
-        rule exI[where x="?Q"])
+  show "\<exists>P Q. openin (top_of_set M) P \<and>
+      openin (top_of_set M) Q \<and> p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
+    by (rule exI[where x="?P"], rule exI[where x="?Q"])
        (intro conjI openP openQ pP qQ disjoint)
 qed
 
@@ -575,19 +521,13 @@ proof -
   have compM: "compactin (top_of_set M) K"
     using compact KM
     by (simp add: compactin_subtopology)
-  have compMB:
-      "compactin (top_of_set M)
-        (K \<inter> boundary_carrier)"
-    by (rule compact_Int_closedin
-      [OF compM boundary_carrier_closed])
-  have compB:
-      "compactin (top_of_set boundary_carrier)
-        (K \<inter> boundary_carrier)"
+  have compMB: "compactin (top_of_set M) (K \<inter> boundary_carrier)"
+    by (rule compact_Int_closedin[OF compM boundary_carrier_closed])
+  have compB: "compactin (top_of_set boundary_carrier) (K \<inter> boundary_carrier)"
     using compMB
     by (simp add: compactin_subtopology)
   have comp_discrete:
-      "compactin (discrete_topology boundary_carrier)
-        (K \<inter> boundary_carrier)"
+      "compactin (discrete_topology boundary_carrier) (K \<inter> boundary_carrier)"
     using compB
     by (simp add: boundary_discrete)
   show ?thesis
@@ -603,16 +543,13 @@ lemma compact_chart_subcover:
 proof -
   have compactM: "compactin (top_of_set M) K"
     using compact KM by (simp add: compactin_subtopology)
-  have open_cover:
-    "\<And>U. U \<in> D ` I \<Longrightarrow>
-      openin (top_of_set M) U"
+  have open_cover: "\<And>U. U \<in> D ` I \<Longrightarrow> openin (top_of_set M) U"
     using halfline_chart.open_D[OF chart] by auto
   have coverK: "K \<subseteq> \<Union>(D ` I)"
     using KM cover by auto
   obtain T where T: "finite T" "T \<subseteq> D ` I"
     "K \<subseteq> \<Union>T"
-    using compactinD[OF compactM open_cover coverK]
-    by blast
+    using compactinD[OF compactM open_cover coverK] by blast
   obtain F where F: "F \<subseteq> I" "finite F"
     "D ` F = T"
     using finite_subset_image[OF T(1,2)] by blast
@@ -622,9 +559,7 @@ proof -
 qed
 
 definition selected_boundary where
-  "selected_boundary F =
-    (\<lambda>i. from_chart i 0) `
-      {i\<in>F. 0 \<in> C i}"
+  "selected_boundary F = (\<lambda>i. from_chart i 0) ` {i\<in>F. 0 \<in> C i}"
 
 lemma selected_boundary_finite:
   assumes "finite F"
@@ -657,14 +592,11 @@ qed
 lemma selected_boundary_on_compact_support:
   assumes FI: "F \<subseteq> I"
     and coverF: "K \<subseteq> (\<Union>i\<in>F. D i)"
-  shows "K \<inter> selected_boundary F =
-    K \<inter> boundary_carrier"
+  shows "K \<inter> selected_boundary F = K \<inter> boundary_carrier"
 proof
-  show "K \<inter> selected_boundary F \<subseteq>
-    K \<inter> boundary_carrier"
+  show "K \<inter> selected_boundary F \<subseteq> K \<inter> boundary_carrier"
     using selected_boundary_subset[OF FI] by auto
-  show "K \<inter> boundary_carrier \<subseteq>
-    K \<inter> selected_boundary F"
+  show "K \<inter> boundary_carrier \<subseteq> K \<inter> selected_boundary F"
   proof
     fix p assume p: "p \<in> K \<inter> boundary_carrier"
     then obtain i where i: "i \<in> F" "p \<in> D i"
@@ -696,61 +628,38 @@ locale oriented_C1_halfline_atlas =
     and C :: "'i \<Rightarrow> real set"
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and from_chart :: "'i \<Rightarrow> real \<Rightarrow> 'a" +
-  fixes eps :: "'i \<Rightarrow> real"
-    and transition_deriv ::
-      "'i \<Rightarrow> 'i \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real"
-  assumes chart_sign: "\<And>i. i \<in> I \<Longrightarrow>
-      eps i * eps i = 1"
+  fixes \<epsilon> :: "'i \<Rightarrow> real"
+    and transition_deriv :: "'i \<Rightarrow> 'i \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real"
+  assumes chart_sign: "\<And>i. i \<in> I \<Longrightarrow> \<epsilon> i * \<epsilon> i = 1"
     and transition_differentiable:
-      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-        t \<in> overlap i j \<Longrightarrow>
-        (transition i j has_derivative
-          transition_deriv i j t)
-          (at t within overlap i j)"
+      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> t \<in> overlap i j \<Longrightarrow> (transition i j has_derivative
+        transition_deriv i j t) (at t within overlap i j)"
     and transition_oriented:
-      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-        t \<in> overlap i j \<Longrightarrow>
+      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> t \<in> overlap i j \<Longrightarrow>
         \<bar>eucl.det (transition_deriv i j t)\<bar> =
-          eps i * eps j *
-            eucl.det (transition_deriv i j t)"
+          \<epsilon> i * \<epsilon> j * eucl.det (transition_deriv i j t)"
     and local_transition_C1:
-      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-        t \<in> overlap i j \<Longrightarrow>
-        \<exists>U F. open U \<and> t \<in> U \<and>
-          Ck_on 1 F U \<and>
-          (\<forall>s\<in>U \<inter> overlap i j.
-            F s = transition i j s)"
+      "\<And>i j t. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> t \<in> overlap i j \<Longrightarrow> \<exists>U F. open U \<and> t \<in> U \<and>
+        Ck_on 1 F U \<and> (\<forall>s\<in>U \<inter> overlap i j. F s = transition i j s)"
     and boundary_chart_sign:
-      "\<And>i j p. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-        p \<in> boundary_carrier \<Longrightarrow>
-        p \<in> D i \<Longrightarrow> p \<in> D j \<Longrightarrow>
-        eps i = eps j"
+      "\<And>i j p. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> p \<in> boundary_carrier \<Longrightarrow> p \<in> D i \<Longrightarrow> p \<in> D j \<Longrightarrow> \<epsilon> i =
+        \<epsilon> j"
 begin
 
 lemma oriented_transition_integral:
-  fixes alpha beta :: "real \<Rightarrow> real"
+  fixes \<alpha> \<beta> :: "real \<Rightarrow> real"
   assumes i: "i \<in> I" and j: "j \<in> I"
-    and integrable:
-      "beta absolutely_integrable_on overlap j i"
-    and compatible: "\<And>t. t \<in> overlap i j \<Longrightarrow>
-      alpha t =
-        eucl.det (transition_deriv i j t) *
-          beta (transition i j t)"
-  shows "eps i * integral (overlap i j) alpha =
-    eps j * integral (overlap j i) beta"
+    and integrable: "\<beta> absolutely_integrable_on overlap j i"
+    and compatible: "\<And>t. t \<in> overlap i j \<Longrightarrow> \<alpha> t =
+        eucl.det (transition_deriv i j t) * \<beta> (transition i j t)"
+  shows "\<epsilon> i * integral (overlap i j) \<alpha> = \<epsilon> j * integral (overlap j i) \<beta>"
 proof -
-  have change: "eps i * integral (overlap i j) alpha =
-      eps j *
-        integral (transition i j ` overlap i j) beta"
-    by (rule oriented_real_integral_change_of_variables
-      [where g="transition i j"
-        and g'="transition_deriv i j"
-        and S="overlap i j" and alpha=alpha
-        and beta=beta and eps_i="eps i"
-        and eps_j="eps j",
-        OF overlap_measurable[OF i j]
-          transition_differentiable[OF i j]
-          transition_injective[OF i j]])
+  have change: "\<epsilon> i * integral (overlap i j) \<alpha> =
+      \<epsilon> j * integral (transition i j ` overlap i j) \<beta>"
+    by (rule oriented_real_integral_change_of_variables[where g="transition i j"
+        and g'="transition_deriv i j" and S="overlap i j" and \<alpha>=\<alpha>
+        and \<beta>=\<beta> and \<epsilon>_i="\<epsilon> i" and \<epsilon>_j="\<epsilon> j", OF overlap_measurable[OF i j]
+          transition_differentiable[OF i j] transition_injective[OF i j]])
        (use integrable chart_sign[OF j]
          transition_oriented[OF i j] compatible
          transition_image[OF i j] in auto)
@@ -760,91 +669,62 @@ qed
 
 definition boundary_orientation where
   "boundary_orientation p =
-    (SOME s. \<exists>i\<in>I.
-      p \<in> D i \<and> to_chart i p = 0 \<and>
-      s = - eps i)"
+    (SOME s. \<exists>i\<in>I. p \<in> D i \<and> to_chart i p = 0 \<and> s = - \<epsilon> i)"
 
 lemma boundary_orientation_chart:
   assumes p: "p \<in> boundary_carrier"
     and i: "i \<in> I" "p \<in> D i"
-  shows "boundary_orientation p = - eps i"
+  shows "boundary_orientation p = - \<epsilon> i"
 proof -
   have zero: "to_chart i p = 0"
     using boundary_chart_classify[OF i] p by auto
-  have witness: "\<exists>k\<in>I. p \<in> D k \<and>
-      to_chart k p = 0 \<and> - eps i = - eps k"
+  have witness: "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> - \<epsilon> i = - \<epsilon> k"
     using i zero by blast
-  have unique: "s = - eps i"
-    if "\<exists>k\<in>I.
-      p \<in> D k \<and> to_chart k p = 0 \<and>
-      s = - eps k" for s
-    using that boundary_chart_sign[OF i(1) _ p i(2)]
-    by auto
+  have unique: "s = - \<epsilon> i"
+    if "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> s = - \<epsilon> k" for s
+    using that boundary_chart_sign[OF i(1) _ p i(2)] by auto
   show ?thesis
     unfolding boundary_orientation_def
     by (rule someI2
-      [where P="\<lambda>s. \<exists>k\<in>I.
-        p \<in> D k \<and> to_chart k p = 0 \<and>
-        s = - eps k" and a="- eps i",
+      [where P="\<lambda>s. \<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> s = - \<epsilon> k" and a="- \<epsilon> i",
         OF witness unique])
 qed
 
 theorem oriented_one_dimensional_finite_atlas_stokes:
-  fixes omega :: "'a \<Rightarrow> real"
-    and phi :: "'i \<Rightarrow> 'a \<Rightarrow> real"
+  fixes \<omega> :: "'a \<Rightarrow> real"
+    and \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and G g :: "'i \<Rightarrow> real \<Rightarrow> real"
   assumes finiteF: "finite F"
     and FI: "F \<subseteq> I"
     and coverF: "K \<subseteq> (\<Union>i\<in>F. D i)"
-    and omega_support: "\<And>p. p \<in> M \<Longrightarrow>
-      p \<notin> K \<Longrightarrow> omega p = 0"
-    and partition: "\<And>p. p \<in> K
-      \<Longrightarrow> (\<Sum>i\<in>F. phi i p) = 1"
-    and phi_outside: "\<And>i p. i \<in> F \<Longrightarrow>
-      p \<in> M \<Longrightarrow> p \<notin> D i
-      \<Longrightarrow> phi i p = 0"
-    and compactL: "\<And>i. i \<in> F \<Longrightarrow>
-      compact (L i)"
-    and LC: "\<And>i. i \<in> F \<Longrightarrow>
-      L i \<subseteq> C i"
-    and zeroG: "\<And>i t. i \<in> F \<Longrightarrow>
-      t \<in> C i \<Longrightarrow> t \<notin> L i
-      \<Longrightarrow> G i t = 0"
-    and deriv: "\<And>i t. i \<in> F \<Longrightarrow>
-      t \<in> C i \<Longrightarrow>
-      (G i has_vector_derivative g i t)
-        (at t within {0..})"
-    and cont: "\<And>i. i \<in> F \<Longrightarrow>
-      continuous_on (C i) (g i)"
-    and boundary_value: "\<And>i. i \<in> F \<Longrightarrow>
-      0 \<in> C i \<Longrightarrow>
-      G i 0 =
-        phi i (from_chart i 0) *
-          omega (from_chart i 0)"
-  shows "(\<Sum>i\<in>F.
-      eps i *
-        (LINT t : C i | lborel. g i t)) =
-    finite_boundary_zero_integral
-      (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * omega p)"
+    and \<omega>_support: "\<And>p. p \<in> M \<Longrightarrow> p \<notin> K \<Longrightarrow> \<omega> p = 0"
+    and partition: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
+    and \<phi>_outside: "\<And>i p. i \<in> F \<Longrightarrow> p \<in> M \<Longrightarrow> p \<notin> D i \<Longrightarrow> \<phi> i p = 0"
+    and compactL: "\<And>i. i \<in> F \<Longrightarrow> compact (L i)"
+    and LC: "\<And>i. i \<in> F \<Longrightarrow> L i \<subseteq> C i"
+    and zeroG: "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow> t \<notin> L i \<Longrightarrow> G i t = 0"
+    and deriv: "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow>
+        (G i has_vector_derivative g i t) (at t within {0..})"
+    and cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on (C i) (g i)"
+    and boundary_value: "\<And>i. i \<in> F \<Longrightarrow> 0 \<in> C i \<Longrightarrow> G i 0 =
+        \<phi> i (from_chart i 0) * \<omega> (from_chart i 0)"
+  shows "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+    finite_boundary_zero_integral (K \<inter> boundary_carrier)
+      (\<lambda>p. boundary_orientation p * \<omega> p)"
 proof -
   let ?B = "selected_boundary F"
   have finiteB: "finite ?B"
     by (rule selected_boundary_finite[OF finiteF])
   have subsetB: "?B \<subseteq> boundary_carrier"
     by (rule selected_boundary_subset[OF FI])
-  have unity: "(\<Sum>i\<in>F.
-      if 0 \<in> C i \<and> from_chart i 0 = p
-      then phi i p else 0) = 1"
-    if p: "p \<in> ?B" and nz: "omega p \<noteq> 0"
-    for p
+  have unity: "(\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = 1"
+    if p: "p \<in> ?B" and nz: "\<omega> p \<noteq> 0" for p
   proof -
     have pM: "p \<in> M"
       using subsetB p boundary_subset_carrier by auto
     have "p \<in> K"
-      using omega_support[OF pM] nz by auto
-    have eq: "(if 0 \<in> C i \<and> from_chart i 0 = p
-        then phi i p else 0) = phi i p"
+      using \<omega>_support[OF pM] nz by auto
+    have eq: "(if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = \<phi> i p"
       if iF: "i \<in> F" for i
     proof (cases "p \<in> D i")
       case True
@@ -865,72 +745,46 @@ proof -
       have pM: "p \<in> M"
         using subsetB p boundary_subset_carrier by auto
       then show ?thesis
-        using phi_outside[OF iF pM False]
-        by simp
+        using \<phi>_outside[OF iF pM False] by simp
     qed
-    have "(\<Sum>i\<in>F.
-      if 0 \<in> C i \<and> from_chart i 0 = p
-      then phi i p else 0) =
-      (\<Sum>i\<in>F. phi i p)"
+    have "(\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) =
+        (\<Sum>i\<in>F. \<phi> i p)"
       by (rule sum.cong[OF refl]) (use eq in auto)
     then show ?thesis
       using partition[OF \<open>p \<in> K\<close>] by simp
   qed
-  have glued: "(\<Sum>i\<in>F.
-      eps i * (LINT t : C i | lborel. g i t)) =
-    finite_boundary_zero_integral ?B
-      (\<lambda>p. boundary_orientation p * omega p)"
+  have glued: "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+      finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p)"
   proof -
-    have eq: "(\<Sum>i\<in>F.
-      eps i * (LINT t : C i | lborel. g i t)) =
-      finite_boundary_zero_integral ?B
-        (\<lambda>p.
-          - (- boundary_orientation p) * omega p)"
-    proof (rule Stokes_one_dimensional_finite_atlas_gluing
-      [where F=F and B="?B"
-        and C=C and K=L and G=G and g=g
-        and eps=eps and phi=phi and omega=omega
-        and face="\<lambda>i. 0 \<in> C i"
-        and point="\<lambda>i. from_chart i 0"
-        and sigma="\<lambda>p. - boundary_orientation p"])
+    have eq: "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+      finite_boundary_zero_integral ?B (\<lambda>p. - (- boundary_orientation p) * \<omega> p)"
+    proof (rule Stokes_one_dimensional_finite_atlas_gluing[where F=F and B="?B"
+        and C=C and K=L and G=G and g=g and \<epsilon>=\<epsilon> and \<phi>=\<phi> and \<omega>=\<omega>
+        and face="\<lambda>i. 0 \<in> C i" and point="\<lambda>i. from_chart i 0"
+        and \<sigma>="\<lambda>p. - boundary_orientation p"])
       show "finite F" by (rule finiteF)
       show "finite ?B" by (rule finiteB)
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        openin (top_of_set {0::real..}) (C i)"
-        using FI halfline_chart.open_C[OF chart]
-        by auto
+      show "\<And>i. i \<in> F \<Longrightarrow> openin (top_of_set {0::real..}) (C i)"
+        using FI halfline_chart.open_C[OF chart] by auto
       show "\<And>i. i \<in> F \<Longrightarrow> compact (L i)"
         by (rule compactL)
       show "\<And>i. i \<in> F \<Longrightarrow> L i \<subseteq> C i"
         by (rule LC)
-      show "\<And>i t. i \<in> F \<Longrightarrow>
-        t \<in> C i \<Longrightarrow> t \<notin> L i
-        \<Longrightarrow> G i t = 0"
+      show "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow> t \<notin> L i \<Longrightarrow> G i t = 0"
         by (rule zeroG)
-      show "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i
-        \<Longrightarrow>
-        (G i has_vector_derivative g i t)
-          (at t within {0..})"
+      show "\<And>i t. i \<in> F \<Longrightarrow> t \<in> C i \<Longrightarrow>
+          (G i has_vector_derivative g i t) (at t within {0..})"
         by (rule deriv)
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        continuous_on (C i) (g i)"
+      show "\<And>i. i \<in> F \<Longrightarrow> continuous_on (C i) (g i)"
         by (rule cont)
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        (0 \<in> C i) = (0 \<in> C i)"
+      show "\<And>i. i \<in> F \<Longrightarrow> (0 \<in> C i) = (0 \<in> C i)"
         by simp
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        0 \<in> C i \<Longrightarrow>
-        from_chart i 0 \<in> ?B"
+      show "\<And>i. i \<in> F \<Longrightarrow> 0 \<in> C i \<Longrightarrow> from_chart i 0 \<in> ?B"
         by (auto simp: selected_boundary_def)
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        0 \<in> C i \<Longrightarrow>
-        G i 0 =
-          phi i (from_chart i 0) *
-            omega (from_chart i 0)"
+      show "\<And>i. i \<in> F \<Longrightarrow> 0 \<in> C i \<Longrightarrow> G i 0 =
+          \<phi> i (from_chart i 0) * \<omega> (from_chart i 0)"
         by (rule boundary_value)
-      show "\<And>i. i \<in> F \<Longrightarrow>
-        0 \<in> C i \<Longrightarrow>
-        eps i = - boundary_orientation (from_chart i 0)"
+      show "\<And>i. i \<in> F \<Longrightarrow> 0 \<in> C i \<Longrightarrow> \<epsilon> i = - boundary_orientation (from_chart i 0)"
       proof -
         fix i assume iF: "i \<in> F"
           and zero: "0 \<in> C i"
@@ -942,39 +796,29 @@ proof -
         have pD: "from_chart i 0 \<in> D i"
           using halfline_chart.inverse_image
             [OF chart[OF iI]] zero by auto
-        have "boundary_orientation
-            (from_chart i 0) = - eps i"
-          by (rule boundary_orientation_chart
-            [OF _ iI pD])
+        have "boundary_orientation (from_chart i 0) = - \<epsilon> i"
+          by (rule boundary_orientation_chart[OF _ iI pD])
              (use subsetB pB in auto)
-        then show "eps i =
-          - boundary_orientation (from_chart i 0)"
+        then show "\<epsilon> i = - boundary_orientation (from_chart i 0)"
           by simp
       qed
-      show "\<And>p. p \<in> ?B \<Longrightarrow>
-        omega p \<noteq> 0 \<Longrightarrow>
-        (\<Sum>i\<in>F.
-          if 0 \<in> C i \<and> from_chart i 0 = p
-          then phi i p else 0) = 1"
+      show "\<And>p. p \<in> ?B \<Longrightarrow> \<omega> p \<noteq> 0 \<Longrightarrow>
+          (\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = 1"
         by (rule unity)
     qed
     show ?thesis
       using eq by simp
   qed
   have boundary_restrict:
-    "finite_boundary_zero_integral ?B
-      (\<lambda>p. boundary_orientation p * omega p) =
-    finite_boundary_zero_integral
-      (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * omega p)"
+    "finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p) =
+    finite_boundary_zero_integral (K \<inter> boundary_carrier)
+      (\<lambda>p. boundary_orientation p * \<omega> p)"
   proof -
     have sum_eq:
-      "(\<Sum>p\<in>?B.
-        boundary_orientation p * omega p) =
-      (\<Sum>p\<in>?B \<inter> K.
-        boundary_orientation p * omega p)"
+      "(\<Sum>p\<in>?B. boundary_orientation p * \<omega> p) =
+        (\<Sum>p\<in>?B \<inter> K. boundary_orientation p * \<omega> p)"
       by (rule sum.mono_neutral_right[OF finiteB])
-         (use omega_support subsetB
+         (use \<omega>_support subsetB
            boundary_subset_carrier in auto)
     have "?B \<inter> K = K \<inter> boundary_carrier"
       using selected_boundary_on_compact_support

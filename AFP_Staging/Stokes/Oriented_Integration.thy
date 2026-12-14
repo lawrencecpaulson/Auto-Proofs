@@ -69,7 +69,8 @@ lemma integral_common_refinement:
     and integrable: "\<And>i j. i \<in> I \<Longrightarrow> j \<in> J \<Longrightarrow> (\<lambda>x. \<rho> i x * \<tau> j x * T x) integrable_on S"
   shows "integral S T = (\<Sum>i\<in>I. \<Sum>j\<in>J. integral S (\<lambda>x. \<rho> i x * \<tau> j x * T x))"
 proof -
-  have partition: "(\<Sum>ij\<in>I \<times> J. \<rho> (fst ij) x * \<tau> (snd ij) x) = 1" if "x \<in> S" for x
+  have partition: "(\<Sum>ij\<in>I \<times> J. \<rho> (fst ij) x * \<tau> (snd ij) x) = 1"
+    if "x \<in> S" for x
   proof -
     have "(\<Sum>ij\<in>I \<times> J. \<rho> (fst ij) x * \<tau> (snd ij) x) = (\<Sum>i\<in>I. \<Sum>j\<in>J. \<rho> i x * \<tau> j x)"
       by (simp add: case_prod_unfold sum.cartesian_product)

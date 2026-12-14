@@ -9,8 +9,7 @@ definition product_to_cart ::
 
 definition cart_to_product ::
     "real ^ (unit + 'e::euclidean_space basis) \<Rightarrow> (real \<times> 'e)"
-  where "cart_to_product v =
-    (v $ Inl (), eucl_of_vec (\<chi> j. v $ Inr j))"
+  where "cart_to_product v = (v $ Inl (), eucl_of_vec (\<chi> j. v $ Inr j))"
 
 lemma cart_to_product_to_cart [simp]:
   "cart_to_product (product_to_cart p) = p"
@@ -47,21 +46,18 @@ lemma C2_on_imp_differentiable:
   using assms unfolding numeral_2_eq_2 Ck_on_Suc_iff by blast
 
 lemma product_to_cart_bounded_linear:
-  "bounded_linear (product_to_cart ::
-      (real \<times> 'e::euclidean_space) \<Rightarrow> real ^ (unit + 'e basis))"
-  by (simp add: linear_conv_bounded_linear[symmetric]
-    product_to_cart_linear)
+  "bounded_linear (product_to_cart :: (real \<times> 'e::euclidean_space) \<Rightarrow>
+    real ^ (unit + 'e basis))"
+  by (simp add: linear_conv_bounded_linear[symmetric] product_to_cart_linear)
 
 lemma cart_to_product_bounded_linear:
   "bounded_linear (cart_to_product ::
       real ^ (unit + 'e::euclidean_space basis) \<Rightarrow> (real \<times> 'e))"
-  by (simp add: linear_conv_bounded_linear[symmetric]
-    cart_to_product_linear)
+  by (simp add: linear_conv_bounded_linear[symmetric] cart_to_product_linear)
 
 lemma product_to_cart_frechet_derivative [simp]:
-  "frechet_derivative (product_to_cart ::
-      (real \<times> 'e::euclidean_space) \<Rightarrow> real ^ (unit + 'e basis))
-      (at p) = product_to_cart"
+  "frechet_derivative (product_to_cart :: (real \<times> 'e::euclidean_space) \<Rightarrow>
+    real ^ (unit + 'e basis)) (at p) = product_to_cart"
   by (rule frechet_derivative_at[symmetric])
      (rule bounded_linear.has_derivative[OF product_to_cart_bounded_linear],
       simp)
@@ -75,15 +71,12 @@ lemma cart_to_product_frechet_derivative [simp]:
       simp)
 
 definition cart_form_of_product ::
-    "((real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)) \<Rightarrow>
+    "((real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)) \<Rightarrow>
       real ^ (unit + 'e basis) \<Rightarrow> real ^ (unit + 'e basis)"
-  where "cart_form_of_product A v =
-    product_to_cart (A (cart_to_product v))"
+  where "cart_form_of_product A v = product_to_cart (A (cart_to_product v))"
 
 lemma cart_to_product_axis_normal [simp]:
-  "cart_to_product (axis (Inl ()) 1) =
-    (1, 0::'e::euclidean_space)"
+  "cart_to_product (axis (Inl ()) 1) = (1, 0::'e::euclidean_space)"
   by (simp add: cart_to_product_def axis_def eucl_of_vec_def)
 
 lemma cart_to_product_axis_tangential [simp]:
@@ -136,9 +129,8 @@ lemma coordinate_det:
   assumes "linear L"
   shows "eucl.det L = Determinants.det (matrix (h \<circ> L \<circ> k))"
 proof -
-  have pair: "finite_dimensional_vector_space_pair
-    ((*\<^sub>R) :: real \<Rightarrow> 'a \<Rightarrow> 'a) Basis
-    ((*\<^sub>R) :: real \<Rightarrow> real ^ 'i \<Rightarrow> real ^ 'i) Basis"
+  have pair: "finite_dimensional_vector_space_pair ((*\<^sub>R) :: real \<Rightarrow>
+      'a \<Rightarrow> 'a) Basis ((*\<^sub>R) :: real \<Rightarrow> real ^ 'i \<Rightarrow> real ^ 'i) Basis"
     by unfold_locales
   have inj_h: "inj h" by (metis kh injI)
   have "bij_betw h Basis Basis" using basis_image inj_h by (auto simp: bij_betw_def inj_on_def)
@@ -219,15 +211,12 @@ lemma cart_form_of_product_frechet_derivative:
 
 lemma sum_UNIV_unit_plus:
   fixes h :: "(unit + 'n::finite) \<Rightarrow> real"
-  shows "(\<Sum>i\<in>UNIV. h i) =
-    h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
+  shows "(\<Sum>i\<in>UNIV. h i) = h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
 proof -
-  have decomp: "(UNIV::(unit + 'n) set) =
-      {Inl ()} \<union> Inr ` (UNIV::'n set)"
+  have decomp: "(UNIV::(unit + 'n) set) = {Inl ()} \<union> Inr ` (UNIV::'n set)"
   proof (rule set_eqI)
     fix x :: "unit + 'n"
-    show "x \<in> UNIV \<longleftrightarrow>
-        x \<in> {Inl ()} \<union> Inr ` (UNIV::'n set)"
+    show "x \<in> UNIV \<longleftrightarrow> x \<in> {Inl ()} \<union> Inr ` (UNIV::'n set)"
       by (cases x) auto
   qed
   have inj: "inj_on Inr (UNIV::'n set)"
@@ -236,44 +225,35 @@ proof -
     by simp
   have nin: "Inl () \<notin> Inr ` (UNIV::'n set)"
     by auto
-  have "(\<Sum>i\<in>UNIV. h i) =
-      h (Inl ()) + (\<Sum>i\<in>Inr ` (UNIV::'n set). h i)"
+  have "(\<Sum>i\<in>UNIV. h i) = h (Inl ()) + (\<Sum>i\<in>Inr ` (UNIV::'n set). h i)"
     by (simp add: decomp sum.insert[OF fin nin])
-  also have "\<dots> =
-      h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
+  also have "\<dots> = h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
     by (simp add: sum.reindex[OF inj])
   finally show ?thesis .
 qed
 
 lemma product_exterior_top_cartesian:
-  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
-  shows "product_exterior_top A p =
-    fst (frechet_derivative A (at p) (1,0)) +
-      (\<Sum>j\<in>UNIV. snd (frechet_derivative A (at p) (0,Rep_basis j)) \<bullet> Rep_basis j)"
+  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
+  shows "product_exterior_top A p = fst (frechet_derivative A (at p) (1,0)) +
+    (\<Sum>j\<in>UNIV. snd (frechet_derivative A (at p) (0,Rep_basis j)) \<bullet> Rep_basis j)"
   unfolding product_exterior_top_def UNIV_basis_eq
   by (subst sum.reindex[OF inj_Abs_basis]) (simp add: Abs_basis_inverse)
 
 theorem exterior_top_cart_form_of_product:
-  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
+  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes dA: "A differentiable (at p)"
   shows "exterior_top (cart_form_of_product A) (product_to_cart p) =
     product_exterior_top A p"
 proof -
   let ?D = "frechet_derivative A (at p)"
   have D: "frechet_derivative (cart_form_of_product A)
-      (at (product_to_cart p)) =
-    product_to_cart \<circ> ?D \<circ> cart_to_product"
+      (at (product_to_cart p)) = product_to_cart \<circ> ?D \<circ> cart_to_product"
     by (rule cart_form_of_product_frechet_derivative[OF dA])
   have "exterior_top (cart_form_of_product A) (product_to_cart p) =
-      (\<Sum>i\<in>UNIV.
-        (product_to_cart \<circ> ?D \<circ> cart_to_product)
-          (axis i 1) $ i)"
+      (\<Sum>i\<in>UNIV. (product_to_cart \<circ> ?D \<circ> cart_to_product) (axis i 1) $ i)"
     by (simp add: exterior_top_coordinate D)
   also have "\<dots> =
-      fst (?D (1,0)) +
-        (\<Sum>j\<in>UNIV. snd (?D (0,Rep_basis j)) \<bullet> Rep_basis j)"
+      fst (?D (1,0)) + (\<Sum>j\<in>UNIV. snd (?D (0,Rep_basis j)) \<bullet> Rep_basis j)"
     by (simp add: sum_UNIV_unit_plus)
   also have "\<dots> = product_exterior_top A p"
     by (simp add: product_exterior_top_cartesian)
@@ -281,11 +261,9 @@ proof -
 qed
 
 definition product_form_of_cart ::
-    "(real ^ (unit + 'e::euclidean_space basis) \<Rightarrow>
-      real ^ (unit + 'e basis)) \<Rightarrow>
+    "(real ^ (unit + 'e::euclidean_space basis) \<Rightarrow> real ^ (unit + 'e basis)) \<Rightarrow>
       (real \<times> 'e) \<Rightarrow> (real \<times> 'e)"
-  where "product_form_of_cart B p =
-    cart_to_product (B (product_to_cart p))"
+  where "product_form_of_cart B p = cart_to_product (B (product_to_cart p))"
 
 lemma cart_form_of_product_form_of_cart [simp]:
   "cart_form_of_product (product_form_of_cart B) = B"
@@ -299,7 +277,7 @@ lemma product_form_of_cart_form_of_product [simp]:
 
 lemma product_form_of_cart_differentiable:
   fixes B :: "real ^ (unit + 'e::euclidean_space basis) \<Rightarrow>
-    real ^ (unit + 'e basis)"
+      real ^ (unit + 'e basis)"
   assumes dB: "B differentiable (at (product_to_cart p))"
   shows "product_form_of_cart B differentiable (at p)"
 proof -
@@ -308,15 +286,12 @@ proof -
         [OF product_to_cart_bounded_linear])
   have dPB: "(B \<circ> product_to_cart) differentiable (at p)"
     by (rule differentiable_chain_at[OF dP dB])
-  have dC: "cart_to_product differentiable
-      (at (B (product_to_cart p)))"
+  have dC: "cart_to_product differentiable (at (B (product_to_cart p)))"
     by (rule bounded_linear_imp_differentiable
         [OF cart_to_product_bounded_linear])
-  have dC': "cart_to_product differentiable
-      (at ((B \<circ> product_to_cart) p))"
+  have dC': "cart_to_product differentiable (at ((B \<circ> product_to_cart) p))"
     using dC by simp
-  have d: "(cart_to_product \<circ> (B \<circ> product_to_cart))
-      differentiable (at p)"
+  have d: "(cart_to_product \<circ> (B \<circ> product_to_cart)) differentiable (at p)"
     by (rule differentiable_chain_at[OF dPB dC'])
   show ?thesis
     unfolding product_form_of_cart_def
@@ -324,18 +299,14 @@ proof -
 qed
 
 lemma cart_form_of_product_differentiable:
-  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
+  fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes dA: "A differentiable (at p)"
-  shows "cart_form_of_product A differentiable
-    (at (product_to_cart p))"
+  shows "cart_form_of_product A differentiable (at (product_to_cart p))"
 proof -
-  have dC: "cart_to_product differentiable
-      (at (product_to_cart p))"
+  have dC: "cart_to_product differentiable (at (product_to_cart p))"
     by (rule bounded_linear_imp_differentiable
         [OF cart_to_product_bounded_linear])
-  have dCA: "(A \<circ> cart_to_product) differentiable
-      (at (product_to_cart p))"
+  have dCA: "(A \<circ> cart_to_product) differentiable (at (product_to_cart p))"
     by (rule differentiable_chain_at[OF dC])
        (use dA in simp)
   have dP: "product_to_cart differentiable (at (A p))"
@@ -354,30 +325,26 @@ qed
 
 lemma exterior_top_product_form_of_cart:
   fixes B :: "real ^ (unit + 'e::euclidean_space basis) \<Rightarrow>
-    real ^ (unit + 'e basis)"
+      real ^ (unit + 'e basis)"
   assumes dB: "B differentiable (at (product_to_cart p))"
   shows "product_exterior_top (product_form_of_cart B) p =
     exterior_top B (product_to_cart p)"
 proof -
   have d: "product_form_of_cart B differentiable (at p)"
     by (rule product_form_of_cart_differentiable[OF dB])
-  have "exterior_top
-      (cart_form_of_product (product_form_of_cart B))
-      (product_to_cart p) =
-      product_exterior_top (product_form_of_cart B) p"
+  have "exterior_top (cart_form_of_product (product_form_of_cart B))
+      (product_to_cart p) = product_exterior_top (product_form_of_cart B) p"
     by (rule exterior_top_cart_form_of_product[OF d])
   then show ?thesis by simp
 qed
 
 definition cart_map_of_product ::
-    "((real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)) \<Rightarrow>
+    "((real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)) \<Rightarrow>
       real ^ (unit + 'e basis) \<Rightarrow> real ^ (unit + 'e basis)"
   where "cart_map_of_product \<equiv> \<lambda>f v. product_to_cart (f (cart_to_product v))"
 
 lemma cart_map_of_product_at [simp]:
-  "cart_map_of_product f (product_to_cart p) =
-    product_to_cart (f p)"
+  "cart_map_of_product f (product_to_cart p) = product_to_cart (f p)"
   by (simp add: cart_map_of_product_def)
 
 lemma cart_map_of_product_differentiable_iff:
@@ -399,11 +366,9 @@ lemma product_cart_jacobian_det:
   by (simp add: cart_map_of_product_def comp_def)
 
 lemma Ck_on_cart_map_of_product:
-  fixes f :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
+  fixes f :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2: "Ck_on 2 f W"
-  shows "Ck_on 2 (cart_map_of_product f)
-    (cart_to_product -` W)"
+  shows "Ck_on 2 (cart_map_of_product f) (cart_to_product -` W)"
 proof -
   let ?U = "cart_to_product -` W"
   have "open W"
@@ -414,12 +379,10 @@ proof -
   have openU: "open ?U"
     by (rule continuous_open_vimage[OF \<open>open W\<close> contC])
   have CkC: "Ck_on 2 cart_to_product ?U"
-    by (rule Ck_on_bounded_linear
-        [OF cart_to_product_bounded_linear openU])
+    by (rule Ck_on_bounded_linear[OF cart_to_product_bounded_linear openU])
   have CkF: "Ck_on 2 (\<lambda>v. f (cart_to_product v)) ?U"
     by (rule Ck_on_compose[OF C2 CkC]) auto
-  have "Ck_on 2
-      (\<lambda>v. product_to_cart (f (cart_to_product v))) ?U"
+  have "Ck_on 2 (\<lambda>v. product_to_cart (f (cart_to_product v))) ?U"
     by (rule Ck_on_bounded_linear_compose
         [OF product_to_cart_bounded_linear CkF])
   then show ?thesis
@@ -427,17 +390,10 @@ proof -
 qed
 
 definition product_pull_near_top ::
-    "((real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)) \<Rightarrow>
-      ((real \<times> 'e) \<Rightarrow>
-      (real \<times> 'e)) \<Rightarrow>
-      ((real \<times> 'e) \<Rightarrow>
-      (real \<times> 'e)) \<Rightarrow>
-      (real \<times> 'e) \<Rightarrow>
-      (real \<times> 'e)"
+    "((real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)) \<Rightarrow> ((real \<times> 'e) \<Rightarrow>
+      (real \<times> 'e)) \<Rightarrow> ((real \<times> 'e) \<Rightarrow> (real \<times> 'e)) \<Rightarrow> (real \<times> 'e) \<Rightarrow> (real \<times> 'e)"
   where "product_pull_near_top f g A =
-    product_form_of_cart
-      (pull_near_top (cart_map_of_product f)
+    product_form_of_cart (pull_near_top (cart_map_of_product f)
         (cart_map_of_product g) (cart_form_of_product A))"
 
 lemma product_pull_near_top_derivative:
@@ -457,14 +413,12 @@ proof -
 qed
 
 lemma product_pull_near_top_cong_open:
-  fixes f g f' g' A :: "real \<times> 'e::euclidean_space
-    \<Rightarrow> real \<times> 'e"
+  fixes f g f' g' A :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
   assumes openU: "open U" and pU: "p \<in> U"
     and eqF: "\<And>q. q \<in> U \<Longrightarrow> f q = f' q"
     and openV: "open V" and fpV: "f p \<in> V"
     and eqG: "\<And>z. z \<in> V \<Longrightarrow> g z = g' z"
-  shows "product_pull_near_top f g A p =
-    product_pull_near_top f' g' A p"
+  shows "product_pull_near_top f g A p = product_pull_near_top f' g' A p"
 proof -
   let ?u = "product_to_cart p"
   let ?U = "cart_to_product -` U"
@@ -479,33 +433,26 @@ proof -
   have uU: "?u \<in> ?U" using pU by simp
   have fuV: "cart_map_of_product f ?u \<in> ?V"
     using fpV by simp
-  have fval: "cart_map_of_product f ?u =
-      cart_map_of_product f' ?u"
+  have fval: "cart_map_of_product f ?u = cart_map_of_product f' ?u"
     using eqF pU by simp
-  have Df: "frechet_derivative (cart_map_of_product f)
-      (at ?u) =
+  have Df: "frechet_derivative (cart_map_of_product f) (at ?u) =
       frechet_derivative (cart_map_of_product f') (at ?u)"
-    by (rule frechet_derivative_transform_within_open
-      [OF openUc uU])
+    by (rule frechet_derivative_transform_within_open[OF openUc uU])
        (use eqF in
          \<open>auto simp: cart_map_of_product_def\<close>)
   have Dg: "frechet_derivative (cart_map_of_product g)
       (at (cart_map_of_product f ?u)) =
       frechet_derivative (cart_map_of_product g')
         (at (cart_map_of_product f ?u))"
-    by (rule frechet_derivative_transform_within_open
-      [OF openVc fuV])
+    by (rule frechet_derivative_transform_within_open[OF openVc fuV])
        (use eqG in
          \<open>auto simp: cart_map_of_product_def\<close>)
-  have gval: "cart_map_of_product g
-      (cart_map_of_product f ?u) =
-      cart_map_of_product g'
-        (cart_map_of_product f ?u)"
+  have gval: "cart_map_of_product g (cart_map_of_product f ?u) =
+      cart_map_of_product g' (cart_map_of_product f ?u)"
     using eqG fpV by (simp add: cart_map_of_product_def)
   show ?thesis
     using fval Df Dg gval
-    by (simp add: product_pull_near_top_def
-      pull_near_top_def jacobian_def
+    by (simp add: product_pull_near_top_def pull_near_top_def jacobian_def
       product_form_of_cart_def)
 qed
 
@@ -515,15 +462,13 @@ abbreviation product_pull_top ::
   where "product_pull_top f T \<equiv> pull_top f T"
 
 theorem product_exterior_top_pull_near_top_C2:
-  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2f: "Ck_on 2 (cart_map_of_product f) U"
     and pU: "product_to_cart p \<in> U"
     and C2g: "Ck_on 2 (cart_map_of_product g) V"
-    and image: "\<And>v. v \<in> U \<Longrightarrow>
-      cart_map_of_product f v \<in> V"
-    and inverse: "\<And>v. v \<in> U \<Longrightarrow>
-      cart_map_of_product g (cart_map_of_product f v) = v"
+    and image: "\<And>v. v \<in> U \<Longrightarrow> cart_map_of_product f v \<in> V"
+    and inverse: "\<And>v. v \<in> U \<Longrightarrow> cart_map_of_product g (cart_map_of_product f v) =
+        v"
     and dA: "A differentiable (at (f p))"
   shows "product_exterior_top (product_pull_near_top f g A) p =
     product_pull_top f (product_exterior_top A) p"
@@ -533,19 +478,16 @@ proof -
   let ?B = "cart_form_of_product A"
   let ?v = "product_to_cart p"
   have dB: "?B differentiable (at (?F ?v))"
-    using cart_form_of_product_differentiable[OF dA]
-    by simp
+    using cart_form_of_product_differentiable[OF dA] by simp
   have dPB: "pull_near_top ?F ?G ?B differentiable (at ?v)"
-    by (rule pull_near_top_differentiable_C2
-        [OF C2f pU C2g image[OF pU] dB])
+    by (rule pull_near_top_differentiable_C2[OF C2f pU C2g image[OF pU] dB])
   have lhs: "product_exterior_top (product_pull_near_top f g A) p =
       exterior_top (pull_near_top ?F ?G ?B) ?v"
     unfolding product_pull_near_top_def
     by (rule exterior_top_product_form_of_cart[OF dPB])
   have nat: "exterior_top (pull_near_top ?F ?G ?B) ?v =
       pull_top ?F (exterior_top ?B) ?v"
-    by (rule exterior_top_pull_near_top_C2
-        [OF C2f pU C2g image inverse dB])
+    by (rule exterior_top_pull_near_top_C2[OF C2f pU C2g image inverse dB])
   have dF: "?F differentiable (at ?v)"
     by (rule C2_on_imp_differentiable[OF C2f pU])
   have df: "f differentiable (at p)"
@@ -560,8 +502,7 @@ proof -
 qed
 
 theorem product_exterior_top_pull_near_top_C2_on:
-  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
-      (real \<times> 'e)"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2f: "Ck_on 2 f W" and pW: "p \<in> W"
     and C2g: "Ck_on 2 g Z"
     and image: "\<And>q. q \<in> W \<Longrightarrow> f q \<in> Z"
@@ -578,11 +519,10 @@ proof -
     by (rule Ck_on_cart_map_of_product[OF C2g])
   have pU: "product_to_cart p \<in> ?U"
     using pW by simp
-  have image': "\<And>v. v \<in> ?U \<Longrightarrow>
-      cart_map_of_product f v \<in> ?V"
+  have image': "\<And>v. v \<in> ?U \<Longrightarrow> cart_map_of_product f v \<in> ?V"
     using image by (simp add: cart_map_of_product_def)
-  have inverse': "\<And>v. v \<in> ?U \<Longrightarrow>
-      cart_map_of_product g (cart_map_of_product f v) = v"
+  have inverse': "\<And>v. v \<in> ?U \<Longrightarrow> cart_map_of_product g (cart_map_of_product f v) =
+      v"
     using inverse by (simp add: cart_map_of_product_def)
   show ?thesis
     by (rule product_exterior_top_pull_near_top_C2
