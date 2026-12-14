@@ -18,17 +18,14 @@ session No_Siegel (AFP) = Schwartz_Zippel +
     Finite_Grid
     Quadratic_Character
     Row_Independence
-    Row_Vector
     Paper_Parameters
     Quadratic_Gram
     Gram_Determinant
     Gram_Hadamard
     Archimedean_Conjugate
     Archimedean_Log_Bound
-    Archimedean_Parameter_Bound
     Inert_Frobenius
     Inert_Rows
-    Inert_Transform_Order
     Gram_Transformation
     Inert_Determinant_Transfer
     Quantitative_Finish

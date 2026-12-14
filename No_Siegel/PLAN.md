@@ -217,7 +217,8 @@ first `J` derivatives vanish at every configured point.
 `no_vanishing_polynomial` rules out such a polynomial under Green's strict
 dimension condition. This is the polynomial core of Lemma 3.1.
 
-`Row_Vector.thy` now supplies that bridge. Its checked
+The row-vector construction in `Row_Independence.thy` supplies that bridge.
+Its checked
 `green_rows_independent` encodes a relation among all derivative rows as a
 bivariate coefficient polynomial and recovers each coefficient from the
 zero polynomial. This proves the general finite-configuration form of
@@ -258,8 +259,7 @@ norm bound with factor `2 N² J`. `Archimedean_Determinant_Bound.thy`
 combines this with Hadamard to give the paper-parameter determinant
 product bound. `Archimedean_Log_Bound.thy` proves the displayed Section 4
 logarithmic upper bound with `log (2 N² J)` by summing the row exponents.
-`Archimedean_Parameter_Bound.thy` then uses the paper's parameter
-choices to prove the finite bound
+Its final section then uses the paper's parameter choices to prove the finite bound
 `log det G ≤ (1/2 + 11/C) X² J log X`, under the explicit sufficient-size
 and lattice-index hypotheses. This is the stated Section 4 asymptotic
 estimate with a checked constant.
@@ -273,7 +273,7 @@ prime-binomial and Fermat congruences, and proves
 transformed row has the required `p^h` factor, checks its binomial
 expansion into the original row and rows with lower first index, and
 derives `p^(2∑h) ∣ det G̃` for the transformed Gram matrix.
-`Inert_Transform_Order.thy` proves that the binomial row change is
+`Inert_Determinant_Transfer.thy` proves that the binomial row change is
 lower triangular with determinant one. `Gram_Transformation.thy`
 proves the generic Gram congruence under an integer row change.
 `Row_Coeff_Transform.thy` and `Inert_Determinant_Transfer.thy`

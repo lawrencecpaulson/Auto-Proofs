@@ -35,7 +35,7 @@ The new Section 4 theories in `ROOT` establish:
 The two-embedding argument gives factor `2 N² J` inside the logarithm
 of the row bound. `STATEMENT_AUDIT.md` records why this needs a distinct
 argument from the row norm printed in Green's paper.
-`Archimedean_Parameter_Bound.thy` now proves
+`Archimedean_Log_Bound.thy` now proves
 `green_paper_gram_archimedean_parameter`, the explicit bound
 `log det G ≤ (1/2 + 11/C) X² J log X`. The full `No_Siegel` session
 built successfully after this addition on 11 November.
@@ -45,9 +45,8 @@ for an odd inert prime `p` and natural lattice coordinates `x,y`,
 `Inert_Rows.thy` proves that the transformed derivative entries lie in
 `p^h ℤ[√d]`, expands each transformed row as the original row plus
 rows with smaller first index, and proves `p^(2∑ h)` divisibility for
-the transformed Gram determinant. `Inert_Transform_Order.thy`,
-`Gram_Transformation.thy`, and `Inert_Determinant_Transfer.thy`
-identify the row change as a
+the transformed Gram determinant. `Gram_Transformation.thy` and
+`Inert_Determinant_Transfer.thy` identify the row change as a
 determinant-one triangular matrix and transfer this divisibility to
 Green's **original** Gram determinant for odd inert primes.
 `Inert_Determinant_Transfer.thy` also proves the explicit valuation

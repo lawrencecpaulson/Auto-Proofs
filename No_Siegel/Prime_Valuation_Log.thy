@@ -3,20 +3,18 @@ theory Prime_Valuation_Log
 begin
 
 definition green_inert_primes :: "(nat \<Rightarrow> complex) \<Rightarrow> nat \<Rightarrow> nat set" where
-  "green_inert_primes chi X =
-    {p. prime p \<and> p \<le> X \<and> chi p = -1}"
+  "green_inert_primes chi X = {p. prime p \<and> p \<le> X \<and> chi p = -1}"
 
 definition green_odd_inert_primes :: "(nat \<Rightarrow> complex) \<Rightarrow> nat \<Rightarrow> nat set" where
-  "green_odd_inert_primes chi X =
-    {p \<in> green_inert_primes chi X. odd p}"
+  "green_odd_inert_primes chi X = {p \<in> green_inert_primes chi X. odd p}"
 
 definition green_inert_prime_weight :: "(nat \<Rightarrow> complex) \<Rightarrow> nat \<Rightarrow> real" where
   "green_inert_prime_weight chi X =
-    (\<Sum>p\<in>green_inert_primes chi X. ln (real p) / real p)"
+    (\<Sum>p\<in>green_inert_primes chi X. ln (real p) / p)"
 
 definition green_odd_inert_prime_weight :: "(nat \<Rightarrow> complex) \<Rightarrow> nat \<Rightarrow> real" where
   "green_odd_inert_prime_weight chi X =
-    (\<Sum>p\<in>green_odd_inert_primes chi X. ln (real p) / real p)"
+    (\<Sum>p\<in>green_odd_inert_primes chi X. ln (real p) / p)"
 
 lemma green_inert_primes_finite [simp]:
   "finite (green_inert_primes chi X)"
@@ -33,15 +31,14 @@ lemma green_inert_primes_odd_split:
       then insert 2 (green_odd_inert_primes chi X)
       else green_odd_inert_primes chi X)"
 proof -
-  have cases: "p = 2 \<or> odd p" if "prime p" for p :: nat
+  have "p = 2 \<or> odd p" if "prime p" for p :: nat
   proof (cases "p = 2")
     case False
     have "2 < p" using prime_gt_1_nat[OF that] False by linarith
     then have "odd p" using prime_odd_nat[OF that] by simp
     then show ?thesis by simp
   qed simp
-  show ?thesis
-    using cases
+  then show ?thesis
     by (auto simp: green_odd_inert_primes_def green_inert_primes_def)
 qed
 
@@ -60,42 +57,31 @@ proof (cases "2 \<le> X \<and> chi 2 = -1")
       green_odd_inert_prime_weight_def)
 next
   case False
-  have "green_inert_primes chi X = green_odd_inert_primes chi X"
-    using green_inert_primes_odd_split[of chi X] False by simp
-  then show ?thesis
-    using False by (simp add: green_inert_prime_weight_def
-      green_odd_inert_prime_weight_def)
+  show ?thesis
+    using False green_inert_primes_odd_split
+    by (auto simp: green_inert_prime_weight_def green_odd_inert_prime_weight_def)
 qed
 
 lemma green_inert_prime_weight_two_correction:
-  "green_inert_prime_weight chi X <
-    green_odd_inert_prime_weight chi X + 1"
-proof -
-  have "ln (2::real) / 2 < 1"
-    using ln_less_self[of 2] by simp
-  then show ?thesis
-    by (simp add: green_inert_prime_weight_split)
-qed
+  "green_inert_prime_weight chi X < green_odd_inert_prime_weight chi X + 1"
+  by (simp add: green_inert_prime_weight_split)
 
 lemma green_log_prime_factorization:
   fixes n :: nat
-  assumes n: "0 < n"
+  assumes "0 < n"
   shows "ln (real n) =
-    (\<Sum>p\<in>prime_factors n. real (multiplicity p n) * ln (real p))"
+    (\<Sum>p\<in>prime_factors n. real (multiplicity p n) * ln (real p))" (is "_ = ?rhs")
 proof -
   have factorization:
     "real n = (\<Prod>p\<in>prime_factors n. (real p) ^ multiplicity p n)"
   proof -
-    have "real n =
-        real (\<Prod>p\<in>prime_factors n. p ^ multiplicity p n)"
-      using prime_factorization_nat[OF n] by simp
-    also have "... =
-        (\<Prod>p\<in>prime_factors n. (real p) ^ multiplicity p n)"
+    have "real n = real (\<Prod>p\<in>prime_factors n. p ^ multiplicity p n)"
+      using prime_factorization_nat[OF assms] by simp
+    also have "... = (\<Prod>p\<in>prime_factors n. (real p) ^ multiplicity p n)"
       by (simp add: of_nat_prod)
     finally show ?thesis .
   qed
-  have nonzero: "(real p) ^ multiplicity p n \<noteq> 0"
-    if "p \<in> prime_factors n" for p
+  have nonzero: "(real p) ^ multiplicity p n \<noteq> 0" if "p \<in> prime_factors n" for p
   proof -
     have "prime p" using that by auto
     then have "1 < p" by (rule prime_gt_1_nat)
@@ -110,21 +96,18 @@ proof -
     then show "(real p) ^ multiplicity p n \<noteq> 0"
       by (rule nonzero)
   qed
-  have "ln (real n) =
-      ln (\<Prod>p\<in>prime_factors n. (real p) ^ multiplicity p n)"
+  have "ln (real n) = ln (\<Prod>p\<in>prime_factors n. (real p) ^ multiplicity p n)"
     by (simp only: factorization)
-  also have "... =
-      (\<Sum>p\<in>prime_factors n. ln ((real p) ^ multiplicity p n))"
+  also have "... = (\<Sum>p\<in>prime_factors n. ln ((real p) ^ multiplicity p n))"
     by (rule log_product)
-  also have "... =
-      (\<Sum>p\<in>prime_factors n. real (multiplicity p n) * ln (real p))"
+  also have "... = ?rhs"
     by (simp add: ln_realpow)
   finally show ?thesis .
 qed
 
 lemma green_weighted_prime_valuation_log:
   fixes n :: nat and h :: "nat \<Rightarrow> nat"
-  assumes n: "0 < n" and finite: "finite P"
+  assumes "0 < n" and "finite P"
     and prime: "\<And>p. p \<in> P \<Longrightarrow> prime p"
     and bound: "\<And>p. p \<in> P \<Longrightarrow> h p \<le> multiplicity p n"
   shows "(\<Sum>p\<in>P. real (h p) * ln (real p)) \<le> ln (real n)"
@@ -133,28 +116,26 @@ proof -
   let ?f = "\<lambda>p. real (multiplicity p n) * ln (real p)"
   have log_nonneg: "0 \<le> ln (real p)" if "prime p" for p :: nat
     using prime_gt_1_nat[OF that] by simp
-  have first: "(\<Sum>p\<in>P. real (h p) * ln (real p)) \<le>
-      (\<Sum>p\<in>P. ?f p)"
+  have first: "(\<Sum>p\<in>P. real (h p) * ln (real p)) \<le> (\<Sum>p\<in>P. ?f p)"
     by (rule sum_mono) (use prime bound log_nonneg in
       \<open>auto intro!: mult_right_mono\<close>)
   have zero: "?f p = 0" if "p \<in> P - ?F" for p
-    using that prime[of p]
-    by (auto simp: prime_factors_multiplicity)
-  have restrict: "(\<Sum>p\<in>P. ?f p) = (\<Sum>p\<in>P \<inter> ?F. ?f p)"
-    by (rule sum.mono_neutral_right[OF finite]) (use zero in auto)
-  have rest: "(\<Sum>p\<in>P \<inter> ?F. ?f p) \<le> (\<Sum>p\<in>?F. ?f p)"
+    using that prime[of p] by (auto simp: prime_factors_multiplicity)
+  have "(\<Sum>p\<in>P. ?f p) = (\<Sum>p\<in>P \<inter> ?F. ?f p)"
+    by (rule sum.mono_neutral_right[OF \<open>finite P\<close>]) (use zero in auto)
+  moreover have "(\<Sum>p\<in>P \<inter> ?F. ?f p) \<le> (\<Sum>p\<in>?F. ?f p)"
     by (rule sum_mono2) (auto intro!: mult_nonneg_nonneg log_nonneg)
-  show ?thesis
-    using first restrict rest green_log_prime_factorization[OF n] by linarith
+  ultimately show ?thesis
+    using first green_log_prime_factorization[OF \<open>0 < n\<close>] by linarith
 qed
 
 lemma green_multiplicity_int_nat:
   fixes D :: int
-  assumes D: "0 \<le> D"
+  assumes "0 \<le> D"
   shows "multiplicity (int p) D = multiplicity p (nat D)"
 proof -
-  have D_eq: "int (nat D) = D" using D by simp
-  have dvd: "((int p) ^ k dvd D) = (p ^ k dvd nat D)" for k
+  have D_eq: "int (nat D) = D" using assms by simp
+  have "((int p) ^ k dvd D) = (p ^ k dvd nat D)" for k
   proof -
     have "((int p) ^ k dvd D) = (int (p ^ k) dvd D)"
       by simp
@@ -164,24 +145,24 @@ proof -
       by (rule int_dvd_int_iff)
     finally show ?thesis .
   qed
-  have sets: "{k. (int p) ^ k dvd D} = {k. p ^ k dvd nat D}"
-    using dvd by auto
+  then have sets: "{k. (int p) ^ k dvd D} = {k. p ^ k dvd nat D}"
+    by auto
   show ?thesis by (simp only: multiplicity_def sets)
 qed
 
 lemma green_weighted_integer_prime_valuation_log:
   fixes D :: int and h :: "nat \<Rightarrow> nat"
-  assumes D: "0 < D" and finite: "finite P"
+  assumes D: "0 < D" and "finite P"
     and prime: "\<And>p. p \<in> P \<Longrightarrow> prime p"
-    and bound: "\<And>p. p \<in> P \<Longrightarrow>
-      h p \<le> multiplicity (int p) D"
+    and bound: "\<And>p. p \<in> P \<Longrightarrow> h p \<le> multiplicity (int p) D"
   shows "(\<Sum>p\<in>P. real (h p) * ln (real p)) \<le> ln (real_of_int D)"
 proof -
-  have n: "0 < nat D" using D by simp
-  have bound': "h p \<le> multiplicity p (nat D)" if "p \<in> P" for p
+  have "0 < nat D" using D by simp
+  have "h p \<le> multiplicity p (nat D)" if "p \<in> P" for p
     using bound[OF that] green_multiplicity_int_nat[of D p] D by simp
+  with \<open>0 < nat D\<close> \<open>finite P\<close> prime
   have "(\<Sum>p\<in>P. real (h p) * ln (real p)) \<le> ln (real (nat D))"
-    by (rule green_weighted_prime_valuation_log[OF n finite prime bound'])
+    by (rule green_weighted_prime_valuation_log)
   then show ?thesis using D by simp
 qed
 

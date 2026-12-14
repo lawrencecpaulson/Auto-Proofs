@@ -69,7 +69,7 @@ log det G ≤ (1/2 + 11/C) X² S log X.                 (A)
 ```
 
 `green_paper_gram_archimedean_parameter` in
-`Archimedean_Parameter_Bound.thy` checks (A) under the paper's explicit
+`Archimedean_Log_Bound.thy` checks (A) under the paper's explicit
 parameter and lattice-index hypotheses. It uses the sharper checked
 `2N²S` squared-row factor and still obtains the same constant `11`.
 

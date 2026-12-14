@@ -9,30 +9,19 @@ definition green_quad_power_divisible ::
   "green_quad_power_divisible p h d z \<longleftrightarrow>
     (\<exists>w. green_quadratic_integer d w \<and> z = (of_nat p)^h * w)"
 
+lemma green_quad_power_divisible_iff:
+  "green_quad_power_divisible p h d z \<longleftrightarrow> green_quad_divisible (p ^ h) d z"
+  by (simp add: green_quad_power_divisible_def green_quad_divisible_def)
+
 lemma green_quad_power_divisible_zero [simp]:
   "green_quad_power_divisible p h d 0"
-proof -
-  have qi: "green_quadratic_integer d (0::complex)"
-    using green_quadratic_integer_of_int[of d 0] by simp
-  show ?thesis
-    unfolding green_quad_power_divisible_def
-    by (rule exI[of _ 0]) (use qi in simp)
-qed
+  by (simp add: green_quad_power_divisible_iff)
 
 lemma green_quad_power_divisible_add:
   assumes "green_quad_power_divisible p h d z"
     and "green_quad_power_divisible p h d w"
   shows "green_quad_power_divisible p h d (z+w)"
-proof -
-  obtain a where a: "green_quadratic_integer d a" "z = (of_nat p)^h * a"
-    using assms(1) by (auto simp: green_quad_power_divisible_def)
-  obtain b where b: "green_quadratic_integer d b" "w = (of_nat p)^h * b"
-    using assms(2) by (auto simp: green_quad_power_divisible_def)
-  show ?thesis
-    unfolding green_quad_power_divisible_def
-    by (rule exI[of _ "a+b"])
-      (use a b in \<open>simp add: green_quadratic_integer_add algebra_simps\<close>)
-qed
+  using assms by (simp add: green_quad_power_divisible_iff green_quad_divisible_add)
 
 lemma green_quad_power_divisible_mult:
   assumes "green_quad_power_divisible p h d z"
@@ -40,9 +29,9 @@ lemma green_quad_power_divisible_mult:
   shows "green_quad_power_divisible p (h+k) d (z*w)"
 proof -
   obtain a where a: "green_quadratic_integer d a" "z = (of_nat p)^h * a"
-    using assms(1) by (auto simp: green_quad_power_divisible_def)
+    using assms by (auto simp: green_quad_power_divisible_def)
   obtain b where b: "green_quadratic_integer d b" "w = (of_nat p)^k * b"
-    using assms(2) by (auto simp: green_quad_power_divisible_def)
+    using assms by (auto simp: green_quad_power_divisible_def)
   show ?thesis
     unfolding green_quad_power_divisible_def
     by (rule exI[of _ "a*b"])
@@ -51,7 +40,7 @@ qed
 
 lemma green_quad_power_divisible_iff_one:
   "green_quad_power_divisible p 1 d z \<longleftrightarrow> green_quad_divisible p d z"
-  by (simp add: green_quad_power_divisible_def green_quad_divisible_def)
+  by (simp add: green_quad_power_divisible_iff)
 
 lemma green_quad_power_divisible_iff_zero:
   "green_quad_power_divisible p 0 d z \<longleftrightarrow> green_quadratic_integer d z"
@@ -60,16 +49,8 @@ lemma green_quad_power_divisible_iff_zero:
 lemma green_quad_power_divisible_quadratic_integer:
   assumes "green_quad_power_divisible p h d z"
   shows "green_quadratic_integer d z"
-proof -
-  obtain w where w: "green_quadratic_integer d w"
-    "z = (of_nat p)^h * w"
-    using assms by (auto simp: green_quad_power_divisible_def)
-  have factor: "green_quadratic_integer d ((of_nat p)^h)"
-    by (rule green_quadratic_integer_power) simp
-  show ?thesis
-    unfolding w(2)
-    by (rule green_quadratic_integer_mult[OF factor w(1)])
-qed
+  using assms by (auto simp: green_quad_power_divisible_def green_quadratic_integer_mult
+    green_quadratic_integer_power)
 
 lemma green_quad_power_divisible_coeff:
   assumes irrational: "cpx_sqrt d \<notin> Rats"
@@ -80,10 +61,10 @@ proof -
   obtain w where w: "green_quadratic_integer d w"
     "z = (of_nat p)^h * w"
     using divisible by (auto simp: green_quad_power_divisible_def)
-  obtain a b :: int where ab: "w = of_int a + of_int b * cpx_sqrt d"
-    using w by (auto simp: green_quadratic_integer_def)
-  have ze: "z = green_quad_embed d (int p ^ h * a, int p ^ h * b)"
-    using w ab by (simp add: green_quad_embed_def algebra_simps)
+  obtain a b where "w = green_quad_embed d (a,b)"
+    by (rule green_quadratic_integerE[OF w(1)])
+  with w have ze: "z = green_quad_embed d (int p ^ h * a, int p ^ h * b)"
+    by (simp add: green_quad_embed_def algebra_simps)
   show thesis
     using that[of a b] by (simp add: ze green_quad_coeff_embed[OF irrational])
 qed
@@ -97,15 +78,15 @@ lemma green_gram_entry_power_divisible:
   shows "int p ^ (h+k) dvd green_gram_entry d I f u v"
   unfolding green_gram_entry_def
 proof (rule dvd_sum)
-  fix i assume i: "i \<in> I"
+  fix i assume "i \<in> I"
   obtain a b :: int where ab:
       "green_quad_coeff d (green_quad_embed d (f u i)) =
         (int p ^ h * a, int p ^ h * b)"
-    by (rule green_quad_power_divisible_coeff[OF irrational left[OF i]])
+    by (rule green_quad_power_divisible_coeff[OF irrational left[OF \<open>i \<in> I\<close>]])
   obtain c e :: int where ce:
       "green_quad_coeff d (green_quad_embed d (f v i)) =
         (int p ^ k * c, int p ^ k * e)"
-    by (rule green_quad_power_divisible_coeff[OF irrational right[OF i]])
+    by (rule green_quad_power_divisible_coeff[OF irrational right[OF \<open>i \<in> I\<close>]])
   have fu: "f u i = (int p ^ h * a, int p ^ h * b)"
     using ab by (simp add: green_quad_coeff_embed[OF irrational])
   have fv: "f v i = (int p ^ k * c, int p ^ k * e)"
@@ -120,33 +101,30 @@ definition green_derivative_jets_divisible ::
     (\<forall>j. green_quad_power_divisible p h d (poly ((pderiv ^^ j) F) z))"
 
 lemma green_derivative_jets_mult_aux:
-  assumes F: "\<And>i. green_quad_power_divisible p h d
-      (poly ((pderiv ^^ i) F) z)"
-    and G: "\<And>i. green_quad_power_divisible p k d
-      (poly ((pderiv ^^ i) G) z)"
-  shows "green_quad_power_divisible p (h+k) d
-    (poly ((pderiv ^^ j) (F*G)) z)"
-  using F G
+  assumes "\<And>i. green_quad_power_divisible p h d (poly ((pderiv ^^ i) F) z)"
+    and "\<And>i. green_quad_power_divisible p k d (poly ((pderiv ^^ i) G) z)"
+  shows "green_quad_power_divisible p (h+k) d (poly ((pderiv ^^ j) (F*G)) z)"
+  using assms
 proof (induction j arbitrary: F G)
   case 0
   note hyp = this
   have a: "green_quad_power_divisible p h d (poly F z)"
     using hyp(1)[of 0] by simp
-  have b: "green_quad_power_divisible p k d (poly G z)"
+  have "green_quad_power_divisible p k d (poly G z)"
     using hyp(2)[of 0] by simp
-  have both: "green_quad_power_divisible p (h+k) d (poly F z * poly G z)"
-    by (rule green_quad_power_divisible_mult[OF a b])
-  show ?case using both by (simp add: poly_mult)
+  with a have "green_quad_power_divisible p (h+k) d (poly F z * poly G z)"
+    by (rule green_quad_power_divisible_mult)
+  then show ?case by (simp add: poly_mult)
 next
   case (Suc j)
   have F': "\<And>i. green_quad_power_divisible p h d
       (poly ((pderiv ^^ i) (pderiv F)) z)"
     using Suc.prems(1)[of "Suc i" for i]
-    by (simp del: funpow.simps(2) add: funpow_Suc_right)
+    by (simp del: funpow.simps add: funpow_simps_right)
   have G': "\<And>i. green_quad_power_divisible p k d
       (poly ((pderiv ^^ i) (pderiv G)) z)"
     using Suc.prems(2)[of "Suc i" for i]
-    by (simp del: funpow.simps(2) add: funpow_Suc_right)
+    by (simp del: funpow.simps add: funpow_simps_right)
   have one: "green_quad_power_divisible p (h+k) d
       (poly ((pderiv ^^ j) (pderiv F * G)) z)"
     by (rule Suc.IH[OF F' Suc.prems(2)])
@@ -155,15 +133,15 @@ next
     by (rule Suc.IH[OF Suc.prems(1) G'])
   show ?case
     using green_quad_power_divisible_add[OF one two]
-    by (simp del: funpow.simps(2) add: funpow_Suc_right
+    by (simp del: funpow.simps add: funpow_simps_right
       pderiv_mult higher_pderiv_add poly_add ac_simps)
 qed
 
 lemma green_derivative_jets_mult:
-  assumes F: "green_derivative_jets_divisible p h d z F"
-    and G: "green_derivative_jets_divisible p k d z G"
+  assumes "green_derivative_jets_divisible p h d z F"
+    and "green_derivative_jets_divisible p k d z G"
   shows "green_derivative_jets_divisible p (h+k) d z (F*G)"
-  using F G
+  using assms
   by (auto simp: green_derivative_jets_divisible_def
     intro: green_derivative_jets_mult_aux)
 
@@ -172,27 +150,9 @@ lemma green_derivative_jets_power:
   shows "green_derivative_jets_divisible p h d z (F^h)"
 proof (induction h)
   case 0
-  have one: "green_quadratic_integer d (1::complex)"
-    using green_quadratic_integer_of_int[of d 1] by simp
-  have zero: "green_quadratic_integer d (0::complex)"
-    using green_quadratic_integer_of_int[of d 0] by simp
-  show ?case
-    unfolding green_derivative_jets_divisible_def
-  proof
-    fix j
-    show "green_quad_power_divisible p 0 d
-        (poly ((pderiv ^^ j) (F^0)) z)"
-    proof (cases j)
-      case 0
-      then show ?thesis
-        using one by (simp add: green_quad_power_divisible_iff_zero)
-    next
-      case (Suc i)
-      then show ?thesis
-        using zero by (simp add: green_quad_power_divisible_iff_zero
-          funpow_Suc_right funpow_swap1)
-    qed
-  qed
+  have "green_quad_power_divisible p 0 d (poly ((pderiv ^^ j) 1) z)" for j
+    by (cases j) (simp_all add: green_quad_power_divisible_iff_zero funpow_Suc_right funpow_swap1)
+  then show ?case by (simp add: green_derivative_jets_divisible_def)
 next
   case (Suc h)
   have "green_derivative_jets_divisible p (h+1) d z (F^h * F)"
@@ -209,15 +169,14 @@ lemma green_inert_psi_eval [simp]:
 
 lemma green_inert_psi_derivative:
   "(pderiv ^^ Suc j) (green_inert_psi p w) =
-    Polynomial.smult ((of_nat p)::complex)
+    Polynomial.smult (complex_of_nat p)
       ((pderiv ^^ j) (Polynomial.monom 1 (p-1)))"
 proof -
   have first: "pderiv (green_inert_psi p w) =
-      Polynomial.smult ((of_nat p)::complex) (Polynomial.monom 1 (p-1))"
-    by (simp add: green_inert_psi_def pderiv_diff pderiv_monom
-      smult_monom)
+    Polynomial.smult (complex_of_nat p) (Polynomial.monom 1 (p-1))"
+    by (simp add: green_inert_psi_def pderiv_diff pderiv_monom smult_monom)
   show ?thesis
-    by (simp del: funpow.simps(2) add: funpow_Suc_right first
+    by (simp del: funpow.simps add: funpow_simps_right first
       higher_pderiv_smult)
 qed
 
@@ -232,18 +191,13 @@ proof
       (poly ((pderiv ^^ j) (green_inert_psi p w)) z)"
   proof (cases j)
     case 0
-    have base: "green_quad_power_divisible p 1 d (z^p-w)"
-      using frob by (simp add: green_quad_power_divisible_def
-        green_quad_divisible_def)
-    then show ?thesis
-      using base 0 by simp
+    show ?thesis
+      using frob 0 by (simp add: green_quad_power_divisible_def green_quad_divisible_def)
   next
     case (Suc i)
-    have one: "green_quadratic_integer d (1::complex)"
-      using green_quadratic_integer_of_int[of d 1] by simp
     have qi: "green_quadratic_integer d
         (poly ((pderiv ^^ i) (Polynomial.monom 1 (p-1))) z)"
-      by (rule green_quadratic_integer_monom_derivative[OF one z])
+      by (rule green_quadratic_integer_monom_derivative[OF green_quadratic_integer_zero_one(2) z])
     show ?thesis
       unfolding Suc green_inert_psi_derivative
         green_quad_power_divisible_def
@@ -270,13 +224,12 @@ proof -
       green_quad_power_divisible_iff_zero
       intro: green_quadratic_integer_monom_derivative
         green_quadratic_integer_power)
-  have psi: "green_derivative_jets_divisible p h d z (green_inert_psi p w ^ h)"
-    by (rule green_derivative_jets_power[OF green_inert_psi_jets[OF z frob]])
-  have both: "green_derivative_jets_divisible p (0+h) d z
+  have "green_derivative_jets_divisible p (0+h) d z
       (Polynomial.monom (w^s) (r-p*h) * green_inert_psi p w ^ h)"
-    by (rule green_derivative_jets_mult[OF mon psi])
-  show ?thesis
-    using both by (simp add: green_derivative_jets_divisible_def
+    using z frob mon green_derivative_jets_power green_inert_psi_jets green_derivative_jets_mult
+    by blast
+  then show ?thesis
+    by (simp add: green_derivative_jets_divisible_def
       green_transformed_row_poly_def)
 qed
 
@@ -284,52 +237,45 @@ definition green_inert_h :: "nat \<Rightarrow> nat \<Rightarrow> nat \<times> na
   "green_inert_h p S k = min (fst k div p) (S-1-snd k)"
 
 lemma green_inert_h_bounds:
-  assumes ppos: "0 < p" and s: "s < S" and i: "i \<le> green_inert_h p S (r,s)"
+  assumes "0 < p" and "s < S" and i: "i \<le> green_inert_h p S (r,s)"
   shows "p*i \<le> r" "s+i < S"
 proof -
-  have a: "i \<le> r div p" and b: "i \<le> S-1-s"
+  have "i \<le> r div p" and b: "i \<le> S-1-s"
     using i by (auto simp: green_inert_h_def)
   have "p*i \<le> p*(r div p)"
-    using a by (simp add: mult_left_mono)
-  also have "... \<le> r"
-  proof -
-    have eq: "(r div p)*p + r mod p = r"
-      by (rule div_mult_mod_eq)
-    show ?thesis using eq by (simp add: mult.commute)
-  qed
+    using \<open>i \<le> r div p\<close> by (simp add: mult_left_mono)
+  also have "... \<le> r" by simp
   finally show "p*i \<le> r" .
-  show "s+i < S" using b s by linarith
+  show "s+i < S" using b \<open>s < S\<close> by linarith
 qed
 
 lemma green_inert_h_lower_row:
-  assumes ppos: "0 < p" and s: "s < S"
-    and ipos: "0 < i" and ih: "i \<le> green_inert_h p S (r,s)"
+  assumes "0 < p" and "s < S"
+    and "0 < i" and ih: "i \<le> green_inert_h p S (r,s)"
   shows "r-p*i < r" "s+i < S"
 proof -
-  have pi: "p*i \<le> r" and si: "s+i < S"
-    by (rule green_inert_h_bounds[OF ppos s ih])+
-  have "0 < p*i" using ppos ipos by simp
-  then show "r-p*i < r" using pi by linarith
-  show "s+i < S" by (rule si)
+  have "p*i \<le> r" and "s+i < S"
+    by (rule green_inert_h_bounds[OF \<open>0 < p\<close> \<open>s < S\<close> ih])+
+  have "0 < p*i" using \<open>0 < p\<close> \<open>0 < i\<close> by simp
+  then show "r-p*i < r" using \<open>p*i \<le> r\<close> by linarith
+  show "s+i < S" by fact
 qed
 
 lemma green_transformed_row_poly_expand:
-  assumes ph: "p*h \<le> r"
+  assumes "p*h \<le> r"
   shows "green_transformed_row_poly p h r s w =
     (\<Sum>i\<le>h. Polynomial.smult ((-1)^i * of_nat (h choose i))
       (Polynomial.monom (w^(s+i)) (r-p*i)))"
 proof (rule poly_ext)
   fix z :: complex
-  have bin: "(z^p-w)^h =
-      (\<Sum>i\<le>h. of_nat (h choose i) * (-w)^i * (z^p)^(h-i))"
-    using binomial_ring[of "-w" "z^p" h]
-    by (simp add: add.commute)
-  have e: "r-p*h+p*(h-i) = r-p*i" if ih: "i \<le> h" for i
+  have bin: "(z^p-w)^h = (\<Sum>i\<le>h. of_nat (h choose i) * (-w)^i * (z^p)^(h-i))"
+    using binomial_ring[of "-w" "z^p" h] by (simp add: add.commute)
+  have e: "r-p*h+p*(h-i) = r-p*i" if "i \<le> h" for i
   proof -
-    have hi: "h = i + (h-i)" using ih by simp
-    have eq: "p*h = p*i + p*(h-i)"
+    have hi: "h = i + (h-i)" using that by simp
+    have "p*h = p*i + p*(h-i)"
       by (subst hi) (simp add: distrib_left)
-    show ?thesis using eq ph by linarith
+    with assms show ?thesis by linarith
   qed
   have point: "w^s * z^(r-p*h) *
       (of_nat (h choose i) * (-w)^i * (z^p)^(h-i)) =
@@ -338,8 +284,7 @@ proof (rule poly_ext)
   proof -
     have zw: "z^(r-p*h) * (z^p)^(h-i) = z^(r-p*i)"
     proof -
-      have "z^(r-p*h) * (z^p)^(h-i) =
-          z^(r-p*h+p*(h-i))"
+      have "z^(r-p*h) * (z^p)^(h-i) = z^(r-p*h+p*(h-i))"
         by (simp add: power_add power_mult)
       also have "... = z^(r-p*i)"
         by (simp only: e[OF that])
@@ -355,13 +300,10 @@ proof (rule poly_ext)
         by (simp only: power_add)
       finally show ?thesis .
     qed
-    have "w^s * z^(r-p*h) *
-        (of_nat (h choose i) * (-w)^i * (z^p)^(h-i)) =
-        of_nat (h choose i) * (w^s * (-w)^i) *
-          (z^(r-p*h) * (z^p)^(h-i))"
+    have "w^s * z^(r-p*h) * (of_nat (h choose i) * (-w)^i * (z^p)^(h-i)) =
+      of_nat (h choose i) * (w^s * (-w)^i) * (z^(r-p*h) * (z^p)^(h-i))"
       by (simp add: mult_ac)
-    also have "... = of_nat (h choose i) *
-        ((-1)^i * w^(s+i)) * z^(r-p*i)"
+    also have "... = of_nat (h choose i) * ((-1)^i * w^(s+i)) * z^(r-p*i)"
       by (simp only: wi zw)
     finally show ?thesis by (simp add: mult_ac)
   qed
@@ -370,33 +312,12 @@ proof (rule poly_ext)
           ((-w)^i * (z^(r-p*h) * (z^p)^(h-i))))) =
       (\<Sum>i\<le>h. of_nat (h choose i) *
         ((-1)^i * (w^(s+i) * z^(r-p*i))))"
-  proof (rule sum.cong[OF refl])
-    fix i assume i: "i \<in> {..h}"
-    have ih: "i \<le> h" using i by simp
-    have lhs: "w^s *
-        (of_nat (h choose i) * ((-w)^i *
-          (z^(r-p*h) * (z^p)^(h-i)))) =
-        w^s * z^(r-p*h) *
-          (of_nat (h choose i) * (-w)^i * (z^p)^(h-i))"
-      by (simp add: mult_ac)
-    have rhs: "of_nat (h choose i) *
-        ((-1)^i * (w^(s+i) * z^(r-p*i))) =
-        ((-1)^i * of_nat (h choose i)) *
-          (w^(s+i) * z^(r-p*i))"
-      by (simp add: mult_ac)
-    show "w^s * (of_nat (h choose i) *
-        ((-w)^i * (z^(r-p*h) * (z^p)^(h-i)))) =
-      of_nat (h choose i) *
-        ((-1)^i * (w^(s+i) * z^(r-p*i)))"
-      using lhs rhs point[OF ih] by simp
-  qed
+    using point by (auto simp: mult_ac intro: sum.cong)
   show "poly (green_transformed_row_poly p h r s w) z =
     poly (\<Sum>i\<le>h. Polynomial.smult ((-1)^i * of_nat (h choose i))
       (Polynomial.monom (w^(s+i)) (r-p*i))) z"
     unfolding green_transformed_row_poly_def
-    using sums
-    by (simp add: poly_sum poly_monom bin sum_distrib_left
-      mult_ac)
+    using sums by (simp add: poly_sum poly_monom bin sum_distrib_left mult_ac)
 qed
 
 lemma green_row_value_as_poly:
@@ -406,43 +327,17 @@ lemma green_row_value_as_poly:
     green_specialized_monom)
 
 lemma green_transformed_row_value_expand:
-  assumes ph: "p*h \<le> r"
+  assumes "p*h \<le> r"
   shows "poly ((pderiv ^^ j)
       (green_transformed_row_poly p h r s (snd P))) (fst P) =
     (\<Sum>i\<le>h. ((-1)^i * of_nat (h choose i)) *
       green_row_value (r-p*i,s+i) j P)"
-  by (simp add: green_transformed_row_poly_expand[OF ph]
+  by (simp add: green_transformed_row_poly_expand[OF assms]
     green_row_value_as_poly higher_pderiv_sum higher_pderiv_smult
     poly_sum sum_distrib_left)
 
-lemma green_transformed_row_relation:
-  assumes ppos: "0 < p" and s: "s < S"
-    and h: "h = green_inert_h p S (r,s)"
-  shows "poly ((pderiv ^^ j)
-      (green_transformed_row_poly p h r s (snd P))) (fst P) =
-    green_row_value (r,s) j P +
-      (\<Sum>i\<in>{1..h}. ((-1)^i * of_nat (h choose i)) *
-        green_row_value (r-p*i,s+i) j P)"
-proof -
-  have ph: "p*h \<le> r"
-    using green_inert_h_bounds(1)[OF ppos s, of h r] h
-    by simp
-  let ?f = "\<lambda>i. ((-1)^i * of_nat (h choose i)) *
-        green_row_value (r-p*i,s+i) j P"
-  have split: "(\<Sum>i\<le>h. ?f i) = ?f 0 + (\<Sum>i\<in>{1..h}. ?f i)"
-  proof -
-    have seteq: "{..h} - {0} = {1..h}" by auto
-    have "(\<Sum>i\<le>h. ?f i) = ?f 0 + (\<Sum>i\<in>{..h}-{0}. ?f i)"
-      by (rule sum.remove) simp_all
-    then show ?thesis by (simp only: seteq)
-  qed
-  show ?thesis
-    using green_transformed_row_value_expand[OF ph]
-    by (simp add: split)
-qed
-
 lemma (in green_quadratic_character) green_inert_transformed_lattice_entry:
-  assumes prime: "prime p" and odd: "odd p" and inert: "chi p = -1"
+  assumes "prime p" and "odd p" and "chi p = -1"
   shows "green_quad_power_divisible p h d
     (poly ((pderiv ^^ j)
       (green_transformed_row_poly p h r s
@@ -451,7 +346,7 @@ lemma (in green_quadratic_character) green_inert_transformed_lattice_entry:
 proof -
   let ?P = "diagonal_point (cpx_sqrt d) (of_nat x, of_nat y)"
   have frob: "green_quad_divisible p d (fst ?P ^ p - snd ?P)"
-    using green_inert_odd_prime_lattice_frobenius[OF prime odd inert, of x y]
+    using green_inert_odd_prime_lattice_frobenius[OF assms, of x y]
     by (simp add: diagonal_point_def mult.commute)
   show ?thesis
     by (rule green_transformed_row_divisible[OF
@@ -469,8 +364,8 @@ definition green_transformed_row_coeff ::
           (fst k) (snd k) (snd (fst Pj)))) (fst (fst Pj)))"
 
 lemma (in green_quadratic_character) green_inert_transformed_grid_coeff:
-  assumes prime: "prime p" and odd: "odd p" and inert: "chi p = -1"
-    and P: "P \<in> diagonal_grid (cpx_sqrt d) (natural_grid N)"
+  assumes odd_inert: "prime p" "odd p" "chi p = -1"
+    and P: "P \<in> green_lattice_grid d N"
   shows "green_quad_power_divisible p (green_inert_h p S k) d
     (green_quad_embed d (green_transformed_row_coeff d p S k (P,j)))"
 proof -
@@ -478,97 +373,80 @@ proof -
     "P = diagonal_point (cpx_sqrt d) (of_nat x, of_nat y)"
     using P by (auto simp: diagonal_grid_def natural_grid_def)
   obtain r s where k: "k = (r,s)" by (cases k) auto
-  have div: "green_quad_power_divisible p (green_inert_h p S k) d
+  have "green_quad_power_divisible p (green_inert_h p S k) d
     (poly ((pderiv ^^ j)
       (green_transformed_row_poly p (green_inert_h p S k)
         r s (snd P))) (fst P))"
     unfolding eq k
-    by (rule green_inert_transformed_lattice_entry[OF prime odd inert])
-  show ?thesis
-    using div
+    by (rule green_inert_transformed_lattice_entry[OF odd_inert])
+  then show ?thesis
     by (simp add: green_transformed_row_coeff_def k
       green_quad_embed_coeff[OF green_quad_power_divisible_quadratic_integer])
 qed
 
 lemma (in green_quadratic_character) green_inert_transformed_gram_entry:
-  assumes prime: "prime p" and odd: "odd p" and inert: "chi p = -1"
-    and P: "P \<subseteq> diagonal_grid (cpx_sqrt d) (natural_grid N)"
+  assumes odd_inert: "prime p" "odd p" "chi p = -1"
+    and P: "P \<subseteq> green_lattice_grid d N"
   shows "int p ^ (green_inert_h p S u + green_inert_h p S v) dvd
     green_gram_entry d (P \<times> {..<J})
       (green_transformed_row_coeff d p S) u v"
-proof (rule green_gram_entry_power_divisible[OF lattice_slope_irrational])
-  fix i assume i: "i \<in> P \<times> {..<J}"
-  have "fst i \<in> diagonal_grid (cpx_sqrt d) (natural_grid N)"
-    using i P by auto
-  then show "green_quad_power_divisible p (green_inert_h p S u) d
-      (green_quad_embed d (green_transformed_row_coeff d p S u i))"
-    using green_inert_transformed_grid_coeff[OF prime odd inert, of "fst i" N S u "snd i"]
-    by (cases i) auto
-next
-  fix i assume i: "i \<in> P \<times> {..<J}"
-  have "fst i \<in> diagonal_grid (cpx_sqrt d) (natural_grid N)"
-    using i P by auto
-  then show "green_quad_power_divisible p (green_inert_h p S v) d
-      (green_quad_embed d (green_transformed_row_coeff d p S v i))"
-    using green_inert_transformed_grid_coeff[OF prime odd inert, of "fst i" N S v "snd i"]
-    by (cases i) auto
+proof -
+  have entry: "green_quad_power_divisible p (green_inert_h p S k) d
+      (green_quad_embed d (green_transformed_row_coeff d p S k i))"
+    if "i \<in> P \<times> {..<J}" for i k
+    using that P green_inert_transformed_grid_coeff odd_inert by blast
+  show ?thesis
+    by (rule green_gram_entry_power_divisible[OF lattice_slope_irrational]) (use entry in blast)+
 qed
 
 lemma green_determinant_power_divisible:
   fixes A :: "int mat"
   assumes A: "A \<in> carrier_mat n n"
-    and entries: "\<And>i j. i < n \<Longrightarrow> j < n \<Longrightarrow>
-      int p ^ (h i + h j) dvd A $$ (i,j)"
+    and entries: "\<And>i j. i < n \<Longrightarrow> j < n \<Longrightarrow> int p ^ (h i + h j) dvd A $$ (i,j)"
   shows "int p ^ (2 * (\<Sum>i<n. h i)) dvd det A"
   unfolding det_def'[OF A]
 proof (rule dvd_sum)
   fix \<sigma>
-  assume perm: "\<sigma> \<in> {p. p permutes {0..<n}}"
-  have perm': "\<sigma> permutes {0..<n}" using perm by simp
+  assume "\<sigma> \<in> {p. p permutes {0..<n}}"
+  then have perm': "\<sigma> permutes {0..<n}" by simp
   have inj: "inj_on \<sigma> {0..<n}"
     using permutes_inj[OF perm'] by (rule inj_on_subset) simp
   have image: "\<sigma> ` {0..<n} = {0..<n}"
     by (rule permutes_image[OF perm'])
-  have sum_perm: "(\<Sum>i<n. h (\<sigma> i)) = (\<Sum>i<n. h i)"
-    using sum.reindex[OF inj, of h] image
-    by (simp add: atLeast0LessThan)
-  have powers: "(\<Prod>i<n. int p ^ (h i + h (\<sigma> i))) =
-      int p ^ (2 * (\<Sum>i<n. h i))"
+  then have sum_perm: "(\<Sum>i<n. h (\<sigma> i)) = (\<Sum>i<n. h i)"
+    using sum.reindex[OF inj, of h] by (simp add: atLeast0LessThan)
+  have powers: "(\<Prod>i<n. int p ^ (h i + h (\<sigma> i))) = int p ^ (2 * (\<Sum>i<n. h i))"
     by (simp add: power_sum[symmetric] sum.distrib sum_perm mult_2)
-  have divides: "(\<Prod>i<n. int p ^ (h i + h (\<sigma> i))) dvd
-      (\<Prod>i<n. A $$ (i,\<sigma> i))"
+  have "(\<Prod>i<n. int p ^ (h i + h (\<sigma> i))) dvd (\<Prod>i<n. A $$ (i,\<sigma> i))"
   proof (rule prod_dvd_prod)
     fix i assume i: "i \<in> {..<n}"
-    have si: "\<sigma> i < n" using i image by auto
+    with image have "\<sigma> i < n" by auto
     show "int p ^ (h i + h (\<sigma> i)) dvd A $$ (i,\<sigma> i)"
-      by (rule entries[OF _ si]) (use i in simp)
+      by (rule entries[OF _ \<open>\<sigma> i < n\<close>]) (use i in simp)
   qed
-  have dvdprod: "int p ^ (2 * (\<Sum>i<n. h i)) dvd
-      (\<Prod>i<n. A $$ (i,\<sigma> i))"
-    using divides by (simp only: powers)
-  show "int p ^ (2 * (\<Sum>i<n. h i)) dvd
-      signof \<sigma> * (\<Prod>i=0..<n. A $$ (i,\<sigma> i))"
-    using dvdprod by (simp add: atLeast0LessThan)
+  then have "int p ^ (2 * (\<Sum>i<n. h i)) dvd (\<Prod>i<n. A $$ (i,\<sigma> i))"
+    by (simp only: powers)
+  then show "int p ^ (2 * (\<Sum>i<n. h i)) dvd signof \<sigma> * (\<Prod>i=0..<n. A $$ (i,\<sigma> i))"
+    by (simp add: atLeast0LessThan)
 qed
 
 lemma green_inert_h_order_sum:
   "(\<Sum>a<R*S. green_inert_h p S (green_row_order R S ! a)) =
-    (\<Sum>r<R. \<Sum>s<S. min (r div p) (S-1-s))"
+    (\<Sum>r<R. \<Sum>s<S. min (r div p) (S-1-s))" (is "?lhs = ?rhs")
 proof -
-  have "(\<Sum>a<R*S. green_inert_h p S (green_row_order R S ! a)) =
-      sum_list (map (green_inert_h p S) (green_row_order R S))"
+  have "?lhs = sum_list (map (green_inert_h p S) (green_row_order R S))"
     by (simp add: sum_list_sum_nth atLeast0LessThan)
   also have "... = (\<Sum>k\<in>green_row_indices R S. green_inert_h p S k)"
     by (simp add: sum_list_distinct_conv_sum_set)
-  also have "... = (\<Sum>r<R. \<Sum>s<S. min (r div p) (S-1-s))"
+  also have "... = ?rhs"
     by (simp add: green_row_indices_def green_inert_h_def
       sum.cartesian_product split_def)
   finally show ?thesis .
 qed
 
 lemma (in green_quadratic_character) green_inert_transformed_determinant_divisible:
-  assumes prime: "prime p" and odd: "odd p" and inert: "chi p = -1"
-    and P: "P \<subseteq> diagonal_grid (cpx_sqrt d) (natural_grid N)"
+  assumes "prime p" and "odd p" and "chi p = -1"
+    and "P \<subseteq> green_lattice_grid d N"
   shows "int p ^ (2 * (\<Sum>a<R*S.
       green_inert_h p S (green_row_order R S ! a))) dvd
     green_gram_determinant d (P \<times> {..<J})
@@ -580,32 +458,27 @@ proof (rule green_determinant_power_divisible[
       (green_transformed_row_coeff d p S) (green_row_order R S)
     \<in> carrier_mat (R*S) (R*S)"
   proof -
-    have "green_gram_matrix d (P \<times> {..<J})
-        (green_transformed_row_coeff d p S) (green_row_order R S)
-      \<in> carrier_mat (length (green_row_order R S))
-          (length (green_row_order R S))"
-      by (rule green_gram_matrix_carrier)
-    then show ?thesis by (simp only: green_row_order_length)
+    show ?thesis by (metis green_row_order_length green_gram_matrix_carrier)
   qed
-  fix a b assume a: "a < R*S" and b: "b < R*S"
-  have al: "a < length (green_row_order R S)" using a by simp
-  have bl: "b < length (green_row_order R S)" using b by simp
+  fix a b assume "a < R*S" and "b < R*S"
+  have al: "a < length (green_row_order R S)" using \<open>a < R*S\<close> by simp
+  have bl: "b < length (green_row_order R S)" using \<open>b < R*S\<close> by simp
   show "int p ^ (green_inert_h p S (green_row_order R S ! a) +
       green_inert_h p S (green_row_order R S ! b)) dvd
     green_gram_matrix d (P \<times> {..<J})
       (green_transformed_row_coeff d p S) (green_row_order R S) $$ (a,b)"
     unfolding green_gram_matrix_entry[OF al bl]
-    by (rule green_inert_transformed_gram_entry[OF prime odd inert P])
+    by (rule green_inert_transformed_gram_entry[OF assms])
 qed
 
 lemma (in green_quadratic_character) green_inert_transformed_paper_determinant_divisible:
-  assumes prime: "prime p" and odd: "odd p" and inert: "chi p = -1"
-    and P: "P \<subseteq> diagonal_grid (cpx_sqrt d) (natural_grid N)"
+  assumes "prime p" and "odd p" and "chi p = -1"
+    and "P \<subseteq> green_lattice_grid d N"
   shows "int p ^ (2 * (\<Sum>r<R. \<Sum>s<S.
       min (r div p) (S-1-s))) dvd
     green_gram_determinant d (P \<times> {..<J})
       (green_transformed_row_coeff d p S) (green_row_order R S)"
-  using green_inert_transformed_determinant_divisible[OF prime odd inert P,
+  using green_inert_transformed_determinant_divisible[OF assms,
       where R=R and S=S and J=J]
   by (simp only: green_inert_h_order_sum)
 
