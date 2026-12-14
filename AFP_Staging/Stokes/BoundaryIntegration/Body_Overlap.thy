@@ -3,26 +3,26 @@ theory Body_Overlap
 begin
 
 lemma negligible_product_face:
-  "negligible {p::real \<times> (real ^ 'n::finite).
+  "negligible {p::real \<times> 'e::euclidean_space.
     fst p = 0}"
 proof -
-  have nonzero: "(1::real, 0::real ^ 'n) \<noteq> 0"
+  have nonzero: "(1::real, 0::'e) \<noteq> 0"
     by (simp add: zero_prod_def)
-  have plane: "{p::real \<times> (real ^ 'n).
-      (1::real, 0::real ^ 'n) \<bullet> p = 0} =
+  have plane: "{p::real \<times> 'e.
+      (1::real, 0::'e) \<bullet> p = 0} =
     {p. fst p = 0}"
     by (auto simp: inner_Pair_0)
   show ?thesis
-    using negligible_hyperplane[of "(1::real, 0::real ^ 'n)" 0]
+    using negligible_hyperplane[of "(1::real, 0::'e)" 0]
       nonzero
     by (simp only: plane) simp
 qed
 
-context positively_oriented_C2_halfspace_atlas
+context halfspace_atlas
 begin
 
 lemma body_chart_integral_eq_interior:
-  fixes f :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes f :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
   shows "integral (C i) f =
     integral (C i \<inter> open_halfspace) f"
@@ -55,7 +55,7 @@ qed
 
 definition body_overlap ::
     "'i \<Rightarrow> 'i \<Rightarrow>
-      (real \<times> (real ^ 'n)) set"
+      (real \<times> 'e) set"
   where "body_overlap i j =
     coordinate_overlap i j \<inter> open_halfspace"
 
@@ -69,11 +69,11 @@ proof -
     by (auto simp: openin_open)
   have sub: "open_halfspace \<subseteq>
       (closed_halfspace ::
-        (real \<times> (real ^ 'n)) set)"
+        (real \<times> 'e) set)"
     by (auto simp: open_halfspace_def
       closed_halfspace_def)
   have overlap_eq: "((closed_halfspace ::
-      (real \<times> (real ^ 'n)) set) \<inter> U)
+      (real \<times> 'e) set) \<inter> U)
       \<inter> open_halfspace = open_halfspace \<inter> U"
     using sub
     by (auto simp only: set_eq_iff Int_iff subset_iff)
@@ -203,7 +203,7 @@ proof (rule inj_onI)
 qed
 
 lemma body_chart_integral_localized:
-  fixes alpha :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes alpha :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
     and zero: "\<And>x. x \<in> C i \<inter> open_halfspace
       \<Longrightarrow> x \<notin> body_overlap i j
@@ -228,7 +228,7 @@ proof -
 qed
 
 theorem body_overlap_integral:
-  fixes alpha beta :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes alpha beta :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and smooth: "Ck_on 2 (coordinate_transition i j)
       (body_overlap i j)"
@@ -257,55 +257,14 @@ proof -
     for x
     using Ck_on_Suc_iff[of 0 ?g ?S, THEN iffD1,
       OF smooth1] x by blast
-  have der: "(?g has_derivative
-      frechet_derivative ?g (at x))
-      (at x within ?S)" if x: "x \<in> ?S" for x
-    using diff[OF x]
-    by (simp add: frechet_derivative_works
-      has_derivative_at_withinI)
-  have int_image: "beta absolutely_integrable_on
-      (?g ` ?S)"
-    using integrable
-    by (simp only: coordinate_transition_body_image
-      [OF i j])
-  have change: "integral (?g ` ?S) beta =
-    integral ?S (\<lambda>x.
-      \<bar>eucl.det (frechet_derivative ?g (at x))\<bar> *\<^sub>R
-        beta (?g x))"
-  proof (rule integral_change_of_variables
-      [where f=beta and g="coordinate_transition i j"
-        and g'="\<lambda>x. frechet_derivative
-          (coordinate_transition i j) (at x)"
-        and S="body_overlap i j"])
-    show "?S \<in> sets lebesgue"
-      by (rule measurable)
-    show "\<And>x. x \<in> ?S \<Longrightarrow>
-      (?g has_derivative frechet_derivative ?g (at x))
-        (at x within ?S)"
-      by (rule der)
-    show "inj_on ?g ?S"
-      by (rule coordinate_transition_body_inj[OF i j])
-    show "beta absolutely_integrable_on (?g ` ?S) \<or>
-      (\<lambda>x. \<bar>eucl.det
-        (frechet_derivative ?g (at x))\<bar> *\<^sub>R
-        beta (?g x)) absolutely_integrable_on ?S"
-      using int_image by (rule disjI1)
-  qed
-  have eq: "integral ?S alpha =
-    integral ?S (\<lambda>x.
-      \<bar>eucl.det (frechet_derivative ?g (at x))\<bar> *\<^sub>R
-        beta (?g x))"
-    by (rule integral_cong)
-       (use compatible positive in
-        \<open>auto simp: abs_of_pos\<close>)
-  show ?thesis
-    using change eq
-    by (simp only: coordinate_transition_body_image
-      [OF i j])
+  have "integral ?S alpha = integral (?g ` ?S) beta"
+    by (rule oriented_chart_overlap_integral[OF measurable diff coordinate_transition_body_inj[OF i j] positive])
+       (use integrable compatible in \<open>simp_all add: coordinate_transition_body_image[OF i j] pull_top_def\<close>)
+  then show ?thesis by (simp only: coordinate_transition_body_image[OF i j])
 qed
 
 theorem body_localized_chart_integral_eq:
-  fixes alpha beta :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes alpha beta :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and smooth: "Ck_on 2 (coordinate_transition i j)
       (body_overlap i j)"

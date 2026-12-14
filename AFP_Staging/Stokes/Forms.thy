@@ -47,11 +47,15 @@ definition pull_near_top_affine ::
   where "pull_near_top_affine F G c A x =
     Determinants.det F *\<^sub>R (G *v A (F *v x + c))"
 
-definition pull_top ::
-    "(real ^ 'n::finite \<Rightarrow> real ^ 'n) \<Rightarrow>
-      'n top_eucl_form \<Rightarrow> 'n top_eucl_form"
-  where "pull_top f T x =
-    Determinants.det (jacobian f (at x)) * T (f x)"
+definition pull_top :: "('e::euclidean_space \<Rightarrow> 'e) \<Rightarrow> ('e \<Rightarrow> real) \<Rightarrow> 'e \<Rightarrow> real"
+  where "pull_top f T x = eucl.det (frechet_derivative f (at x)) * T (f x)"
+
+lemma pull_top_cartesian:
+  fixes f :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
+  assumes "f differentiable (at x)"
+  shows "pull_top f T x = Determinants.det (jacobian f (at x)) * T (f x)"
+  using eucl_det_conv_matrix_det[OF linear_frechet_derivative[OF assms]]
+  by (simp add: pull_top_def jacobian_def)
 
 definition pull_near_top ::
     "(real ^ 'n::finite \<Rightarrow> real ^ 'n) \<Rightarrow>
@@ -256,12 +260,12 @@ lemma jacobian_compose_at:
       linear_frechet_derivative[OF assms(2)]])
 
 lemma pull_top_compose_at:
-  fixes f h :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
+  fixes f h :: "'e::euclidean_space \<Rightarrow> 'e"
   assumes "f differentiable (at x)" "h differentiable (at (f x))"
-  shows "pull_top f (pull_top h T) x =
-    pull_top (h \<circ> f) T x"
-  by (simp add: pull_top_def jacobian_compose_at[OF assms]
-    det_mul algebra_simps)
+  shows "pull_top f (pull_top h T) x = pull_top (h \<circ> f) T x"
+  using linear_frechet_derivative[OF assms(1)] linear_frechet_derivative[OF assms(2)]
+  by (simp add: pull_top_def frechet_derivative_compose[OF assms]
+      eucl.det_compose linear_def mult_ac)
 
 lemma pull_near_top_compose_at:
   fixes f g h k :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
@@ -460,7 +464,7 @@ proof -
   also have "\<dots> = ?r * trace ?M"
     by (simp add: trace_cofactor_columns[OF inverse])
   also have "\<dots> = pull_top f (exterior_top A) x"
-    by (simp add: pull_top_def exterior_top_def jacobian_def)
+    by (simp add: pull_top_cartesian[OF df] exterior_top_def jacobian_def)
   finally show ?thesis .
 qed
 
@@ -1504,7 +1508,8 @@ lemma pull_top_affine_eq_pull_top:
   fixes F :: "real ^ 'n::finite ^ 'n"
   shows "pull_top_affine F c T =
     pull_top (\<lambda>y. F *v y + c) T"
-  by (rule ext) (simp add: pull_top_affine_def pull_top_def)
+  by (rule ext) (simp add: pull_top_affine_def pull_top_def affine_map_frechet_derivative
+      eucl_det_conv_matrix_det)
 
 lemma pull_near_top_affine_eq_pull_near_top:
   fixes F G :: "real ^ 'n::finite ^ 'n"

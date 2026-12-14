@@ -180,7 +180,7 @@ qed
 
 definition cart_tangent_inclusion ::
     "real ^ 'n::finite \<Rightarrow> real ^ (unit + 'n)"
-  where "cart_tangent_inclusion u \<equiv> product_to_cart (0,u)"
+  where "cart_tangent_inclusion u \<equiv> (\<chi> i. case_sum (\<lambda>_. 0) (($) u) i)"
 
 definition cart_tangent_projection ::
     "real ^ (unit + 'n::finite) \<Rightarrow> real ^ 'n"
@@ -281,29 +281,48 @@ proof - (*FIXME: long and messy*)
   qed
 qed
 
+lemma cart_tangent_inclusion_coordinates [simp]:
+  "cart_tangent_inclusion (eucl_to_vec y) = product_to_cart (0,y)"
+  by (simp add: cart_tangent_inclusion_def product_to_cart_def vec_eq_iff split: sum.splits)
+
+lemma cart_face_coordinates:
+  fixes f :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
+  shows "cart_tangent_projection \<circ> (cart_map_of_product f \<circ> cart_tangent_inclusion) =
+    eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec"
+proof (rule ext)
+  fix v :: "real ^ 'e basis"
+  have inc: "cart_tangent_inclusion v = product_to_cart (0,eucl_of_vec v)"
+    using cart_tangent_inclusion_coordinates[of "eucl_of_vec v"] by simp
+  show "(cart_tangent_projection \<circ> (cart_map_of_product f \<circ> cart_tangent_inclusion)) v =
+    (eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec) v"
+    by (simp only: comp_apply inc cart_map_of_product_at)
+       (simp add: cart_tangent_projection_def vec_eq_iff)
+qed
+
 lemma tangential_block_product_face_jacobian:
-  fixes f :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
-  assumes dF: "cart_map_of_product f differentiable (at (product_to_cart (0,y)))"
+  assumes "cart_map_of_product f differentiable (at (product_to_cart (0,y)))"
   shows "tangential_block (jacobian (cart_map_of_product f) (at (product_to_cart (0,y)))) =
-    jacobian (\<lambda>u. snd (f (0,u))) (at y)"
+    jacobian (eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec) (at (eucl_to_vec y))"
+  using jacobian_restricted_to_face[where F="cart_map_of_product f" and y="eucl_to_vec y"]
+    assms by (simp add: cart_face_coordinates)
+
+lemma differentiable_tangential_restriction:
+  fixes f :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
+  assumes "f differentiable (at (0,y))"
+  shows "(\<lambda>u. snd (f (0,u))) differentiable (at y)"
 proof -
-  have eqfun:
-    "cart_tangent_projection \<circ>
-      (cart_map_of_product f \<circ> cart_tangent_inclusion) =
-      (\<lambda>u. snd (f (0,u)))"
-    by (force simp: cart_tangent_projection_def cart_tangent_inclusion_def)
-  have "jacobian (\<lambda>u. snd (f (0,u))) (at y) =
-      tangential_block (jacobian (cart_map_of_product f)
-        (at (cart_tangent_inclusion y)))"
-    unfolding eqfun[symmetric]
-    by (rule jacobian_restricted_to_face)
-       (use dF in \<open>simp add: cart_tangent_inclusion_def\<close>)
-  then show ?thesis
-    by (simp add: cart_tangent_inclusion_def)
+  have inc: "bounded_linear (\<lambda>u. (0::real,u::'e::euclidean_space))"
+    by (simp add: linear_conv_bounded_linear[symmetric]) (rule linearI, auto)
+  have d: "(\<lambda>u. f (0,u)) differentiable (at y)"
+    using differentiable_chain_at[OF bounded_linear_imp_differentiable[OF inc] assms]
+    by (simp only: comp_def)
+  show ?thesis
+    using differentiable_chain_at[OF d bounded_linear_imp_differentiable[OF bounded_linear_snd]]
+    by (simp only: comp_def)
 qed
 
 theorem product_boundary_coeff_pull_tangential:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes p_def: "p = (0,y)"
     and F_def: "F = cart_map_of_product f"
     and G_def: "G = cart_map_of_product g"
@@ -362,7 +381,7 @@ proof -
 qed
 
 theorem product_boundary_coeff_pull_face:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow> (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes p_def: "p = (0,y)"
     and F_def: "F = cart_map_of_product f"
     and G_def: "G = cart_map_of_product g"
@@ -380,7 +399,7 @@ theorem product_boundary_coeff_pull_face:
   shows "product_boundary_coeff
       (product_pull_near_top f g A) y =
     Determinants.det (jacobian
-      (\<lambda>u. snd (f (0,u))) (at y)) *product_boundary_coeff A (snd (f (0,y)))"
+      (eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec) (at (eucl_to_vec y))) *product_boundary_coeff A (snd (f (0,y)))"
 proof -
   have pull: "product_boundary_coeff (product_pull_near_top f g A) y =
     Determinants.det (tangential_block
@@ -388,15 +407,15 @@ proof -
     by (rule product_boundary_coeff_pull_tangential
       [OF p_def F_def G_def x_def z_def openZ fZ faceF dg faceG f_zero inverse])
   have block: "tangential_block (jacobian F (at x)) =
-      jacobian (\<lambda>u. snd (f (0,u))) (at y)"
+      jacobian (eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec) (at (eucl_to_vec y))"
     using tangential_block_product_face_jacobian[of f y] dF p_def F_def x_def
     by simp
   show ?thesis using pull block p_def by simp
 qed
 
 theorem product_boundary_coeff_pull_face_local_inverse:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
+      (real \<times> 'e)"
   assumes openW: "open W" and openZ: "open Z"
     and yW: "(0,y) \<in> W"
     and fZ: "f (0,y) \<in> Z"
@@ -407,7 +426,7 @@ theorem product_boundary_coeff_pull_face_local_inverse:
     and faceG: "\<And>q. q \<in> Z \<Longrightarrow> fst q = 0 \<Longrightarrow> fst (g q) = 0"
     and inverse: "\<And>q. q \<in> W \<Longrightarrow> 0 \<le> fst q \<Longrightarrow> g (f q) = q"
   shows "product_boundary_coeff (product_pull_near_top f g A) y =
-         Determinants.det (jacobian (\<lambda>u. snd (f (0,u))) (at y)) *
+         eucl.det (frechet_derivative (\<lambda>u. snd (f (0,u))) (at y)) *
          product_boundary_coeff A (snd (f (0,y)))"
 proof -
   let ?p = "(0,y)"
@@ -451,9 +470,11 @@ proof -
     using dF dG inverse' jacobian_local_inverse_halfspace openU by blast 
   have inverse_J: "jacobian ?G (at ?z) ** jacobian ?F (at ?x) = mat 1"
     by (rule matrix_left_right_inverse1[OF inv_J])
+  note det_face = tangent_coordinates.coordinate_jacobian_det[OF differentiable_tangential_restriction[OF df]]
   show ?thesis
-    by (rule product_boundary_coeff_pull_face
-         [OF refl refl refl refl refl openZ fZ faceF dg faceG dF f_zero inverse_J])
+    using product_boundary_coeff_pull_face
+      [where A=A, OF refl refl refl refl refl openZ fZ faceF dg faceG dF f_zero inverse_J]
+    by (simp only: det_face)
 qed
 
 end

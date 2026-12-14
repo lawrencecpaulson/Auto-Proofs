@@ -6,23 +6,17 @@ begin
 (*FIXME use REAL Greek letters everywhere: never alpha, phi, rho, etc.*)
 
 theorem oriented_integral_change_of_variables:
-  fixes g :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
-    and T :: "real ^ 'n \<Rightarrow> real"
+  fixes g :: "'e::euclidean_space \<Rightarrow> 'e"
+    and T :: "'e \<Rightarrow> real"
   assumes measurable: "S \<in> sets lebesgue"
     and dg: "\<And>x. x \<in> S \<Longrightarrow> g differentiable (at x)"
     and inj: "inj_on g S"
     and positive: "\<And>x. x \<in> S \<Longrightarrow>
-      0 < Determinants.det (jacobian g (at x))"
+      0 < eucl.det (frechet_derivative g (at x))"
     and integrable: "T absolutely_integrable_on (g ` S)"
   shows "integral (g ` S) T =
     integral S (pull_top g T)"
 proof -
-    have det_eq: "eucl.det (frechet_derivative g (at x)) =
-      Determinants.det (jacobian g (at x))"
-    if "x \<in> S" for x
-    using eucl_det_conv_matrix_det
-      [OF linear_frechet_derivative[OF dg[OF that]]]
-    by (simp add: jacobian_def)
   have cov: "integral (g ` S) T =
     integral S (\<lambda>x.
       \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R T (g x))"
@@ -34,7 +28,7 @@ proof -
   have eq: "(\<lambda>x.
       \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R T (g x)) x =
       pull_top g T x" if "x \<in> S" for x
-    using positive[OF that] det_eq[OF that]
+    using positive[OF that]
     by (simp add: pull_top_def)
   have int_eq: "integral S (\<lambda>x.
       \<bar>eucl.det (frechet_derivative g (at x))\<bar> *\<^sub>R T (g x)) =
@@ -44,13 +38,13 @@ proof -
 qed
 
 corollary oriented_chart_overlap_integral:
-  fixes g :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
-    and alpha beta :: "real ^ 'n \<Rightarrow> real"
+  fixes g :: "'e::euclidean_space \<Rightarrow> 'e"
+    and alpha beta :: "'e \<Rightarrow> real"
   assumes measurable: "S \<in> sets lebesgue"
     and dg: "\<And>x. x \<in> S \<Longrightarrow> g differentiable (at x)"
     and inj: "inj_on g S"
     and positive: "\<And>x. x \<in> S \<Longrightarrow>
-      0 < Determinants.det (jacobian g (at x))"
+      0 < eucl.det (frechet_derivative g (at x))"
     and integrable: "beta absolutely_integrable_on (g ` S)"
     and compatible: "\<And>x. x \<in> S \<Longrightarrow>
       alpha x = pull_top g beta x"

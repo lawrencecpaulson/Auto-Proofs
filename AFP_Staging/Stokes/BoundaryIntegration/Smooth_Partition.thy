@@ -27,7 +27,7 @@ lemma chartwise_C1_scalar_binary:
   assumes a: "chartwise_C1_scalar a"
     and b: "chartwise_C1_scalar b"
     and closure: "\<And>U
-      (F :: real \<times> (real ^ 'n) \<Rightarrow> real) G.
+      (F :: real \<times> 'e \<Rightarrow> real) G.
       Ck_on 1 F U \<Longrightarrow> Ck_on 1 G U \<Longrightarrow>
       Ck_on 1 (\<lambda>y. h (F y) (G y)) U"
   shows "chartwise_C1_scalar
@@ -296,7 +296,7 @@ lemma carrier_single_chart_smooth_cutoff_data:
     and Kchart: "K \<subseteq> D i"
   obtains rho :: "'a \<Rightarrow> real"
     and L :: "'a set"
-    and g :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+    and g :: "real \<times> 'e \<Rightarrow> real"
   where "Ck_on k g UNIV"
     "\<And>p. rho p =
       (if p \<in> D i then g (to_chart i p) else 0)"
@@ -326,8 +326,8 @@ proof -
   show thesis
   proof (rule euclidean_smooth_compact_cutoff
       [OF Qcompact openU KU])
-    fix g :: "real \<times> (real ^ 'n) \<Rightarrow> real"
-      and T :: "(real \<times> (real ^ 'n)) set"
+    fix g :: "real \<times> 'e \<Rightarrow> real"
+      and T :: "(real \<times> 'e) set"
     assume smooth: "Ck_on k g UNIV"
       and compactT: "compact T"
       and TU: "T \<subseteq> U"
@@ -404,7 +404,7 @@ proof -
       [where k=1, OF i compact Kchart])
     fix rho :: "'a \<Rightarrow> real"
       and L :: "'a set"
-      and g :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+      and g :: "real \<times> 'e \<Rightarrow> real"
     assume smooth: "Ck_on 1 g UNIV"
       and rho: "\<And>p. rho p =
         (if p \<in> D i then g (to_chart i p) else 0)"

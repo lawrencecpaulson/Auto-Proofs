@@ -664,8 +664,8 @@ proof -
 qed
 
 lemma cart_map_of_product_has_derivative_scale:
-  fixes f :: "real \<times> (real ^ 'n::finite)
-      \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes f :: "real \<times> 'e::euclidean_space
+      \<Rightarrow> real \<times> 'e"
   assumes f: "(f has_derivative
       (\<lambda>h. r *\<^sub>R h)) (at p)"
   shows "(cart_map_of_product f has_derivative
@@ -703,35 +703,17 @@ proof -
     using has_derivative_compose[OF d1] dp
     by (simp add: o_def)
   have eq: "(\<lambda>h. product_to_cart (r *\<^sub>R cart_to_product h)) = (\<lambda>h. r *\<^sub>R h)"
-    by (force simp: product_to_cart_def cart_to_product_def vec_eq_iff
-        split: sum.splits)
+    by (simp add: linear_scale[OF product_to_cart_linear])
   show ?thesis
     using d2 eq by metis
 qed
 
 lemma disk_transition_face_positive_jacobian:
   fixes u :: real
-  assumes u: "u \<noteq> 0"
-  shows "0 < Determinants.det
-    (jacobian
-      (cart_map_of_product disk_transition_extension)
-      (at (product_to_cart (0,vec u))))"
-proof -
-  let ?r = "inverse (u\<^sup>2)"
-  have d: "(cart_map_of_product
-      disk_transition_extension has_derivative
-      (\<lambda>h. ?r *\<^sub>R h)) (at (product_to_cart (0,vec u)))"
-    by (rule cart_map_of_product_has_derivative_scale
-      [OF disk_transition_face_has_derivative[OF u]])
-  have eq: "jacobian
-      (cart_map_of_product disk_transition_extension)
-      (at (product_to_cart (0,vec u))) =
-      matrix (\<lambda>h. ?r *\<^sub>R h)"
-    using frechet_derivative_at[OF d]
-    by (simp add: jacobian_def)
-  show ?thesis
-    using u by (auto simp: eq intro: mult_pos_pos)
-qed
+  assumes "u \<noteq> 0"
+  shows "0 < eucl.det (frechet_derivative disk_transition_extension (at (0,vec u)))"
+  by (simp add: frechet_derivative_at[OF disk_transition_face_has_derivative[OF assms], symmetric]
+      eucl.det_scale' assms)
 
 lemma disk_carrier_compact: "compact disk_carrier"
   by (simp add: disk_carrier_def)
@@ -772,9 +754,7 @@ proof (rule positively_oriented_C2_halfspace_atlas.intro)
         (0,y) \<in> U \<and>
         (\<forall>x\<in>U \<inter> closed_halfspace.
           F x = disk.coordinate_transition i j x) \<and>
-        0 < Determinants.det
-          (jacobian (cart_map_of_product F)
-            (at (product_to_cart (0,y))))"
+        0 < eucl.det (frechet_derivative F (at (0,y)))"
     proof (cases "i = j")
       case True
       have eq: "disk.coordinate_transition i j x = x"
@@ -784,10 +764,8 @@ proof (rule positively_oriented_C2_halfspace_atlas.intro)
       have c2: "Ck_on 2 id
           (UNIV :: (real \<times> (real ^ 1)) set)"
         by (simp add: id_def Ck_on_id)
-      have pos: "0 < Determinants.det
-          (jacobian (cart_map_of_product id)
-            (at (product_to_cart (0,y))))"
-        by (simp add: jacobian_def cart_map_of_product_def)
+      have pos: "0 < eucl.det (frechet_derivative id (at (0,y)))"
+        by simp
       show ?thesis
         by (force simp: eq intro: c2 pos)
     next
@@ -801,11 +779,7 @@ proof (rule positively_oriented_C2_halfspace_atlas.intro)
         if x: "x \<in> closed_halfspace" for x
         using False disk_other_chart_transition[OF x, of i]
         by (cases i; cases j) (simp_all add: disk.coordinate_transition_def)
-      have pos: "0 < Determinants.det
-          (jacobian
-            (cart_map_of_product
-              disk_transition_extension)
-            (at (product_to_cart (0,y))))"
+      have pos: "0 < eucl.det (frechet_derivative disk_transition_extension (at (0,y)))"
         using disk_transition_face_positive_jacobian [OF un]
         by (simp add: vector_one_nth)
       show ?thesis

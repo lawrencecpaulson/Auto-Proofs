@@ -10,8 +10,8 @@ context positively_oriented_C2_halfspace_atlas
 begin
 
 lemma product_exterior_top_zero_off_compact_interior:
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and zero: "\<And>p. p \<in> C i \<Longrightarrow>
@@ -44,11 +44,11 @@ proof -
 qed
 
 theorem Stokes_boundary_chart_form_C1:
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
-    and K_P :: "(real \<times> (real ^ 'n)) set"
-    and K_Q :: "real ^ 'n \<Rightarrow>
-      (real \<times> (real ^ 'n)) set"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
+    and K_P :: "(real \<times> 'e) set"
+    and K_Q :: "'e \<Rightarrow>
+      (real \<times> 'e) set"
   assumes i: "i \<in> I"
     and dA: "\<And>p. p \<in> C i \<Longrightarrow>
       A differentiable (at p)"
@@ -103,8 +103,8 @@ proof -
 qed
 
 corollary Stokes_boundary_chart_compact_C1:
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
   assumes i: "i \<in> I"
     and dA: "\<And>p. p \<in> C i \<Longrightarrow>
       A differentiable (at p)"
@@ -142,7 +142,7 @@ proof -
       continuous_on (C i)
         (case_prod (product_tangential_derivative A b))"
   proof -
-    fix b :: "real ^ 'n"
+    fix b :: "'e"
     assume b: "b \<in> Basis"
     have eq: "case_prod
         (product_tangential_derivative A b) =
@@ -171,9 +171,9 @@ proof -
 qed
 
 corollary Stokes_boundary_chart_weighted_C1:
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
-    and rho :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
+    and rho :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
     and drho: "\<And>p. p \<in> C i \<Longrightarrow>
       rho differentiable (at p)"
@@ -213,9 +213,9 @@ qed
 
 text \<open>The body integral can be computed from the exterior coefficient in a single chart.\<close>
 lemma integral_body_single_top_exterior_chart:
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
-    and body :: "'i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
+    and body :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real"
   assumes body_chart: "admissible_body_single_chart body i K_body"
     and body_compatible: "body_top_coeff_compatible body"
     and positive: "\<And>j k x.
@@ -257,11 +257,11 @@ proof -
 qed
 
 context
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
-    and K_P :: "(real \<times> (real ^ 'n)) set"
-    and K_Q :: "real ^ 'n \<Rightarrow>
-      (real \<times> (real ^ 'n)) set"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
+    and K_P :: "(real \<times> 'e) set"
+    and K_Q :: "'e \<Rightarrow>
+      (real \<times> 'e) set"
     and i :: 'i
   assumes i: "i \<in> I"
     and dA: "\<And>p. p \<in> C i \<Longrightarrow>
@@ -541,11 +541,11 @@ proof -
 qed
 
 context
-  fixes A :: "real \<times> (real ^ 'n::finite) \<Rightarrow>
-    real \<times> (real ^ 'n)"
-    and K_P :: "(real \<times> (real ^ 'n)) set"
-    and K_Q :: "real ^ 'n \<Rightarrow>
-      (real \<times> (real ^ 'n)) set"
+  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow>
+    real \<times> 'e"
+    and K_P :: "(real \<times> 'e) set"
+    and K_Q :: "'e \<Rightarrow>
+      (real \<times> 'e) set"
     and i :: 'i
   assumes i: "i \<in> I"
     and no_face: "halfspace_face (C i) = {}"
@@ -635,11 +635,11 @@ context smooth_oriented_C2_halfspace_atlas
 begin
 
 theorem Stokes_chart_supported_near_top_C1:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
-    and body :: "'i \<Rightarrow> real \<times> (real ^ 'n)
+  fixes A :: "'i \<Rightarrow> real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
+    and body :: "'i \<Rightarrow> real \<times> 'e
       \<Rightarrow> real"
-    and edge :: "'i \<Rightarrow> real ^ 'n \<Rightarrow> real"
+    and edge :: "'i \<Rightarrow> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and K_chart: "K \<subseteq> D i"
@@ -767,8 +767,8 @@ proof -
 qed
 
 corollary Stokes_chart_supported_form_C1:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and K_chart: "K \<subseteq> D i"
@@ -796,8 +796,8 @@ corollary Stokes_chart_supported_form_C1:
      auto
 
 corollary Stokes_chart_supported_form_boundary_top_C1:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and K_chart: "K \<subseteq> D i"
@@ -853,8 +853,8 @@ proof -
 qed
 
 theorem Stokes_chart_supported_form_integrals_C1:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and K_chart: "K \<subseteq> D i"

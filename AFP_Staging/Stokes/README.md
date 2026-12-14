@@ -3,9 +3,10 @@
 This staged AFP entry contains one Isabelle session, `Stokes`, based on the
 AFP `Smooth_Manifolds` session. It proves Stokes' theorem for compactly
 supported near-top coordinate form families on oriented smooth half-space
-atlases. Chart-independent body and boundary integrals are defined using
-finite smooth partitions of unity and proved equal by local half-space Stokes
-and gluing.
+atlases. The chart model is `real × 'e` for any `'e::euclidean_space`, with the
+first coordinate normal to the boundary. Chart-independent body and boundary
+integrals are defined using finite smooth partitions of unity and proved equal
+by local half-space Stokes and gluing.
 
 The session also develops a one-dimensional exact-form theorem and proves a
 concrete two-chart instance for the closed unit disk. The Green-form theorem

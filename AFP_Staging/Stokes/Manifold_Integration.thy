@@ -47,13 +47,13 @@ qed
 
 (*FIXME use REAL Greek letters everywhere: never alpha, phi, etc.*)
 theorem chart_overlap_integral:
-  fixes c d :: "('a::topological_space, real ^ 'n::finite) chart"
-    and alpha beta :: "real ^ 'n \<Rightarrow> real"
+  fixes c d :: "('a::topological_space, 'e::euclidean_space) chart"
+    and alpha beta :: "'e \<Rightarrow> real"
   assumes differentiable: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
       chart_transition c d differentiable (at x)"
     and positive: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
-      0 < Determinants.det
-        (jacobian (chart_transition c d) (at x))"
+      0 < eucl.det
+        (frechet_derivative (chart_transition c d) (at x))"
     and integrable: "beta absolutely_integrable_on
       chart_overlap d c"
     and compatible: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
@@ -215,16 +215,16 @@ end
 
 theorem oriented_atlas_overlap_integral:
   fixes charts :: "('a::{second_countable_topology,t2_space},
-      real ^ 'n::finite) chart set"
-    and c d :: "('a, real ^ 'n) chart"
-    and alpha beta :: "real ^ 'n \<Rightarrow> real"
+      'e::euclidean_space) chart set"
+    and c d :: "('a, 'e) chart"
+    and alpha beta :: "'e \<Rightarrow> real"
   assumes manifold: "c_manifold charts k"
     and c: "c \<in> c_manifold.atlas charts k"
     and d: "d \<in> c_manifold.atlas charts k"
     and k: "k \<noteq> 0"
     and positive: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
-      0 < Determinants.det
-        (jacobian (chart_transition c d) (at x))"
+      0 < eucl.det
+        (frechet_derivative (chart_transition c d) (at x))"
     and integrable: "beta absolutely_integrable_on
       chart_overlap d c"
     and compatible: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
@@ -243,8 +243,8 @@ qed
 locale oriented_c_manifold =
   c_manifold charts k
   for charts :: "('a::{second_countable_topology,t2_space},
-      real ^ 'n::finite) chart set" and k +
-  fixes oriented_charts :: "('a, real ^ 'n) chart set"
+      'e::euclidean_space) chart set" and k +
+  fixes oriented_charts :: "('a, 'e) chart set"
   assumes oriented_subset: "oriented_charts \<subseteq> atlas"
     and oriented_cover:
       "carrier \<subseteq> (\<Union>c\<in>oriented_charts. domain c)"
@@ -252,29 +252,29 @@ locale oriented_c_manifold =
       c \<in> oriented_charts \<Longrightarrow>
       d \<in> oriented_charts \<Longrightarrow>
       x \<in> chart_overlap c d \<Longrightarrow>
-      0 < Determinants.det (jacobian (chart_transition c d) (at x))"
+      0 < eucl.det (frechet_derivative (chart_transition c d) (at x))"
     and smooth_rank: "k \<noteq> 0"
 begin
 
 definition top_coeff_compatible ::
-    "(('a, real ^ 'n) chart \<Rightarrow>
-      real ^ 'n \<Rightarrow> real) \<Rightarrow> bool"
+    "(('a, 'e) chart \<Rightarrow>
+      'e \<Rightarrow> real) \<Rightarrow> bool"
   where "top_coeff_compatible alpha \<equiv>
     (\<forall>c\<in>oriented_charts. \<forall>d\<in>oriented_charts.
       \<forall>x\<in>chart_overlap c d.
         alpha c x = pull_top (chart_transition c d) (alpha d) x)"
 
 definition top_form_support ::
-    "(('a, real ^ 'n) chart \<Rightarrow>
-      real ^ 'n \<Rightarrow> real) \<Rightarrow> 'a set"
+    "(('a, 'e) chart \<Rightarrow>
+      'e \<Rightarrow> real) \<Rightarrow> 'a set"
   where "top_form_support alpha \<equiv>
     {p\<in>carrier. \<exists>c\<in>oriented_charts.
       p \<in> domain c \<and> alpha c (c p) \<noteq> 0}"
 
 definition weight_top_coeff ::
     "('a \<Rightarrow> real) \<Rightarrow>
-      (('a, real ^ 'n) chart \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
-      ('a, real ^ 'n) chart \<Rightarrow> real ^ 'n \<Rightarrow> real"
+      (('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
+      ('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real"
   where "weight_top_coeff rho alpha c x \<equiv>
     rho (inv_chart c x) * alpha c x"
 
@@ -353,14 +353,14 @@ proof
   have overlap: "c p \<in> chart_overlap c d"
     using p d by (auto simp: chart_overlap_def)
   have coeff: "alpha c (c p) =
-      Determinants.det
-        (jacobian (chart_transition c d) (at (c p))) *
+      eucl.det
+        (frechet_derivative (chart_transition c d) (at (c p))) *
       alpha d (d p)"
     using compatible c d overlap p
     by (auto simp: top_coeff_compatible_def pull_top_def
       chart_transition_def)
-  have positive: "0 < Determinants.det
-      (jacobian (chart_transition c d) (at (c p)))"
+  have positive: "0 < eucl.det
+      (frechet_derivative (chart_transition c d) (at (c p)))"
     by (rule positive_overlap[OF c d(1) overlap])
   show "alpha c (c p) \<noteq> 0"
     using coeff positive d by simp
@@ -615,9 +615,9 @@ proof -
 qed
 
 definition chart_partition_integral ::
-    "(('a, real ^ 'n) chart \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
-      (('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
-      ('a, real ^ 'n) chart set \<Rightarrow> real"
+    "(('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
+      (('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
+      ('a, 'e) chart set \<Rightarrow> real"
   where "chart_partition_integral alpha phi F \<equiv>
     (\<Sum>c\<in>F. integral (codomain c) (weight_top_coeff (phi c) alpha c))"
 
@@ -782,7 +782,7 @@ qed
 
 lemma oriented_compact_partition:
   assumes compact: "compact K" and Kcarrier: "K \<subseteq> carrier"
-  shows "\<exists>(phi::(('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real)) F.
+  shows "\<exists>(phi::(('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real)) F.
     finite F \<and> F \<subseteq> oriented_charts \<and>
     (\<forall>x\<in>K. (\<Sum>c\<in>F. phi c x) = 1) \<and>
     (\<forall>c\<in>F. diff_fun k charts (phi c)) \<and>
@@ -795,7 +795,7 @@ lemma oriented_partition_for_support:
   assumes compact: "compact K"
     and Kcarrier: "K \<subseteq> carrier"
     and support: "top_form_support alpha \<subseteq> K"
-  shows "\<exists>(phi::(('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real)) F.
+  shows "\<exists>(phi::(('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real)) F.
     finite F \<and> F \<subseteq> oriented_charts \<and>
     (\<forall>p\<in>top_form_support alpha.
       (\<Sum>c\<in>F. phi c p) = 1) \<and>
@@ -803,7 +803,7 @@ lemma oriented_partition_for_support:
     (\<forall>c\<in>F. \<forall>p\<in>carrier.
       phi c p \<noteq> 0 \<longrightarrow> p \<in> domain c)"
 proof -
-  obtain phi :: "('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real"
+  obtain phi :: "('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real"
     and F where
     finite: "finite F" and F: "F \<subseteq> oriented_charts"
     and unity: "\<forall>p\<in>K. (\<Sum>c\<in>F. phi c p) = 1"
@@ -818,9 +818,9 @@ proof -
 qed
 
 definition admissible_top_partition ::
-    "(('a, real ^ 'n) chart \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
-      (('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
-      ('a, real ^ 'n) chart set \<Rightarrow> bool"
+    "(('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
+      (('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
+      ('a, 'e) chart set \<Rightarrow> bool"
   where "admissible_top_partition alpha phi F \<equiv>
     finite F \<and> F \<subseteq> oriented_charts \<and>
     (\<forall>p\<in>top_form_support alpha.
@@ -834,7 +834,7 @@ lemma admissible_top_partition_exists:
     and support: "top_form_support alpha \<subseteq> K"
   shows "\<exists>phi F. admissible_top_partition alpha phi F"
 proof -
-  obtain phi :: "('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real"
+  obtain phi :: "('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real"
     and F where
     finite: "finite F" and F: "F \<subseteq> oriented_charts"
     and unity: "\<forall>p\<in>K. (\<Sum>c\<in>F. phi c p) = 1"
@@ -866,7 +866,7 @@ lemma admissible_top_partition_integral_unique:
      auto
 
 definition integral_top ::
-    "(('a, real ^ 'n) chart \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow> real"
+    "(('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real"
   where "integral_top alpha \<equiv>
     (SOME I. \<exists>phi F.
       admissible_top_partition alpha phi F \<and>
@@ -1070,7 +1070,7 @@ proof -
   have support_sum: "top_form_support (\<lambda>c x. alpha c x + beta c x) \<subseteq> ?K"
     using supportA supportB top_form_support_add
     by blast
-  obtain phi :: "('a, real ^ 'n) chart \<Rightarrow> 'a \<Rightarrow> real"
+  obtain phi :: "('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real"
     and F where
     finite: "finite F" and F: "F \<subseteq> oriented_charts"
     and unity: "\<forall>p\<in>?K. (\<Sum>c\<in>F. phi c p) = 1"
@@ -1295,8 +1295,8 @@ lemma linear_top_functional_sum:
   by (induction F) (use zero add in auto)
 
 theorem integral_top_unique:
-  fixes L :: "((('a, real ^ 'n) chart \<Rightarrow>
-      real ^ 'n \<Rightarrow> real) \<Rightarrow> real)"
+  fixes L :: "((('a, 'e) chart \<Rightarrow>
+      'e \<Rightarrow> real) \<Rightarrow> real)"
   assumes ext: "\<And>alpha beta.
       (\<And>c x. c \<in> oriented_charts \<Longrightarrow>
         x \<in> codomain c \<Longrightarrow>

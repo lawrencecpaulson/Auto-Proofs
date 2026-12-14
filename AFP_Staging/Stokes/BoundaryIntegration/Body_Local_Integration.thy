@@ -2,203 +2,9 @@ theory Body_Local_Integration
   imports Body_Overlap Smooth_Cutoff
 begin
 
-lemma product_to_cart_normal_axis:
-  "product_to_cart (1,0::real ^ 'n::finite) =
-    axis (Inl ()) 1"
-  by (simp add: product_to_cart_def axis_def
-    vec_eq_iff split: sum.splits)
-
-lemma product_to_cart_tangent_axis:
-  "product_to_cart (0,axis j 1::real ^ 'n::finite) =
-    axis (Inr j) 1"
-  by (simp add: product_to_cart_def axis_def
-    vec_eq_iff split: sum.splits)
-
-lemma product_to_cart_Basis:
-  "product_to_cart ` (Basis ::
-      (real \<times> (real ^ 'n::finite)) set) =
-    (Basis :: (real ^ (unit + 'n)) set)"
-proof
-  show "product_to_cart ` (Basis ::
-      (real \<times> (real ^ 'n)) set)
-      \<subseteq> (Basis :: (real ^ (unit + 'n)) set)"
-    by (auto simp: Basis_prod_def Basis_real_def
-      Basis_vec_def product_to_cart_normal_axis
-      product_to_cart_tangent_axis)
-  show "(Basis :: (real ^ (unit + 'n)) set)
-      \<subseteq> product_to_cart ` (Basis ::
-        (real \<times> (real ^ 'n)) set)"
-  proof
-    fix v :: "real ^ (unit + 'n)"
-    assume "v \<in> Basis"
-    then obtain k where v: "v = axis k 1"
-      by (auto simp: Basis_vec_def)
-    show "v \<in> product_to_cart ` (Basis ::
-        (real \<times> (real ^ 'n)) set)"
-    proof (cases k)
-      case (Inl u)
-      then have "u = ()" by simp
-      have realbasis: "(1::real) \<in> Basis"
-        by (simp add: Basis_real_def)
-      have basis: "(1::real,0::real ^ 'n) \<in> Basis"
-        using realbasis
-        by (auto simp: Basis_prod_def)
-      have "product_to_cart (1::real,0::real ^ 'n)
-        \<in> product_to_cart ` (Basis ::
-          (real \<times> (real ^ 'n)) set)"
-        by (rule imageI[OF basis])
-      then show ?thesis
-        using v Inl \<open>u = ()\<close>
-        by (simp add: product_to_cart_normal_axis)
-    next
-      case (Inr j)
-      have axisbasis: "axis j 1 \<in> (Basis ::
-          (real ^ 'n) set)"
-        by (auto simp: Basis_vec_def
-          intro!: exI[where x=j])
-      have basis: "(0,axis j 1) \<in> (Basis ::
-          (real \<times> (real ^ 'n)) set)"
-        using axisbasis
-        by (auto simp: Basis_prod_def)
-      have "product_to_cart (0,axis j 1)
-        \<in> product_to_cart ` (Basis ::
-          (real \<times> (real ^ 'n)) set)"
-        by (rule imageI[OF basis])
-      then show ?thesis
-        using v Inr
-        by (simp add: product_to_cart_tangent_axis)
-    qed
-  qed
-qed
-
-lemma product_cart_det_linear:
-  fixes L :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-    (real \<times> (real ^ 'n))"
-  assumes L: "linear L"
-  shows "eucl.det L = Determinants.det
-    (matrix (product_to_cart \<circ> L \<circ> cart_to_product))"
-proof -
-  have inj_h: "inj (product_to_cart ::
-      (real \<times> (real ^ 'n)) \<Rightarrow>
-      real ^ (unit + 'n))"
-    by (rule injI)
-       (metis cart_to_product_to_cart)
-  have surj_h: "surj (product_to_cart ::
-      (real \<times> (real ^ 'n)) \<Rightarrow>
-      real ^ (unit + 'n))"
-    unfolding surj_def
-    by (metis product_to_cart_to_product)
-  have bij_h: "bij (product_to_cart ::
-      (real \<times> (real ^ 'n)) \<Rightarrow>
-      real ^ (unit + 'n))"
-    using inj_h surj_h by (simp add: bij_def)
-  have basis_h: "bij_betw product_to_cart
-      (Basis :: (real \<times> (real ^ 'n)) set)
-      (Basis :: (real ^ (unit + 'n)) set)"
-  proof -
-    have "inj_on product_to_cart
-        (Basis :: (real \<times> (real ^ 'n)) set)"
-      by (rule inj_onI)
-         (erule injD[OF inj_h])
-    then show ?thesis
-      using product_to_cart_Basis
-      by (simp add: bij_betw_def)
-  qed
-  have inv_h: "inv product_to_cart =
-      (cart_to_product ::
-        real ^ (unit + 'n) \<Rightarrow>
-          (real \<times> (real ^ 'n)))"
-    by (rule ext)
-       (metis inj_h inv_f_f
-         product_to_cart_to_product)
-  have det: "eucl.det L = eucl.det
-      (product_to_cart \<circ> L \<circ> inv product_to_cart)"
-  proof (rule finite_dimensional_vector_space_pair.det_basis_change)
-    show "finite_dimensional_vector_space_pair
-        (scaleR :: real \<Rightarrow>
-          (real \<times> (real ^ 'n)) \<Rightarrow> _)
-        (Basis :: (real \<times> (real ^ 'n)) set)
-        (scaleR :: real \<Rightarrow>
-          (real ^ (unit + 'n)) \<Rightarrow> _)
-        (Basis :: (real ^ (unit + 'n)) set)"
-      by unfold_locales
-    show "Vector_Spaces.linear
-        (scaleR :: real \<Rightarrow>
-          (real \<times> (real ^ 'n)) \<Rightarrow> _)
-        (scaleR :: real \<Rightarrow>
-          (real ^ (unit + 'n)) \<Rightarrow> _)
-        product_to_cart"
-      using product_to_cart_linear
-      by (simp add: linear_def)
-    show "bij_betw product_to_cart
-        (Basis :: (real \<times> (real ^ 'n)) set)
-        (Basis :: (real ^ (unit + 'n)) set)"
-      by (rule basis_h)
-  qed
-  have lin_cart: "linear
-      (product_to_cart \<circ> L \<circ> cart_to_product)"
-    by (intro linear_compose product_to_cart_linear L
-      cart_to_product_linear)
-  show ?thesis
-    using det eucl_det_conv_matrix_det[OF lin_cart]
-    by (simp only: inv_h)
-qed
-
-lemma product_cart_jacobian_det:
-  fixes f :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-    (real \<times> (real ^ 'n))"
-  assumes df: "f differentiable (at x)"
-  shows "Determinants.det
-      (jacobian (cart_map_of_product f)
-        (at (product_to_cart x))) =
-    eucl.det (frechet_derivative f (at x))"
-proof -
-  let ?v = "product_to_cart x"
-  have dC: "cart_to_product differentiable (at ?v)"
-    by (rule bounded_linear_imp_differentiable
-      [OF cart_to_product_bounded_linear])
-  have dFC: "(f \<circ> cart_to_product)
-      differentiable (at ?v)"
-    by (rule differentiable_chain_at[OF dC])
-       (use df in simp)
-  have dP: "product_to_cart differentiable
-      (at (f x))"
-    by (rule bounded_linear_imp_differentiable
-      [OF product_to_cart_bounded_linear])
-  have dc: "frechet_derivative
-      (f \<circ> cart_to_product) (at ?v) =
-      frechet_derivative f (at x) \<circ>
-        cart_to_product"
-    using dC df
-    by (simp add: frechet_derivative_compose)
-  have dpc: "frechet_derivative
-      (product_to_cart \<circ> (f \<circ> cart_to_product))
-        (at ?v) =
-      product_to_cart \<circ>
-        frechet_derivative
-          (f \<circ> cart_to_product) (at ?v)"
-    using dFC dP
-    by (simp add: frechet_derivative_compose)
-  have map_eq: "cart_map_of_product f =
-      product_to_cart \<circ> (f \<circ> cart_to_product)"
-    by (rule ext)
-       (simp add: cart_map_of_product_def)
-  have deriv_eq: "frechet_derivative
-      (cart_map_of_product f) (at ?v) =
-      product_to_cart \<circ>
-        frechet_derivative f (at x) \<circ>
-          cart_to_product"
-    using dpc dc by (simp add: map_eq comp_assoc)
-  have lin: "linear (frechet_derivative f (at x))"
-    by (rule linear_frechet_derivative[OF df])
-  show ?thesis
-    using product_cart_det_linear[OF lin]
-    by (simp add: jacobian_def deriv_eq)
-qed
-
 lemma product_pull_near_top_differentiable_C2:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite))
-    \<Rightarrow> (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space)
+    \<Rightarrow> (real \<times> 'e)"
   assumes C2f: "Ck_on 2 f U" and pU: "p \<in> U"
     and C2g: "Ck_on 2 g V" and fpV: "f p \<in> V"
     and dA: "A differentiable (at (f p))"
@@ -230,19 +36,19 @@ qed
 
 lemma closure_product_open_halfspace:
   "closure (open_halfspace ::
-      (real \<times> (real ^ 'n::finite)) set) =
+      (real \<times> 'e::euclidean_space) set) =
     closed_halfspace"
 proof -
-  let ?a = "(1::real,0::real ^ 'n)"
+  let ?a = "(1::real,0::'e)"
   have nonzero: "?a \<noteq> 0"
     by (simp add: zero_prod_def)
   have open_eq: "(open_halfspace ::
-      (real \<times> (real ^ 'n)) set) =
+      (real \<times> 'e) set) =
     {p. ?a \<bullet> p > 0}"
     by (auto simp: open_halfspace_def
       inner_prod_def)
   have closed_eq: "(closed_halfspace ::
-      (real \<times> (real ^ 'n)) set) =
+      (real \<times> 'e) set) =
     {p. ?a \<bullet> p \<ge> 0}"
     by (auto simp: closed_halfspace_def
       inner_prod_def)
@@ -252,13 +58,13 @@ proof -
 qed
 
 lemma face_in_closure_open_halfspace:
-  fixes y :: "real ^ 'n::finite"
+  fixes y :: "'e::euclidean_space"
   assumes U: "open U" "(0,y) \<in> U"
   shows "(0,y) \<in> closure (U \<inter> open_halfspace)"
 proof -
   have face: "(0,y) \<in> closure
       (open_halfspace ::
-        (real \<times> (real ^ 'n)) set)"
+        (real \<times> 'e) set)"
     by (simp add: closure_product_open_halfspace
       closed_halfspace_def)
   show ?thesis
@@ -301,8 +107,8 @@ proof -
 qed
 
 lemma product_exterior_top_continuous_on:
-  fixes A :: "real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   assumes cont_P: "continuous_on S
       (case_prod (product_normal_derivative A))"
     and cont_Q: "\<And>b. b \<in> Basis \<Longrightarrow>
@@ -340,15 +146,15 @@ context positively_oriented_C2_halfspace_atlas
 begin
 
 definition near_top_form_support ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n)
-      \<Rightarrow> real \<times> (real ^ 'n)) \<Rightarrow> 'a set"
+    "('i \<Rightarrow> real \<times> 'e
+      \<Rightarrow> real \<times> 'e) \<Rightarrow> 'a set"
   where "near_top_form_support A =
     {p\<in>M. \<exists>i\<in>I.
       p \<in> D i \<and> A i (to_chart i p) \<noteq> 0}"
 
 lemma boundary_restriction_support:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes edge_coeff: "\<And>i y. i \<in> I
       \<Longrightarrow> y \<in> halfspace_face (C i)
       \<Longrightarrow> edge i y =
@@ -386,8 +192,8 @@ proof
 qed
 
 lemma boundary_restriction_admissible_single:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and K_M: "K \<subseteq> M"
@@ -418,8 +224,8 @@ proof -
 qed
 
 definition near_top_face_pull_compatible ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n)
-      \<Rightarrow> real \<times> (real ^ 'n)) \<Rightarrow> bool"
+    "('i \<Rightarrow> real \<times> 'e
+      \<Rightarrow> real \<times> 'e) \<Rightarrow> bool"
   where "near_top_face_pull_compatible A \<longleftrightarrow>
     (\<forall>i\<in>I. \<forall>j\<in>I.
       \<forall>y\<in>boundary_overlap i j.
@@ -438,8 +244,8 @@ definition near_top_face_pull_compatible ::
           product_pull_near_top F G (A j) (0,y))"
 
 lemma boundary_coeff_compatible_from_geometric_pull:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes face_pull: "near_top_face_pull_compatible A"
     and edge_coeff: "\<And>i y. i \<in> I \<Longrightarrow>
       y \<in> halfspace_face (C i) \<Longrightarrow>
@@ -468,18 +274,12 @@ proof (unfold boundary_top_coeff_compatible_def,
     using face_pull i j y C2F xU C2G
       local faceF faceG
     by (auto simp: near_top_face_pull_compatible_def)
-  have law: "\<forall>B.
-      product_boundary_coeff
-        (product_pull_near_top F G B) y =
-      pull_top (boundary_transition i j)
-        (product_boundary_coeff B) y"
-    by (rule boundary_coefficient_transition_for_extensions
-      [OF i j y C2F xU C2G local faceF faceG])
   have law_A: "product_boundary_coeff
       (product_pull_near_top F G (A j)) y =
       pull_top (boundary_transition i j)
         (product_boundary_coeff (A j)) y"
-    using law by blast
+    by (rule boundary_coefficient_transition_for_extensions
+      [OF i j y C2F xU C2G local faceF faceG])
   have yface: "y \<in> halfspace_face (C i)"
     using y by (auto simp: boundary_overlap_def)
   have z: "boundary_transition i j y
@@ -504,8 +304,8 @@ proof (unfold boundary_top_coeff_compatible_def,
 qed
 
 lemma boundary_restriction_continuous:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and dA: "\<And>x. x \<in> C i \<Longrightarrow>
       A i differentiable (at x)"
@@ -548,7 +348,7 @@ proof -
 qed
 
 definition body_top_coeff_compatible ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real)
       \<Rightarrow> bool"
   where "body_top_coeff_compatible alpha \<longleftrightarrow>
     (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>x\<in>body_overlap i j.
@@ -558,7 +358,7 @@ definition body_top_coeff_compatible ::
         alpha j (coordinate_transition i j x))"
 
 definition body_form_support ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real)
       \<Rightarrow> 'a set"
   where "body_form_support alpha =
     {p\<in>interior_carrier. \<exists>i\<in>I.
@@ -634,7 +434,7 @@ qed
 
 lemma body_chart_integral_localized_form:
   fixes alpha :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow> real"
+    real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
     and compatible: "body_top_coeff_compatible alpha"
     and positive: "\<And>i j x.
@@ -679,7 +479,7 @@ qed
 
 theorem body_single_chart_integral_independent:
   fixes alpha :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow> real"
+    real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and compatible: "body_top_coeff_compatible alpha"
     and positive: "\<And>i j x.
@@ -732,7 +532,7 @@ proof -
 qed
 
 definition admissible_body_single_chart ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real)
       \<Rightarrow> 'i \<Rightarrow> 'a set \<Rightarrow> bool"
   where "admissible_body_single_chart alpha i K \<longleftrightarrow>
     i \<in> I \<and> compact K \<and> K \<subseteq> D i \<and>
@@ -740,7 +540,7 @@ definition admissible_body_single_chart ::
     alpha i absolutely_integrable_on C i"
 
 definition integral_body_single_top ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real)
       \<Rightarrow> real"
   where "integral_body_single_top alpha =
     (SOME z. \<exists>i K.
@@ -749,7 +549,7 @@ definition integral_body_single_top ::
 
 theorem integral_body_single_top_local_chart:
   fixes alpha :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow> real"
+    real \<times> 'e \<Rightarrow> real"
   assumes chart_i: "admissible_body_single_chart alpha i K"
     and compatible: "body_top_coeff_compatible alpha"
     and positive: "\<And>i j x.
@@ -800,7 +600,7 @@ proof -
 qed
 
 lemma body_chart_lborel_eq_integral:
-  fixes f :: "real \<times> (real ^ 'n) \<Rightarrow> real"
+  fixes f :: "real \<times> 'e \<Rightarrow> real"
   assumes i: "i \<in> I"
     and integrable: "f absolutely_integrable_on C i"
     and continuous: "continuous_on (C i) f"
@@ -997,11 +797,11 @@ locale smooth_oriented_C2_halfspace_atlas =
     and I :: "'i set"
     and D :: "'i \<Rightarrow> 'a set"
     and C :: "'i \<Rightarrow>
-      (real \<times> (real ^ 'n::finite)) set"
+      (real \<times> 'e::euclidean_space) set"
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow>
-      real \<times> (real ^ 'n)"
+      real \<times> 'e"
     and from_chart :: "'i \<Rightarrow>
-      real \<times> (real ^ 'n) \<Rightarrow> 'a" +
+      real \<times> 'e \<Rightarrow> 'a" +
   assumes smooth_interior_transition: "\<And>i j.
     i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
     Ck_on 2 (coordinate_transition i j)
@@ -1594,8 +1394,8 @@ proof -
 qed
 
 lemma exterior_top_zero_off_near_support:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I"
     and compact: "compact K"
     and support: "near_top_form_support A \<subseteq> K"
@@ -1675,8 +1475,8 @@ proof -
 qed
 
 lemma exterior_top_support_subset:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes compact: "compact K"
     and support: "near_top_form_support A \<subseteq> K"
     and body_coeff: "\<And>i x. i \<in> I \<Longrightarrow>
@@ -1863,8 +1663,8 @@ proof -
 qed
 
 lemma geometric_interior_pull_eq_transition:
-  fixes A :: "real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and C2F: "Ck_on 2 F U"
     and local: "\<forall>x\<in>U \<inter> closed_halfspace.
@@ -1930,8 +1730,8 @@ proof -
 qed
 
 lemma geometric_face_pull_from_interior_agreement:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
     and C2F: "Ck_on 2 F U"
@@ -2001,8 +1801,8 @@ proof -
 qed
 
 theorem near_top_face_pull_compatible_from_pullback:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes pull: "\<And>i j x.
       i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
       x \<in> body_overlap i j \<Longrightarrow>
@@ -2073,8 +1873,8 @@ proof (unfold near_top_face_pull_compatible_def,
 qed
 
 theorem exterior_top_coeff_compatible_from_pullback:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes pull: "\<And>i j x.
       i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
       x \<in> body_overlap i j \<Longrightarrow>
@@ -2136,24 +1936,15 @@ proof (unfold body_top_coeff_compatible_def,
       product_exterior_top
         (product_pull_near_top ?f ?g (A j)) x"
     by (simp add: product_exterior_top_def deriv_eq)
-  have df: "?f differentiable (at x)"
-    by (metis Ck_at.simps(2) Ck_on_def Suc_1
-      C2f x)
-  have det: "Determinants.det
-      (jacobian (cart_map_of_product ?f)
-        (at (product_to_cart x))) =
-      eucl.det (frechet_derivative ?f (at x))"
-    by (rule product_cart_jacobian_det[OF df])
   show "product_exterior_top (A i) x =
       eucl.det (frechet_derivative ?f (at x)) *
         product_exterior_top (A j) (?f x)"
-    using coeff_i nat det
-    by (simp add: product_pull_top_def)
+    using coeff_i nat by (simp add: pull_top_def)
 qed
 
 corollary body_coeff_compatible_from_pullback:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes pull: "\<And>i j x.
       i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
       x \<in> body_overlap i j \<Longrightarrow>
@@ -2215,8 +2006,8 @@ theorem integral_body_single_top_chart_rule:
 
 definition weight_body_coeff ::
     "('a \<Rightarrow> real) \<Rightarrow>
-      ('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
-      'i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real"
+      ('i \<Rightarrow> real \<times> 'e \<Rightarrow> real) \<Rightarrow>
+      'i \<Rightarrow> real \<times> 'e \<Rightarrow> real"
   where "weight_body_coeff rho alpha i x =
     rho (from_chart i x) * alpha i x"
 
@@ -2471,7 +2262,7 @@ proof -
 qed
 
 definition body_chart_partition_integral ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> real"
   where "body_chart_partition_integral alpha phi F =
@@ -2479,7 +2270,7 @@ definition body_chart_partition_integral ::
       (weight_body_coeff (phi i) alpha i))"
 
 definition admissible_body_partition ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> bool"
   where "admissible_body_partition alpha phi F \<longleftrightarrow>
@@ -2690,7 +2481,7 @@ proof -
 qed
 
 definition integral_body_top ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
+    "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real)
       \<Rightarrow> real"
   where "integral_body_top alpha =
     (SOME z. \<exists>phi F.

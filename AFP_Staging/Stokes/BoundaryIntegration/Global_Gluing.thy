@@ -381,17 +381,16 @@ qed
 lemma product_to_cart_scaleR [simp]:
   "product_to_cart (c *\<^sub>R p) =
     c *\<^sub>R product_to_cart p"
-  by (simp add: product_to_cart_def vec_eq_iff
-    split: sum.splits)
+  by (rule linear_scale[OF product_to_cart_linear])
 
 lemma cart_to_product_scaleR [simp]:
   "cart_to_product (c *\<^sub>R v) =
     c *\<^sub>R cart_to_product v"
-  by (simp add: cart_to_product_def vec_eq_iff)
+  by (rule linear_scale[OF cart_to_product_linear])
 
 lemma product_pull_near_top_weight:
-  fixes f g A :: "real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes f g A :: "real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   shows "product_pull_near_top f g
       (\<lambda>z. r z *\<^sub>R A z) x =
     r (f x) *\<^sub>R product_pull_near_top f g A x"
@@ -401,8 +400,8 @@ lemma product_pull_near_top_weight:
     matrix_vector_mult_scaleR scaleR_scaleR)
 
 lemma product_pull_near_top_cong_at:
-  fixes f g A B :: "real \<times> (real ^ 'n::finite)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes f g A B :: "real \<times> 'e::euclidean_space
+    \<Rightarrow> real \<times> 'e"
   assumes eq: "A (f x) = B (f x)"
   shows "product_pull_near_top f g A x =
     product_pull_near_top f g B x"
@@ -702,19 +701,19 @@ qed
 
 definition weight_near_top ::
     "('a \<Rightarrow> real) \<Rightarrow>
-      ('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow>
-        real \<times> (real ^ 'n)) \<Rightarrow>
-      'i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow>
-        real \<times> (real ^ 'n)"
+      ('i \<Rightarrow> real \<times> 'e \<Rightarrow>
+        real \<times> 'e) \<Rightarrow>
+      'i \<Rightarrow> real \<times> 'e \<Rightarrow>
+        real \<times> 'e"
   where "weight_near_top rho A j x =
     rho (from_chart j x) *\<^sub>R A j x"
 
 definition reflected_weight_near_top ::
     "('a \<Rightarrow> real) \<Rightarrow>
-      ('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow>
-        real \<times> (real ^ 'n)) \<Rightarrow>
-      'i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow>
-        real \<times> (real ^ 'n)"
+      ('i \<Rightarrow> real \<times> 'e \<Rightarrow>
+        real \<times> 'e) \<Rightarrow>
+      'i \<Rightarrow> real \<times> 'e \<Rightarrow>
+        real \<times> 'e"
   where "reflected_weight_near_top rho A j x =
     stokes_reflect_extension
       (\<lambda>z. rho (from_chart j z)) x *\<^sub>R A j x"
@@ -744,8 +743,8 @@ lemma reflected_weight_near_top_differentiable:
 
 lemma reflected_weight_near_top_normal_continuous:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes C1: "chartwise_C1_scalar rho"
     and j: "j \<in> I"
     and dA: "\<And>x. x \<in> C j \<Longrightarrow>
@@ -778,8 +777,8 @@ qed
 
 lemma reflected_weight_near_top_tangential_continuous:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes C1: "chartwise_C1_scalar rho"
     and j: "j \<in> I"
     and dA: "\<And>x. x \<in> C j \<Longrightarrow>
@@ -811,8 +810,8 @@ proof -
 qed
 
 lemma weight_near_top_differentiable_interior:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes C1: "chartwise_C1_scalar rho"
     and j: "j \<in> I"
     and x: "x \<in> C j \<inter> open_halfspace"
@@ -883,8 +882,8 @@ proof -
 qed
 
 lemma weight_near_top_pull_compatible:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes pull: "\<And>j k x. j \<in> I \<Longrightarrow>
       k \<in> I \<Longrightarrow> x \<in> body_overlap j k
       \<Longrightarrow> A j x = product_pull_near_top
@@ -928,8 +927,8 @@ proof -
 qed
 
 lemma near_top_partition_sum:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -978,8 +977,8 @@ proof -
 qed
 
 lemma exterior_top_partition_sum_interior:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -1034,8 +1033,8 @@ lemma boundary_coeff_weight_near_top:
     product_normal_coeff_def weight_near_top_def)
 
 lemma boundary_coeff_partition_sum:
-  fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
-    \<Rightarrow> real \<times> (real ^ 'n)"
+  fixes A :: "'i \<Rightarrow> real \<times> 'e
+    \<Rightarrow> real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -1476,11 +1475,11 @@ qed
 
 lemma near_top_partition_sum_extensions:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -1504,11 +1503,11 @@ qed
 
 lemma exterior_top_partition_sum_extensions:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -1558,11 +1557,11 @@ qed
 
 lemma boundary_coeff_partition_sum_extensions:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes finite: "finite F"
     and support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow>
@@ -1594,11 +1593,11 @@ qed
 
 lemma extended_weight_pull_compatible:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes pull: "\<And>j k x. j \<in> I \<Longrightarrow>
       k \<in> I \<Longrightarrow> x \<in> body_overlap j k
       \<Longrightarrow> A j x = product_pull_near_top
@@ -1673,11 +1672,11 @@ qed
 
 lemma extended_weight_chart_stokes:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes compact: "compact K"
     and support: "near_top_form_support A \<subseteq> K"
     and pull: "\<And>j k x. j \<in> I \<Longrightarrow>
@@ -1836,11 +1835,11 @@ qed
 
 theorem global_stokes_with_weight_extensions:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes compact: "compact K"
     and KM: "K \<subseteq> M"
     and support: "near_top_form_support A \<subseteq> K"
@@ -2041,8 +2040,8 @@ qed
 
 theorem global_stokes:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes compact: "compact K"
     and KM: "K \<subseteq> M"
     and support: "near_top_form_support A \<subseteq> K"
@@ -2135,8 +2134,8 @@ qed
 
 corollary global_stokes_empty_boundary:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes empty: "boundary_carrier = {}"
     and compact: "compact K"
     and KM: "K \<subseteq> M"
@@ -2167,8 +2166,8 @@ corollary global_stokes_empty_boundary:
 
 corollary global_stokes_compact_carrier:
   fixes A :: "'i \<Rightarrow>
-    real \<times> (real ^ 'n) \<Rightarrow>
-      real \<times> (real ^ 'n)"
+    real \<times> 'e \<Rightarrow>
+      real \<times> 'e"
   assumes compact: "compact M"
     and dA: "\<And>j x. j \<in> I \<Longrightarrow>
       x \<in> C j \<Longrightarrow>

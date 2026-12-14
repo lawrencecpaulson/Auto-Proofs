@@ -245,8 +245,8 @@ proof -
 qed
 
 lemma positive_face_jacobian_from_product_extensions:
-  fixes F G :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-    (real \<times> (real ^ 'n))"
+  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
+    (real \<times> 'e)"
   assumes C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
@@ -259,11 +259,8 @@ lemma positive_face_jacobian_from_product_extensions:
       F x \<in> closed_halfspace"
     and face: "\<And>x. x \<in> U \<Longrightarrow>
       fst x = 0 \<Longrightarrow> fst (F x) = 0"
-    and positive: "0 < Determinants.det
-      (jacobian (cart_map_of_product F)
-        (at (product_to_cart (0,y))))"
-  shows "0 < Determinants.det
-    (jacobian (\<lambda>z. snd (F (0,z))) (at y))"
+    and positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
+  shows "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
 proof -
   let ?Fc = "cart_map_of_product F"
   let ?Gc = "cart_map_of_product G"
@@ -273,106 +270,55 @@ proof -
     by (rule Ck_on_cart_map_of_product[OF C2F])
   have C2Gc: "Ck_on 2 ?Gc ?Vc"
     by (rule Ck_on_cart_map_of_product[OF C2G])
-  have yUc: "cart_tangent_inclusion y \<in> ?Uc"
-    using xU by (simp add: cart_tangent_inclusion_def)
+  have yUc: "cart_tangent_inclusion (eucl_to_vec y) \<in> ?Uc"
+    using xU by simp
   have imc: "?Fc x \<in> ?Vc" if x: "x \<in> ?Uc"
     and xH: "x \<in> cart_halfspace" for x
     using image[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
-      cart_halfspace_def closed_halfspace_def
-      cart_to_product_def)
+      cart_halfspace_def closed_halfspace_def)
   have invc: "?Gc (?Fc x) = x" if x: "x \<in> ?Uc"
     and xH: "x \<in> cart_halfspace" for x
     using inverse[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
-      cart_halfspace_def closed_halfspace_def
-      cart_to_product_def product_to_cart_def
-      vec_eq_iff split: sum.splits)
+      cart_halfspace_def closed_halfspace_def)
   have halfc: "?Fc x \<in> cart_halfspace"
     if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace"
     for x
     using halfspace[of "cart_to_product x"] x xH
     by (simp add: cart_map_of_product_def
-      cart_halfspace_def closed_halfspace_def
-      cart_to_product_def)
+      cart_halfspace_def closed_halfspace_def)
   have facec: "?Fc x $ Inl () = 0"
     if x: "x \<in> ?Uc" and xface: "x $ Inl () = 0"
     for x
     using face[of "cart_to_product x"] x xface
-    by (simp add: cart_map_of_product_def
-      cart_to_product_def product_to_cart_def)
+    by (simp add: cart_map_of_product_def)
+  have dF: "F differentiable (at (0,y))"
+    by (rule C2_on_imp_differentiable[OF C2F xU])
   have positive_c: "0 < Determinants.det
-      (jacobian ?Fc (at (cart_tangent_inclusion y)))"
-    using positive
-    by (simp only: cart_tangent_inclusion_def)
-  have pos: "0 < Determinants.det
-    (jacobian (\<lambda>z. cart_tangent_projection
-      (?Fc (cart_tangent_inclusion z))) (at y))"
-    by (rule positive_face_jacobian_from_inverse_extensions
-      [OF C2Fc yUc C2Gc imc invc halfc facec positive_c])
-  have eq: "(\<lambda>z. cart_tangent_projection
-      (?Fc (cart_tangent_inclusion z))) =
-      (\<lambda>z. snd (F (0,z)))"
-    by (simp add: fun_eq_iff cart_tangent_inclusion_def
-      cart_tangent_projection_def cart_to_product_def
-      product_to_cart_def cart_map_of_product_def
-      vec_eq_iff)
-  show ?thesis using pos by (simp add: eq)
+      (jacobian ?Fc (at (cart_tangent_inclusion (eucl_to_vec y))))"
+    using positive by (simp add: product_cart_jacobian_det[OF dF])
+  have pos: "0 < Determinants.det (jacobian
+      (cart_tangent_projection \<circ> (?Fc \<circ> cart_tangent_inclusion)) (at (eucl_to_vec y)))"
+    using positive_face_jacobian_from_inverse_extensions
+      [OF C2Fc yUc C2Gc imc invc halfc facec positive_c] by (simp only: comp_def)
+  then show ?thesis unfolding cart_face_coordinates
+    by (simp only: tangent_coordinates.coordinate_jacobian_det[OF differentiable_tangential_restriction[OF dF]])
 qed
 
 lemma product_halfspace_extension_jacobian_unique:
-  fixes F G :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-    (real \<times> (real ^ 'n))"
+  fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
+    (real \<times> 'e)"
   assumes C2F: "Ck_on 2 F U" and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V" and xV: "(0,y) \<in> V"
     and agree: "\<And>p. p \<in> U \<Longrightarrow> p \<in> V
       \<Longrightarrow> p \<in> closed_halfspace
       \<Longrightarrow> F p = G p"
-  shows "jacobian (cart_map_of_product F)
-      (at (product_to_cart (0,y))) =
-    jacobian (cart_map_of_product G)
-      (at (product_to_cart (0,y)))"
-proof -
-  let ?Fc = "cart_map_of_product F"
-  let ?Gc = "cart_map_of_product G"
-  let ?Uc = "cart_to_product -` U"
-  let ?Vc = "cart_to_product -` V"
-  let ?x = "product_to_cart (0,y)"
-  have C2Fc: "Ck_on 2 ?Fc ?Uc"
-    by (rule Ck_on_cart_map_of_product[OF C2F])
-  have C2Gc: "Ck_on 2 ?Gc ?Vc"
-    by (rule Ck_on_cart_map_of_product[OF C2G])
-  have openW: "open (?Uc \<inter> ?Vc)"
-    by (rule open_Int)
-       (use Ck_on_open[OF C2Fc]
-         Ck_on_open[OF C2Gc] in auto)
-  have xW: "?x \<in> ?Uc \<inter> ?Vc"
-    using xU xV by simp
-  have xH: "?x \<in> cart_halfspace"
-    by (simp add: cart_halfspace_def
-      product_to_cart_def)
-  have C1Fc: "Ck_on (Suc 0) ?Fc ?Uc"
-    by (rule Ck_on_mono[OF C2Fc]) simp
-  have C1Gc: "Ck_on (Suc 0) ?Gc ?Vc"
-    by (rule Ck_on_mono[OF C2Gc]) simp
-  have dF: "?Fc differentiable (at ?x)"
-    using Ck_on_Suc_iff[of 0 ?Fc ?Uc,
-      THEN iffD1, OF C1Fc] xW by blast
-  have dG: "?Gc differentiable (at ?x)"
-    using C1Gc xW by (meson Ck_on_Suc_iff IntD2)
-  have eq: "?Fc v = ?Gc v"
-    if v: "v \<in> ?Uc \<inter> ?Vc"
-      and vH: "v \<in> cart_halfspace" for v
-    using agree[of "cart_to_product v"] v vH
-    by (simp add: cart_map_of_product_def
-      cart_halfspace_def closed_halfspace_def
-      cart_to_product_def)
-  have "frechet_derivative ?Fc (at ?x) =
-      frechet_derivative ?Gc (at ?x)"
-    by (rule cart_halfspace_ambient_derivative_unique
-      [OF openW xW xH dF dG]) (use eq in auto)
-  then show ?thesis by (simp add: jacobian_def)
-qed
+  shows "frechet_derivative F (at (0,y)) = frechet_derivative G (at (0,y))"
+  by (rule halfspace_ambient_derivative_unique_local[where U="U \<inter> V"])
+     (use xU xV agree Ck_on_open[OF C2F] Ck_on_open[OF C2G]
+        C2_on_imp_differentiable[OF C2F xU] C2_on_imp_differentiable[OF C2G xV] in
+      \<open>auto simp: closed_halfspace_def\<close>)
 
 locale halfspace_chart =
   fixes M :: "'a::topological_space set"
@@ -1411,41 +1357,53 @@ locale oriented_C2_halfspace_atlas =
   for M :: "'a::topological_space set"
     and I :: "'i set"
     and D :: "'i \<Rightarrow> 'a set"
-    and C :: "'i \<Rightarrow> (real \<times> (real ^ 'n::finite)) set"
+    and C :: "'i \<Rightarrow> (real \<times> 'e::euclidean_space) set"
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow>
-      real \<times> (real ^ 'n)"
+      real \<times> 'e"
     and from_chart :: "'i \<Rightarrow>
-      real \<times> (real ^ 'n) \<Rightarrow> 'a" +
+      real \<times> 'e \<Rightarrow> 'a" +
   assumes oriented_transition_extension: "\<And>i j y.
     i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
     y \<in> boundary_overlap i j \<Longrightarrow>
     \<exists>U V W F G.
       Ck_on 2 F U \<and>
-      cart_tangent_inclusion y \<in> U \<and>
+      (0,y) \<in> U \<and>
       Ck_on 2 G V \<and>
-      (\<forall>x\<in>U \<inter> cart_halfspace.
+      (\<forall>x\<in>U \<inter> closed_halfspace.
         F x \<in> V \<and> G (F x) = x \<and>
-        F x \<in> cart_halfspace) \<and>
+        F x \<in> closed_halfspace) \<and>
       (\<forall>x\<in>U.
-        x $ Inl () = 0 \<longrightarrow>
-          F x $ Inl () = 0) \<and>
-      0 < Determinants.det
-        (jacobian F (at (cart_tangent_inclusion y))) \<and>
+        fst x = 0 \<longrightarrow>
+          fst (F x) = 0) \<and>
+      0 < eucl.det
+        (frechet_derivative F (at (0,y))) \<and>
       open W \<and> y \<in> W \<and>
       (\<forall>z\<in>W.
         boundary_transition i j z =
-          cart_tangent_projection
-            (F (cart_tangent_inclusion z)))"
+          snd (F (0,z)))"
 begin
 
 lemma positive_boundary_transition:
   assumes i: "i \<in> I"
     and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "0 < Determinants.det
-    (jacobian (boundary_transition i j) (at y))"
-      using oriented_transition_extension[OF i j y]
-      by (smt (cvc5, best) Int_iff positive_face_jacobian_of_local_transition)
+  shows "0 < eucl.det
+    (frechet_derivative (boundary_transition i j) (at y))"
+proof -
+  obtain U V W F G where ext: "Ck_on 2 F U" "(0,y) \<in> U" "Ck_on 2 G V"
+    "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and> F x \<in> closed_halfspace"
+    "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
+    "0 < eucl.det (frechet_derivative F (at (0,y)))"
+    "open W" "y \<in> W" "\<forall>z\<in>W. boundary_transition i j z = snd (F (0,z))"
+    using oriented_transition_extension[OF i j y] by blast
+  have "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
+    by (rule positive_face_jacobian_from_product_extensions[OF ext(1-3) _ _ _ _ ext(6)])
+       (use ext(4,5) in auto)
+  moreover have "frechet_derivative (boundary_transition i j) (at y) =
+      frechet_derivative (\<lambda>z. snd (F (0,z))) (at y)"
+    by (rule frechet_derivative_transform_within_open[OF ext(7,8)]) (use ext(9) in auto)
+  ultimately show ?thesis by simp
+qed
 
 end
 
@@ -1454,20 +1412,18 @@ locale positively_oriented_C2_halfspace_atlas =
   for M :: "'a::topological_space set"
     and I :: "'i set"
     and D :: "'i \<Rightarrow> 'a set"
-    and C :: "'i \<Rightarrow> (real \<times> (real ^ 'n::finite)) set"
+    and C :: "'i \<Rightarrow> (real \<times> 'e::euclidean_space) set"
     and to_chart :: "'i \<Rightarrow> 'a \<Rightarrow>
-      real \<times> (real ^ 'n)"
+      real \<times> 'e"
     and from_chart :: "'i \<Rightarrow>
-      real \<times> (real ^ 'n) \<Rightarrow> 'a" +
+      real \<times> 'e \<Rightarrow> 'a" +
   assumes positive_coordinate_extension_exists: "\<And>i j y.
     i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
     y \<in> boundary_overlap i j \<Longrightarrow>
     \<exists>U F. Ck_on 2 F U \<and> (0,y) \<in> U \<and>
       (\<forall>x\<in>U \<inter> closed_halfspace.
         F x = coordinate_transition i j x) \<and>
-      0 < Determinants.det (jacobian
-        (cart_map_of_product F)
-        (at (product_to_cart (0,y))))"
+      0 < eucl.det (frechet_derivative F (at (0,y)))"
 begin
 
 lemma positive_coordinate_extension:
@@ -1477,17 +1433,13 @@ lemma positive_coordinate_extension:
     and agreeF: "\<And>x. x \<in> U \<Longrightarrow>
       x \<in> closed_halfspace \<Longrightarrow>
       F x = coordinate_transition i j x"
-  shows "0 < Determinants.det (jacobian
-      (cart_map_of_product F)
-      (at (product_to_cart (0,y))))"
+  shows "0 < eucl.det (frechet_derivative F (at (0,y)))"
 proof -
   obtain V G where C2G: "Ck_on 2 G V"
     and xV: "(0,y) \<in> V"
     and agreeG: "\<forall>x\<in>V \<inter> closed_halfspace.
       G x = coordinate_transition i j x"
-    and positive: "0 < Determinants.det (jacobian
-      (cart_map_of_product G)
-      (at (product_to_cart (0,y))))"
+    and positive: "0 < eucl.det (frechet_derivative G (at (0,y)))"
     using positive_coordinate_extension_exists[OF i j y]
     by blast
   have agree: "F x = G x" if xU: "x \<in> U" (*FIXME*)
@@ -1551,10 +1503,9 @@ proof -
       by (simp add: boundary_transition_def
         coordinate_transition_def)
   qed
-  have face_jac: "jacobian (\<lambda>z. snd (F (0,z))) (at y) =
-      jacobian (boundary_transition i j) (at y)"
-    using frechet_derivative_transform_within_open [OF openW yW agree] 
-    by (simp add: jacobian_def)
+  have face_jac: "frechet_derivative (\<lambda>z. snd (F (0,z))) (at y) =
+      frechet_derivative (boundary_transition i j) (at y)"
+    by (rule frechet_derivative_transform_within_open[OF openW yW agree, symmetric])
   have Fvalue: "snd (F (0,y)) =
       boundary_transition i j y"
     using agree yW by simp
@@ -1582,8 +1533,8 @@ lemma local_boundary_coefficient_transition:
 lemma positive_boundary_transition:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "0 < Determinants.det
-    (jacobian (boundary_transition i j) (at y))"
+  shows "0 < eucl.det
+    (frechet_derivative (boundary_transition i j) (at y))"
 proof -
   obtain U V F G where C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
@@ -1598,9 +1549,7 @@ proof -
       fst x = 0 \<longrightarrow> fst (G x) = 0"
     using local_transition_extensions_inverse[OF i j y]
     by blast
-  have positive: "0 < Determinants.det
-      (jacobian (cart_map_of_product F)
-        (at (product_to_cart (0,y))))"
+  have positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
     by (rule positive_coordinate_extension [OF i j y C2F xU]) (use local in auto)
   have image: "F x \<in> V" if "x \<in> U"
     and "x \<in> closed_halfspace" for x
@@ -1614,8 +1563,8 @@ proof -
   have face0: "fst (F x) = 0" if "x \<in> U" (*FIXME: too many unnatural line breaks*)
     and "fst x = 0" for x
     using face that by blast
-  have face_pos: "0 < Determinants.det
-      (jacobian (\<lambda>z. snd (F (0,z))) (at y))"
+  have face_pos: "0 < eucl.det
+      (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
     by (rule positive_face_jacobian_from_product_extensions
       [OF C2F xU C2G image inverse halfspace face0
         positive])
@@ -1637,8 +1586,7 @@ proof -
         coordinate_transition_def)
   qed
   show ?thesis
-    using face_pos frechet_derivative_transform_within_open [OF openW yW agree] 
-    by (simp add: jacobian_def)
+    using face_pos by (simp only: frechet_derivative_transform_within_open[OF openW yW agree])
 qed
 
 end

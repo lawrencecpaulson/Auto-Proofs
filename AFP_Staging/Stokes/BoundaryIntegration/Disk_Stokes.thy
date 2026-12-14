@@ -6,7 +6,7 @@ definition disk_body_overlap ::
     "bool \<Rightarrow> bool \<Rightarrow>
       (real \<times> (real ^ 1)) set" where
   "disk_body_overlap i j =
-    positively_oriented_C2_halfspace_atlas.body_overlap
+    halfspace_atlas.body_overlap
       disk_domain
       (\<lambda>_. closed_halfspace ::
         (real \<times> (real ^ 1)) set)
@@ -37,8 +37,8 @@ lemma disk_body_overlap_eq:
     disk_overlap i j \<inter> open_halfspace"
   by (simp add: disk_body_overlap_def
     disk_overlap_def
-    positively_oriented_C2_halfspace_atlas.body_overlap_def
-      [OF disk_positively_oriented_C2_halfspace_atlas])
+    halfspace_atlas.body_overlap_def
+      [OF disk_halfspace_atlas])
 
 lemma closed_unit_disk_boundary:
   "halfspace_atlas.boundary_carrier
@@ -82,7 +82,7 @@ proof -
         disk_to_chart disk_from_chart k j)
       (A k) x"
     if "x \<in>
-      positively_oriented_C2_halfspace_atlas.body_overlap
+      halfspace_atlas.body_overlap
         disk_domain
         (\<lambda>_. closed_halfspace ::
           (real \<times> (real ^ 1)) set)

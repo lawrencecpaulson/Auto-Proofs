@@ -268,8 +268,8 @@ lemma cart_halfspace_product_iff [simp]:
   by (simp add: cart_halfspace_def)
 
 theorem product_exterior_top_pull_near_top_C2_halfspace:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
+      (real \<times> 'e)"
   assumes C2f: "Ck_on 2 f W" and pW: "p \<in> W"
     and pH: "0 \<le> fst p"
     and C2g: "Ck_on 2 g Z"
@@ -299,7 +299,7 @@ proof -
       v \<in> cart_halfspace \<Longrightarrow> ?F v \<in> ?V"
     using image
     by (simp add: cart_map_of_product_def
-      cart_halfspace_def cart_to_product_def)
+      cart_halfspace_def)
   have inverse': "\<And>v. v \<in> ?U \<Longrightarrow>
       v \<in> cart_halfspace \<Longrightarrow> ?G (?F v) = v"
   proof -
@@ -309,7 +309,7 @@ proof -
       using vU by simp
     have qH: "0 \<le> fst (cart_to_product v)"
       using vH
-      by (simp add: cart_halfspace_def cart_to_product_def)
+      by (simp add: cart_halfspace_def)
     show "?G (?F v) = v"
       by (simp add: cart_map_of_product_def
         inverse[OF qW qH])
@@ -328,9 +328,13 @@ proof -
       pull_top ?F (exterior_top ?B) ?v"
     by (rule exterior_top_pull_near_top_C2_halfspace
         [OF C2F vU vH C2G image' inverse' dB])
+  have dF: "?F differentiable (at ?v)"
+    by (rule C2_on_imp_differentiable[OF C2F vU])
+  have df: "f differentiable (at p)" by (rule C2_on_imp_differentiable[OF C2f pW])
   have rhs: "pull_top ?F (exterior_top ?B) ?v =
       product_pull_top f (product_exterior_top A) p"
-    by (simp add: pull_top_def product_pull_top_def
+    by (subst pull_top_cartesian[OF dF])
+       (simp add: product_cart_jacobian_det[OF df] pull_top_def
       exterior_top_cart_form_of_product[OF dA])
   show ?thesis
     using lhs nat rhs by simp
@@ -547,12 +551,12 @@ proof -
 qed
 
 definition product_boundary_pull_cofactor ::
-    "((real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))) \<Rightarrow>
-      ((real \<times> (real ^ 'n)) \<Rightarrow>
-      (real \<times> (real ^ 'n))) \<Rightarrow>
-      ((real ^ 'n) \<Rightarrow> real) \<Rightarrow>
-      real ^ 'n \<Rightarrow> real"
+    "((real \<times> 'e::euclidean_space) \<Rightarrow>
+      (real \<times> 'e)) \<Rightarrow>
+      ((real \<times> 'e) \<Rightarrow>
+      (real \<times> 'e)) \<Rightarrow>
+      ('e \<Rightarrow> real) \<Rightarrow>
+      'e \<Rightarrow> real"
   where "product_boundary_pull_cofactor f g T y =
     (let p = (0,y);
       F = cart_map_of_product f;
@@ -563,8 +567,8 @@ definition product_boundary_pull_cofactor ::
       T (snd (f p)))"
 
 theorem product_boundary_coeff_pull_cofactor:
-  fixes f g A :: "(real \<times> (real ^ 'n::finite)) \<Rightarrow>
-      (real \<times> (real ^ 'n))"
+  fixes f g A :: "(real \<times> 'e::euclidean_space) \<Rightarrow>
+      (real \<times> 'e)"
   assumes openZ: "open Z"
     and fZ: "f (0,y) \<in> Z"
     and faceF: "fst (f (0,y)) = 0"
@@ -606,8 +610,7 @@ proof -
   have faceGc: "\<And>w. w \<in> ?V \<Longrightarrow>
       w $ Inl () = 0 \<Longrightarrow> ?G w $ Inl () = 0"
     using faceG
-    by (simp add: cart_map_of_product_def
-      cart_to_product_def)
+    by (simp add: cart_map_of_product_def)
   have zero: "\<And>j.
       jacobian ?G (at ?z) $ Inl () $ Inr j = 0"
     by (rule face_preserving_jacobian_tangential_zero

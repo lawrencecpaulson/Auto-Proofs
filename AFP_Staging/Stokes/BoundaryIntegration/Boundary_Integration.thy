@@ -44,22 +44,22 @@ proof (unfold locally_compact_space_def, intro ballI)
 qed
 
 definition boundary_top_coeff_compatible ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow> bool"
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> bool"
   where "boundary_top_coeff_compatible alpha \<longleftrightarrow>
     (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>y\<in>boundary_overlap i j.
       alpha i y =
         pull_top (boundary_transition i j) (alpha j) y)"
 
 definition boundary_form_support ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow> 'a set"
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> 'a set"
   where "boundary_form_support alpha =
     {p\<in>boundary_carrier. \<exists>i\<in>I.
       p \<in> D i \<and> alpha i (snd (to_chart i p)) \<noteq> 0}"
 
 definition weight_boundary_coeff ::
     "('a \<Rightarrow> real) \<Rightarrow>
-      ('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
-      'i \<Rightarrow> real ^ 'n \<Rightarrow> real"
+      ('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
+      'i \<Rightarrow> 'e \<Rightarrow> real"
   where "weight_boundary_coeff rho alpha i y =
     rho (from_chart i (0,y)) * alpha i y"
 
@@ -116,14 +116,14 @@ proof
       snd (to_chart j p)"
     using pfrom by (simp add: boundary_transition_def)
   have coeff: "alpha i ?y =
-      Determinants.det
-        (jacobian (boundary_transition i j) (at ?y)) *
+      eucl.det
+        (frechet_derivative (boundary_transition i j) (at ?y)) *
       alpha j (snd (to_chart j p))"
     using compatible i j(1) overlap trans
     by (auto simp: boundary_top_coeff_compatible_def
       pull_top_def)
-  have positive: "0 < Determinants.det
-      (jacobian (boundary_transition i j) (at ?y))"
+  have positive: "0 < eucl.det
+      (frechet_derivative (boundary_transition i j) (at ?y))"
     by (rule positive_boundary_transition[OF i j(1) overlap])
   show "alpha i ?y \<noteq> 0"
     using coeff positive j(3) by simp
@@ -328,7 +328,7 @@ proof -
 qed
 
 theorem boundary_overlap_integral:
-  fixes alpha beta :: "real ^ 'n \<Rightarrow> real"
+  fixes alpha beta :: "'e \<Rightarrow> real"
   assumes i: "i \<in> I" and j: "j \<in> I"
     and integrable: "beta absolutely_integrable_on
       boundary_overlap j i"
@@ -622,7 +622,7 @@ proof -
 qed
 
 definition boundary_chart_partition_integral ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> real"
   where "boundary_chart_partition_integral alpha phi F =
@@ -755,7 +755,7 @@ proof -
 qed
 
 definition admissible_boundary_partition ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> bool"
   where "admissible_boundary_partition alpha phi F \<longleftrightarrow>
@@ -847,7 +847,7 @@ proof (rule boundary_chart_partition_integral_independent
 qed
 
 definition integral_boundary_top ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow> real"
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real"
   where "integral_boundary_top alpha =
     (SOME z. \<exists>phi F.
       admissible_boundary_partition alpha phi F \<and>
@@ -1037,7 +1037,7 @@ proof -
 qed
 
 definition admissible_boundary_single_chart ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow>
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow>
       'i \<Rightarrow> 'a set \<Rightarrow> bool"
   where "admissible_boundary_single_chart alpha i K
     \<longleftrightarrow>
@@ -1046,7 +1046,7 @@ definition admissible_boundary_single_chart ::
       boundary_form_support alpha \<subseteq> K"
 
 definition integral_boundary_single_top ::
-    "('i \<Rightarrow> real ^ 'n \<Rightarrow> real) \<Rightarrow> real"
+    "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real"
   where "integral_boundary_single_top alpha =
     (if \<exists>i K. admissible_boundary_single_chart alpha i K
       then (SOME z. \<exists>i K.
