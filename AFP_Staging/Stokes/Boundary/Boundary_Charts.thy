@@ -91,6 +91,7 @@ proof -
         [OF bounded_linear_snd F_C2])
 qed
 
+(*FIXME: many suspiciously long lists of premises below. Locale or definition needed?*)
 lemma positive_face_jacobian_from_cart_extension:
   fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow>
       real ^ (unit + 'n)"

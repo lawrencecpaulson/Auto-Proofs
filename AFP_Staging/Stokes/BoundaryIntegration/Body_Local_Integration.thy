@@ -2,6 +2,8 @@ theory Body_Local_Integration
   imports Body_Overlap Smooth_Cutoff
 begin
 
+(*FIXME: excessive type annotations throughout? *)
+
 lemma product_to_cart_normal_axis:
   "product_to_cart (1,0::real ^ 'n::finite) =
     axis (Inl ()) 1"
@@ -216,8 +218,7 @@ proof -
   have dB: "?B differentiable (at (?F ?v))"
     using cart_form_of_product_differentiable[OF dA]
     by simp
-  have dPB: "pull_near_top ?F ?G ?B
-      differentiable (at ?v)"
+  have dPB: "pull_near_top ?F ?G ?B differentiable (at ?v)"
     by (rule pull_near_top_differentiable_C2
       [OF C2F _ C2G _ dB])
        (use pU fpV in
@@ -256,15 +257,11 @@ lemma face_in_closure_open_halfspace:
   assumes U: "open U" "(0,y) \<in> U"
   shows "(0,y) \<in> closure (U \<inter> open_halfspace)"
 proof -
-  have face: "(0,y) \<in> closure
-      (open_halfspace ::
-        (real \<times> (real ^ 'n)) set)"
+  have face: "(0,y) \<in> closure (open_halfspace)"
     by (simp add: closure_product_open_halfspace
       closed_halfspace_def)
   show ?thesis
-    using open_Int_closure_subset[OF U(1), of open_halfspace]
-      U(2) face
-    by auto
+    using assms face open_Int_closure_subset by force
 qed
 
 lemma continuous_agree_at_closure:
@@ -315,25 +312,14 @@ proof -
         (\<Sum>b\<in>Basis.
           case_prod (product_tangential_derivative A b) p))"
     by (intro continuous_intros cont_P cont_Q)
-  have eq: "\<And>p. p \<in> S \<Longrightarrow>
-      product_exterior_top A p =
+  have eq: "product_exterior_top A p =
       case_prod (product_normal_derivative A) p -
         (\<Sum>b\<in>Basis.
           case_prod (product_tangential_derivative A b) p)"
-  proof -
-    fix p
-    assume "p \<in> S"
-    show "product_exterior_top A p =
-      case_prod (product_normal_derivative A) p -
-        (\<Sum>b\<in>Basis.
-          case_prod (product_tangential_derivative A b) p)"
-      by (cases p)
-         (simp add: product_exterior_top_coordinate)
-  qed
+    if "p \<in> S" for p
+      by (cases p) (simp add: product_exterior_top_coordinate)
   show ?thesis
-    using cont
-    by (subst continuous_on_cong[OF refl eq])
-       simp
+    by (simp add: cont eq)
 qed
 
 context positively_oriented_C2_halfspace_atlas
@@ -342,9 +328,8 @@ begin
 definition near_top_form_support ::
     "('i \<Rightarrow> real \<times> (real ^ 'n)
       \<Rightarrow> real \<times> (real ^ 'n)) \<Rightarrow> 'a set"
-  where "near_top_form_support A =
-    {p\<in>M. \<exists>i\<in>I.
-      p \<in> D i \<and> A i (to_chart i p) \<noteq> 0}"
+  where "near_top_form_support A \<equiv>
+    {p\<in>M. \<exists>i\<in>I. p \<in> D i \<and> A i (to_chart i p) \<noteq> 0}"
 
 lemma boundary_restriction_support:
   fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
@@ -400,18 +385,12 @@ lemma boundary_restriction_admissible_single:
   shows "admissible_boundary_single_chart
     edge i (K \<inter> boundary_carrier)"
 proof -
-  have compact_edge: "compact (K \<inter>
-      boundary_carrier)"
+  have compact_edge: "compact (K \<inter> boundary_carrier)"
     by (rule compact_boundary_restriction
       [OF compact K_M])
-  have suppA: "boundary_form_support edge
-      \<subseteq> near_top_form_support A \<inter>
-        boundary_carrier"
-    by (rule boundary_restriction_support
-      [where A=A and edge=edge, OF edge_coeff])
   have support_edge: "boundary_form_support edge
       \<subseteq> K \<inter> boundary_carrier"
-    using suppA support by blast
+    using boundary_restriction_support edge_coeff support by blast
   show ?thesis
     using i compact_edge support_edge Kchart
     by (auto simp: admissible_boundary_single_chart_def)
@@ -420,7 +399,7 @@ qed
 definition near_top_face_pull_compatible ::
     "('i \<Rightarrow> real \<times> (real ^ 'n)
       \<Rightarrow> real \<times> (real ^ 'n)) \<Rightarrow> bool"
-  where "near_top_face_pull_compatible A \<longleftrightarrow>
+  where "near_top_face_pull_compatible A \<equiv>
     (\<forall>i\<in>I. \<forall>j\<in>I.
       \<forall>y\<in>boundary_overlap i j.
       \<forall>U V F G.
@@ -434,8 +413,7 @@ definition near_top_face_pull_compatible ::
           fst x = 0 \<longrightarrow> fst (F x) = 0) \<and>
         (\<forall>x\<in>V.
           fst x = 0 \<longrightarrow> fst (G x) = 0)
-        \<longrightarrow> A i (0,y) =
-          product_pull_near_top F G (A j) (0,y))"
+        \<longrightarrow> A i (0,y) = product_pull_near_top F G (A j) (0,y))"
 
 lemma boundary_coeff_compatible_from_geometric_pull:
   fixes A :: "'i \<Rightarrow> real \<times> (real ^ 'n)
@@ -445,8 +423,8 @@ lemma boundary_coeff_compatible_from_geometric_pull:
       y \<in> halfspace_face (C i) \<Longrightarrow>
       edge i y = product_boundary_coeff (A i) y"
   shows "boundary_top_coeff_compatible edge"
-proof (unfold boundary_top_coeff_compatible_def,
-    intro ballI)
+  unfolding boundary_top_coeff_compatible_def
+proof (intro ballI)
   fix i j y
   assume i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
@@ -463,27 +441,18 @@ proof (unfold boundary_top_coeff_compatible_def,
       fst x = 0 \<longrightarrow> fst (G x) = 0"
     using local_transition_extensions_inverse[OF i j y]
     by blast
-  have form: "A i (0,y) =
-      product_pull_near_top F G (A j) (0,y)"
-    using face_pull i j y C2F xU C2G
-      local faceF faceG
-    by (auto simp: near_top_face_pull_compatible_def)
-  have law: "\<forall>B.
-      product_boundary_coeff
+  have form: "A i (0,y) = product_pull_near_top F G (A j) (0,y)"
+    using C2F C2G faceF faceG face_pull i j local xU y  
+    unfolding near_top_face_pull_compatible_def by blast
+  have law: "product_boundary_coeff
         (product_pull_near_top F G B) y =
       pull_top (boundary_transition i j)
-        (product_boundary_coeff B) y"
+        (product_boundary_coeff B) y" for B
     by (rule boundary_coefficient_transition_for_extensions
       [OF i j y C2F xU C2G local faceF faceG])
-  have law_A: "product_boundary_coeff
-      (product_pull_near_top F G (A j)) y =
-      pull_top (boundary_transition i j)
-        (product_boundary_coeff (A j)) y"
-    using law by blast
   have yface: "y \<in> halfspace_face (C i)"
     using y by (auto simp: boundary_overlap_def)
-  have z: "boundary_transition i j y
-      \<in> boundary_overlap j i"
+  have z: "boundary_transition i j y \<in> boundary_overlap j i"
     using homeomorphism_image1
       [OF boundary_transition_homeomorphism[OF i j]]
       y by auto
@@ -493,7 +462,7 @@ proof (unfold boundary_top_coeff_compatible_def,
   have coeff_eq: "product_boundary_coeff (A i) y =
       pull_top (boundary_transition i j)
         (product_boundary_coeff (A j)) y"
-    using form law_A
+    using form law
     by (simp add: product_boundary_coeff_def
       product_normal_coeff_def)
   show "edge i y =
@@ -536,21 +505,16 @@ proof -
   have cont_coeff: "continuous_on ?E
       (\<lambda>y. - fst (A i (0,y)))"
     by (intro continuous_intros cont_comp)
-  have eq: "\<And>y. y \<in> ?E \<Longrightarrow>
-      edge i y = - fst (A i (0,y))"
-    using edge_coeff
-    by (simp add: product_boundary_coeff_def
-      product_normal_coeff_def)
+  have eq: "\<And>y. y \<in> ?E \<Longrightarrow> edge i y = - fst (A i (0,y))"
+    by (simp add: edge_coeff product_boundary_coeff_orientation
+        product_normal_coeff_def)
   show ?thesis
-    using cont_coeff
-    by (subst continuous_on_cong[OF refl eq])
-       simp
+    by (simp add: cont_coeff eq)
 qed
 
 definition body_top_coeff_compatible ::
-    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
-      \<Rightarrow> bool"
-  where "body_top_coeff_compatible alpha \<longleftrightarrow>
+    "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow> bool"
+  where "body_top_coeff_compatible alpha \<equiv>
     (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>x\<in>body_overlap i j.
       alpha i x =
         eucl.det (frechet_derivative
@@ -560,14 +524,12 @@ definition body_top_coeff_compatible ::
 definition body_form_support ::
     "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
       \<Rightarrow> 'a set"
-  where "body_form_support alpha =
-    {p\<in>interior_carrier. \<exists>i\<in>I.
-      p \<in> D i \<and> alpha i (to_chart i p) \<noteq> 0}"
+  where "body_form_support alpha \<equiv>
+    {p\<in>interior_carrier. \<exists>i\<in>I. p \<in> D i \<and> alpha i (to_chart i p) \<noteq> 0}"
 
 lemma body_interior_chart_classify:
   assumes i: "i \<in> I" and p: "p \<in> D i"
-  shows "p \<in> interior_carrier \<longleftrightarrow>
-    0 < fst (to_chart i p)"
+  shows "p \<in> interior_carrier \<longleftrightarrow> 0 < fst (to_chart i p)"
 proof -
   have "p \<in> M"
     using domain_subset_carrier[OF i] p by auto
@@ -575,9 +537,8 @@ proof -
     using halfspace_chart.chart_image[OF chart[OF i]] p
     by auto
   have nonnegative: "0 \<le> fst (to_chart i p)"
-    using halfspace_chart.codomain_subset_halfspace
-      [OF chart[OF i]] xC
-    by (auto simp: closed_halfspace_def)
+    using chart closed_halfspace_def halfspace_chart.codomain_subset_halfspace i xC 
+    by blast
   show ?thesis
     using \<open>p \<in> M\<close> nonnegative boundary_chart_classify[OF i p]
     by (auto simp: interior_carrier_def)
@@ -592,8 +553,7 @@ lemma body_form_support_chart:
         (coordinate_transition i j) (at x))"
     and i: "i \<in> I"
     and p: "p \<in> interior_carrier \<inter> D i"
-  shows "p \<in> body_form_support alpha \<longleftrightarrow>
-    alpha i (to_chart i p) \<noteq> 0"
+  shows "p \<in> body_form_support alpha \<longleftrightarrow> alpha i (to_chart i p) \<noteq> 0"
 proof
   assume supp: "p \<in> body_form_support alpha"
   then obtain j where j: "j \<in> I" "p \<in> D j"
@@ -606,9 +566,7 @@ proof
   have x_pos: "0 < fst (to_chart i p)"
     using body_interior_chart_classify[OF i pi] p by auto
   have xij: "to_chart i p \<in> body_overlap i j"
-    using xC j(2)
-      halfspace_chart.to_from[OF chart[OF i] pi]
-      x_pos
+    using xC j(2) halfspace_chart.to_from[OF chart[OF i] pi] x_pos
     by (auto simp: body_overlap_def
       coordinate_overlap_def open_halfspace_def)
   have trans: "coordinate_transition i j
@@ -623,14 +581,8 @@ proof
     using compatible i j(1) xij trans
     by (auto simp: body_top_coeff_compatible_def)
   show "alpha i (to_chart i p) \<noteq> 0"
-    using coeff positive[OF i j(1) xij] j(3)
-    by auto
-next
-  assume nonzero: "alpha i (to_chart i p) \<noteq> 0"
-  show "p \<in> body_form_support alpha"
-    using p i nonzero
-    by (auto simp: body_form_support_def)
-qed
+    using i j local.coeff positive xij by fastforce
+qed (use body_form_support_def i p in auto)
 
 lemma body_chart_integral_localized_form:
   fixes alpha :: "'i \<Rightarrow>
@@ -654,8 +606,7 @@ proof (rule body_chart_integral_localized[OF i])
   have xi: "x \<in> C i" and xpos: "0 < fst x"
     using x by (auto simp: open_halfspace_def)
   have pi: "?p \<in> D i"
-    using halfspace_chart.inverse_image[OF chart[OF i]]
-      xi by auto
+    using halfspace_chart.inverse_image[OF chart[OF i]] xi by auto
   have chart_i: "to_chart i ?p = x"
     by (rule halfspace_chart.from_to[OF chart[OF i] xi])
   have p_int: "?p \<in> interior_carrier"
@@ -665,16 +616,9 @@ proof (rule body_chart_integral_localized[OF i])
     using xi out xpos by (simp add: body_overlap_def
       coordinate_overlap_def open_halfspace_def)
   show "alpha i x = 0"
-  proof (rule ccontr)
-    assume nonzero: "alpha i x \<noteq> 0"
-    have supp: "?p \<in> body_form_support alpha"
-      using body_form_support_chart
-        [OF compatible positive i]
-        p_int pi chart_i nonzero by auto
-    have "?p \<in> D j"
-      using support Kchart supp by auto
-    with p_not_j show False by simp
-  qed
+  using Kchart body_form_support_def chart_i i p_int p_not_j pi support by fastforce
+    using body_form_support_chart [OF compatible positive i] p_int pi chart_i
+    using Kchart p_not_j support by fastforce
 qed
 
 theorem body_single_chart_integral_independent:
@@ -711,8 +655,7 @@ proof -
   have subset: "body_overlap j i \<subseteq> C j"
     by (auto simp: body_overlap_def
       coordinate_overlap_def)
-  have int_overlap: "alpha j absolutely_integrable_on
-      body_overlap j i"
+  have int_overlap: "alpha j absolutely_integrable_on body_overlap j i"
     by (rule set_integrable_subset
       [OF int_j measurable subset])
   have coeff: "\<And>x. x \<in> body_overlap i j \<Longrightarrow>
@@ -724,9 +667,7 @@ proof -
     by (auto simp: body_top_coeff_compatible_def)
   have change: "integral (body_overlap i j) (alpha i) =
     integral (body_overlap j i) (alpha j)"
-    by (rule body_overlap_integral
-      [OF i j smooth positive[OF i j]
-        int_overlap coeff])
+    by (simp add: body_overlap_integral i int_overlap j local.coeff positive smooth)
   show ?thesis
     using left change right by simp
 qed
@@ -734,15 +675,17 @@ qed
 definition admissible_body_single_chart ::
     "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
       \<Rightarrow> 'i \<Rightarrow> 'a set \<Rightarrow> bool"
-  where "admissible_body_single_chart alpha i K \<longleftrightarrow>
+  where "admissible_body_single_chart alpha i K \<equiv>
     i \<in> I \<and> compact K \<and> K \<subseteq> D i \<and>
     body_form_support alpha \<subseteq> K \<and>
     alpha i absolutely_integrable_on C i"
 
+(*FIXME: with SOME always define the body separately and prove lemmas
+to help show that the body is satisfied*)
 definition integral_body_single_top ::
     "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real)
       \<Rightarrow> real"
-  where "integral_body_single_top alpha =
+  where "integral_body_single_top alpha \<equiv>
     (SOME z. \<exists>i K.
       admissible_body_single_chart alpha i K \<and>
       z = integral (C i) (alpha i))"
@@ -811,13 +754,8 @@ proof -
     "C i = closed_halfspace \<inter> U"
     using halfspace_chart.open_C[OF chart[OF i]]
     by (auto simp: openin_open)
-  have half_borel: "closed_halfspace \<in> sets borel"
-    by (rule borel_closed[OF closed_closed_halfspace])
-  have U_borel: "U \<in> sets borel"
-    by (rule borel_open[OF U(1)])
   have chart_borel: "C i \<in> sets borel"
-    unfolding U(2)
-    by (rule sets.Int[OF half_borel U_borel])
+    using U borel_open borel_closed[OF closed_closed_halfspace] by auto
   have measurable: "(\<lambda>x. indicator (C i) x *\<^sub>R f x)
       \<in> borel_measurable lborel"
     using borel_measurable_continuous_on_indicator
@@ -858,20 +796,13 @@ proof -
   let ?h = "\<lambda>i. SOME z. ?P i z"
   let ?r = "\<lambda>i. fst (?h i)"
   let ?L = "\<lambda>i. snd (?h i)"
-  have data: "\<And>i. i \<in> F \<Longrightarrow>
-      continuous_on X (?r i) \<and> closed (?L i) \<and>
+  have data: "continuous_on X (?r i) \<and> closed (?L i) \<and>
       {p\<in>X. ?r i p \<noteq> 0} \<subseteq> ?L i \<and>
-      ?L i \<subseteq> D i \<and> (\<forall>p\<in>Q i. ?r i p = 1)"
+      ?L i \<subseteq> D i \<and> (\<forall>p\<in>Q i. ?r i p = 1)" if i: "i \<in> F" for i
   proof -
-    fix i
-    assume i: "i \<in> F"
     have "\<exists>z. ?P i z"
       using cutoff[OF i] by auto
-    then show "continuous_on X (?r i) \<and>
-        closed (?L i) \<and>
-        {p\<in>X. ?r i p \<noteq> 0} \<subseteq> ?L i \<and>
-        ?L i \<subseteq> D i \<and>
-        (\<forall>p\<in>Q i. ?r i p = 1)"
+    then show ?thesis
       by (rule someI_ex)
   qed
   let ?w = "\<lambda>i p. max 0 (?r i p)"
@@ -894,8 +825,7 @@ proof -
     using R_pos[OF p]
     by (simp add: sum_divide_distrib[symmetric])
   have contR: "continuous_on X ?R"
-    by (rule continuous_intros)
-       (use data in \<open>auto intro!: continuous_intros\<close>)
+    by (use data in \<open>auto intro!: continuous_intros\<close>)
   have cont: "continuous_on X (?phi i)"
     if i: "i \<in> F" for i
   proof -
@@ -910,11 +840,7 @@ proof -
   have support: "\<exists>T. closed T \<and>
       {p\<in>X. ?phi i p \<noteq> 0} \<subseteq> T \<and> T \<subseteq> D i"
     if i: "i \<in> F" for i
-  proof -
-    have "{p\<in>X. ?phi i p \<noteq> 0} \<subseteq> ?L i"
-      using data[OF i] by auto
-    then show ?thesis using data[OF i] by blast
-  qed
+    using data[OF i] div_0 by fastforce
   show ?thesis
     by (rule exI[where x="?phi"])
        (use unity cont support in auto)
@@ -969,22 +895,14 @@ proof -
       by (rule cutoff[OF \<open>i \<in> I\<close> compact_abs QD[OF i]])
   qed
   have QX: "\<And>i. i \<in> F \<Longrightarrow> Q i \<subseteq> X"
-  proof -
-    fix i
-    assume i: "i \<in> F"
-    show "Q i \<subseteq> X"
-      using compactin_subset_topspace[OF compactQ[OF i]]
-      by simp
-  qed
+    using compactQ compactin_subset_topspace by fastforce
   let ?P = "\<lambda>phi :: 'i \<Rightarrow> 'a \<Rightarrow> real.
     (\<forall>p\<in>K. (\<Sum>i\<in>F. phi i p) = 1) \<and>
     (\<forall>i\<in>F. continuous_on X (phi i)) \<and>
     (\<forall>i\<in>F. \<exists>L. closed L \<and>
       {p\<in>X. phi i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i)"
-  have "\<exists>phi. ?P phi"
-    by (rule finite_compact_chart_partition[OF F(1) coverQ])
-       (use cutoffQ QX in auto)
-  then obtain phi where props: "?P phi" by blast
+  obtain phi where props: "?P phi"
+    using finite_compact_chart_partition[OF F(1) coverQ] cutoffQ QX by force
   show thesis
     by (rule that[where phi=phi and F=F])
        (use F props in auto)
@@ -1015,7 +933,8 @@ begin
 
 lemma boundary_carrier_Hausdorff:
   "Hausdorff_space (top_of_set boundary_carrier)"
-proof (unfold Hausdorff_space_def, intro allI impI)
+  unfolding Hausdorff_space_def
+proof (intro strip)
   fix p q
   assume pq: "p \<in> topspace (top_of_set boundary_carrier) \<and>
       q \<in> topspace (top_of_set boundary_carrier) \<and>
@@ -1023,42 +942,26 @@ proof (unfold Hausdorff_space_def, intro allI impI)
   obtain U V where UV: "open U" "open V"
     "p \<in> U" "q \<in> V" "U \<inter> V = {}"
     using separation_t2[of p q] pq by blast
-  let ?P = "boundary_carrier \<inter> U"
-  let ?Q = "boundary_carrier \<inter> V"
-  have openP: "openin (top_of_set boundary_carrier) ?P"
-    unfolding openin_open
-    by (rule exI[where x=U]) (use UV(1) in simp)
-  have openQ: "openin (top_of_set boundary_carrier) ?Q"
-    unfolding openin_open
-    by (rule exI[where x=V]) (use UV(2) in simp)
-  have pP: "p \<in> ?P" using pq UV(3) by simp
-  have qQ: "q \<in> ?Q" using pq UV(4) by simp
-  have disjoint: "disjnt ?P ?Q"
-    using UV(5) unfolding disjnt_def by blast
   show "\<exists>P Q.
       openin (top_of_set boundary_carrier) P \<and>
       openin (top_of_set boundary_carrier) Q \<and>
       p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"],
-        rule exI[where x="?Q"])
-       (intro conjI openP openQ pP qQ disjoint)
+    unfolding disjnt_def using pq UV by auto
 qed
 
 lemma boundary_carrier_completely_regular:
   "completely_regular_space (top_of_set boundary_carrier)"
-  by (rule locally_compact_regular_imp_completely_regular_space
-    [OF boundary_carrier_locally_compact])
-     (rule disjI1, rule boundary_carrier_Hausdorff)
+  by (simp add: boundary_carrier_Hausdorff boundary_carrier_locally_compact 
+      locally_compact_regular_imp_completely_regular_space)
 
-lemma carrier_locally_compact:
-  "locally_compact_space (top_of_set M)"
-proof (unfold locally_compact_space_def, intro ballI)
+lemma carrier_locally_compact: "locally_compact_space (top_of_set M)"
+  unfolding locally_compact_space_def
+proof (intro ballI)
   fix p
   assume p: "p \<in> topspace (top_of_set M)"
   obtain i where i: "i \<in> I" "p \<in> D i"
     using p cover by auto
-  interpret c: halfspace_chart M "D i" "C i"
-    "to_chart i" "from_chart i"
+  interpret c: halfspace_chart M "D i" "C i" "to_chart i" "from_chart i"
     by (rule chart[OF i(1)])
   obtain V K where V: "openin (top_of_set M) V"
     "p \<in> V" "compact K" "V \<subseteq> K"
@@ -1073,41 +976,26 @@ proof (unfold locally_compact_space_def, intro ballI)
     using V by blast
 qed
 
-lemma carrier_Hausdorff:
-  "Hausdorff_space (top_of_set M)"
-proof (unfold Hausdorff_space_def, intro allI impI)
+lemma carrier_Hausdorff: "Hausdorff_space (top_of_set M)"
+  unfolding Hausdorff_space_def
+proof (intro strip)
   fix p q
   assume pq: "p \<in> topspace (top_of_set M) \<and>
       q \<in> topspace (top_of_set M) \<and> p \<noteq> q"
   obtain U V where UV: "open U" "open V"
     "p \<in> U" "q \<in> V" "U \<inter> V = {}"
     using separation_t2[of p q] pq by blast
-  let ?P = "M \<inter> U"
-  let ?Q = "M \<inter> V"
-  have openP: "openin (top_of_set M) ?P"
-    unfolding openin_open
-    by (rule exI[where x=U]) (use UV(1) in simp)
-  have openQ: "openin (top_of_set M) ?Q"
-    unfolding openin_open
-    by (rule exI[where x=V]) (use UV(2) in simp)
-  have pP: "p \<in> ?P" using pq UV(3) by simp
-  have qQ: "q \<in> ?Q" using pq UV(4) by simp
-  have disjoint: "disjnt ?P ?Q"
-    using UV(5) unfolding disjnt_def by blast
   show "\<exists>P Q.
       openin (top_of_set M) P \<and>
       openin (top_of_set M) Q \<and>
       p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"],
-        rule exI[where x="?Q"])
-       (intro conjI openP openQ pP qQ disjoint)
+    unfolding disjnt_def using pq UV by auto 
 qed
 
 lemma carrier_completely_regular:
   "completely_regular_space (top_of_set M)"
-  by (rule locally_compact_regular_imp_completely_regular_space
-    [OF carrier_locally_compact])
-     (rule disjI1, rule carrier_Hausdorff)
+  by (simp add: carrier_Hausdorff carrier_locally_compact 
+        locally_compact_regular_imp_completely_regular_space)
 
 lemma carrier_single_chart_cutoff:
   assumes i: "i \<in> I" and compact: "compact K"
@@ -1136,12 +1024,7 @@ proof -
   have Vsub: "V \<subseteq> M"
     using openin_subset[OF V] by simp
   have closedT: "closedin ?X (M - V)"
-  proof -
-    have "M - (M - V) = V"
-      using Vsub by blast
-    then show ?thesis
-      using V by (simp add: closedin_def)
-  qed
+    by (simp add: V closedin_diff)
   have disj: "disjnt K (M - V)"
     using KV by (auto simp: disjnt_def)
   obtain phi :: "'a \<Rightarrow> real"
@@ -1160,20 +1043,8 @@ proof -
     using compactL by (simp add: compactin_subtopology)
   have "closed L"
     by (rule compact_imp_closed[OF \<open>compact L\<close>])
-  have support: "{p\<in>M. phi p \<noteq> 0} \<subseteq> L"
-  proof
-    fix p
-    assume p: "p \<in> {p\<in>M. phi p \<noteq> 0}"
-    have "p \<in> V"
-      using zero p by blast
-    then show "p \<in> L"
-      using VL by blast
-  qed
-  have oneK: "\<And>p. p \<in> K \<Longrightarrow> phi p = 1"
-    using one by auto
-  show thesis
-    using continuous \<open>closed L\<close> support LD oneK
-    by (rule that[where phi=phi and L=L])
+  then show thesis
+    using LD continuous one zero VL that by fastforce
 qed
 
 lemma boundary_single_chart_cutoff:
@@ -1207,12 +1078,7 @@ proof -
   have Vsub: "V \<subseteq> boundary_carrier"
     using openin_subset[OF V] by simp
   have closedT: "closedin ?X (boundary_carrier - V)"
-  proof -
-    have "boundary_carrier - (boundary_carrier - V) = V"
-      using Vsub by blast
-    then show ?thesis
-      using V by (simp add: closedin_def)
-  qed
+    using V closedin_self by blast
   have disj: "disjnt K (boundary_carrier - V)"
     using KV by (auto simp: disjnt_def)
   obtain phi :: "'a \<Rightarrow> real"
@@ -1231,20 +1097,8 @@ proof -
     using compactL by (simp add: compactin_subtopology)
   have "closed L"
     by (rule compact_imp_closed[OF \<open>compact L\<close>])
-  have support: "{p\<in>boundary_carrier. phi p \<noteq> 0} \<subseteq> L"
-  proof
-    fix p
-    assume p: "p \<in> {p\<in>boundary_carrier. phi p \<noteq> 0}"
-    have "p \<in> V"
-      using zero p by blast
-    then show "p \<in> L"
-      using VL by blast
-  qed
-  have oneK: "\<And>p. p \<in> K \<Longrightarrow> phi p = 1"
-    using one by auto
-  show thesis
-    using continuous \<open>closed L\<close> support LW oneK
-    by (rule that[where phi=phi and L=L])
+  then show thesis
+    using zero VL continuous LW one that by fastforce
 qed
 
 theorem boundary_partition_exists:
@@ -1299,10 +1153,7 @@ proof -
       using F unity cont local support
       by (auto simp: admissible_boundary_partition_def)
     show ?thesis
-      by (rule exI[where x=phi],
-          rule exI[where x=F],
-          intro conjI)
-         (use part unity in auto)
+      using local.part unity by metis
   qed
 qed
 
@@ -1362,13 +1213,9 @@ proof -
     and unity: "\<forall>p\<in>?K. (\<Sum>i\<in>F. phi i p) = 1"
     using boundary_partition_exists[OF compactK KB support]
     by blast
-  have partition_alpha:
-      "admissible_boundary_partition alpha phi F"
-    using partition unity support_alpha
-    by (auto simp: admissible_boundary_partition_def)
-  have partition_beta:
-      "admissible_boundary_partition beta phi F"
-    using partition unity support_beta
+  have partition_alpha: "admissible_boundary_partition alpha phi F"
+    and partition_beta: "admissible_boundary_partition beta phi F"
+    using partition unity support_alpha support_beta
     by (auto simp: admissible_boundary_partition_def)
   have int_alpha: "weight_boundary_coeff (phi i) alpha i
       absolutely_integrable_on halfspace_face (C i)"
@@ -1378,11 +1225,9 @@ proof -
       "{p\<in>boundary_carrier. phi i p \<noteq> 0} \<subseteq> L"
       "L \<subseteq> boundary_carrier \<inter> D i"
       and cont_phi: "continuous_on boundary_carrier (phi i)"
+      and iI: "i \<in> I"
       using partition ii
-      by (auto simp: admissible_boundary_partition_def)
-    have iI: "i \<in> I"
-      using partition ii
-      by (auto simp: admissible_boundary_partition_def)
+      by (force simp: admissible_boundary_partition_def)
     show ?thesis
       by (rule boundary_weight_absolutely_integrable
         [OF compatible_alpha iI compact_alpha
@@ -1429,8 +1274,7 @@ proof -
     have eq: "weight_boundary_coeff (phi i) ?gamma i =
       (\<lambda>y. weight_boundary_coeff (phi i) alpha i y +
         weight_boundary_coeff (phi i) beta i y)"
-      by (rule ext)
-         (simp add: weight_boundary_coeff_def algebra_simps)
+      by (force simp: weight_boundary_coeff_def algebra_simps)
     show ?thesis unfolding eq
       by (rule integral_add[OF int_a int_b])
   qed
@@ -1502,8 +1346,7 @@ proof -
     have eq: "weight_boundary_coeff (phi i) ?gamma i =
       (\<lambda>y. c *\<^sub>R
         weight_boundary_coeff (phi i) alpha i y)"
-      by (rule ext)
-         (simp add: weight_boundary_coeff_def
+      by (force simp: weight_boundary_coeff_def
            scaleR_conv_of_real algebra_simps)
     show ?thesis unfolding eq
       by (simp add: integral_cmul
@@ -1549,31 +1392,17 @@ qed
 lemma boundary_single_chart_partition_exists:
   assumes chart_i:
     "admissible_boundary_single_chart alpha i K"
-  shows "\<exists>phi F.
-    admissible_boundary_partition alpha phi F"
+  shows "\<exists>phi F. admissible_boundary_partition alpha phi F"
 proof -
   have i: "i \<in> I" and compact: "compact K"
     and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support: "boundary_form_support alpha \<subseteq> K"
     using chart_i
     by (auto simp: admissible_boundary_single_chart_def)
-  obtain phi :: "'a \<Rightarrow> real" and L
-    where cont: "continuous_on boundary_carrier phi"
-    and closed: "closed L"
-    and nonzero: "{p\<in>boundary_carrier. phi p \<noteq> 0}
-      \<subseteq> L"
-    and Lchart: "L \<subseteq> boundary_carrier \<inter> D i"
-    and one: "\<And>p. p \<in> K \<Longrightarrow> phi p = 1"
-    using boundary_single_chart_cutoff
-      [OF i compact Kchart]
-    by blast
-  have partition: "admissible_boundary_partition
-      alpha (\<lambda>_. phi) {i}"
-    using i cont closed nonzero Lchart one support
-    by (auto simp: admissible_boundary_partition_def)
   show ?thesis
-    using partition by blast
-qed
+    using boundary_single_chart_cutoff [OF i compact Kchart]
+    using Kchart boundary_partition_exists compact support by fastforce
+  qed
 
 theorem integral_boundary_single_top_eq_top_chart:
   assumes chart_i:
@@ -1648,16 +1477,7 @@ proof -
       using qC halfspace_chart.inverse_image[OF chart[OF i]]
       by auto
     have qout: "from_chart i q \<notin> K"
-    proof -
-      have "q \<in> ?E" using q U by auto
-      then obtain p where p: "p \<in> D i - K"
-        "q = to_chart i p"
-        by auto
-      have "from_chart i q = p"
-        using p halfspace_chart.to_from[OF chart[OF i]]
-        by auto
-      then show ?thesis using p by auto
-    qed
+      using q U halfspace_chart.to_from[OF chart[OF i]] by force
     have qM: "from_chart i q \<in> M"
       using qD domain_subset_carrier[OF i] by auto
     have "from_chart i q \<in> near_top_form_support A"
@@ -1691,14 +1511,12 @@ proof
     and p_int: "p \<in> interior_carrier"
     by (auto simp: body_form_support_def)
   have xC: "to_chart i p \<in> C i"
-    using halfspace_chart.chart_image[OF chart[OF i(1)]]
-      i(2) by auto
+    using halfspace_chart.chart_image[OF chart] i by auto
   have x_open: "to_chart i p \<in> open_halfspace"
     using body_interior_chart_classify[OF i(1,2)]
       p_int by (simp add: open_halfspace_def)
   have p_eq: "from_chart i (to_chart i p) = p"
-    by (rule halfspace_chart.to_from
-      [OF chart[OF i(1)] i(2)])
+    using chart halfspace_chart.to_from i by blast
   show "p \<in> K"
   proof (rule ccontr)
     assume "p \<notin> K"
@@ -1726,23 +1544,15 @@ lemma body_chart_coeff_absolutely_integrable:
 proof -
   let ?Kc = "to_chart i ` K"
   have to_cont: "continuous_on K (to_chart i)"
-    by (rule continuous_on_subset
-      [OF homeomorphism_cont1
-        [OF halfspace_chart.homeo[OF chart[OF i]]]
-        K_chart])
-  have Kc_compact: "compact ?Kc"
-    by (rule compact_continuous_image[OF to_cont compact])
+    using halfspace_chart.homeo[OF chart[OF i]]
+    using K_chart by (meson continuous_on_subset homeomorphism_cont1)
   have Kc_chart: "?Kc \<subseteq> C i"
     using K_chart
       halfspace_chart.chart_image[OF chart[OF i]]
     by auto
-  have coeff_cont: "continuous_on ?Kc (body i)"
-    by (rule continuous_on_subset
-      [OF continuous Kc_chart])
   have int_Kc: "body i absolutely_integrable_on ?Kc"
-    by (rule absolutely_integrable_compact_support
-      [OF Kc_compact coeff_cont subset_refl])
-       simp
+    using absolutely_integrable_compact_support [OF _ _ subset_refl]
+    using Kc_chart compact continuous to_cont by (metis compact_continuous_image continuous_on_subset)
   have zero_interior: "body i x = 0"
     if x: "x \<in> C i \<inter> open_halfspace"
       "x \<notin> ?Kc" for x
@@ -1758,16 +1568,10 @@ proof -
     have xeq: "to_chart i (from_chart i x) = x"
       using x halfspace_chart.from_to[OF chart[OF i]]
       by auto
-    have p_supp: "from_chart i x
-      \<in> body_form_support body"
-      using p_int pD nonzero i xeq
-      by (auto simp: body_form_support_def
-        intro!: bexI[where x=i])
-    have "from_chart i x \<in> K"
-      using support p_supp by auto
-    then have "x \<in> ?Kc"
-      using xeq by (metis image_eqI)
-    then show False using x by auto
+    have p_supp: "from_chart i x \<in> body_form_support body"
+      using body_form_support_def i nonzero pD p_int xeq by auto
+    then show False
+      using support x(2) xeq by force
   qed
   have negligible_extra: "negligible
       {x \<in> C i - ?Kc. body i x \<noteq> 0}"
@@ -1785,28 +1589,16 @@ proof -
             [OF chart[OF i]]
         by (auto simp: closed_halfspace_def)
       have "\<not> 0 < fst x"
-      proof
-        assume pos: "0 < fst x"
-        have "x \<in> C i \<inter> open_halfspace"
-          using x pos by (auto simp: open_halfspace_def)
-        then have "body i x = 0"
-          by (rule zero_interior) (use x in auto)
-        then show False using x by auto
-      qed
+        using x by (auto simp: open_halfspace_def zero_interior)
       then show "x \<in> {p. fst p = 0}"
         using nonnegative by auto
     qed
   qed
-  have negligible_reverse: "negligible
-      {x \<in> ?Kc - C i. body i x \<noteq> 0}"
-  proof -
-    have "{x \<in> ?Kc - C i. body i x \<noteq> 0} = {}"
-      using Kc_chart by auto
-    then show ?thesis by (simp only: negligible_empty)
-  qed
-  show ?thesis
-    by (rule absolutely_integrable_spike_set
-      [OF int_Kc negligible_reverse negligible_extra])
+  have "{x \<in> ?Kc - C i. body i x \<noteq> 0} = {}"
+    using Kc_chart by auto
+  with int_Kc negligible_extra show ?thesis
+    by (metis absolutely_integrable_spike_set[of "to_chart i ` K" "body i" "C i"] 
+        negligible_empty)
 qed
 
 lemma body_transition_C2:
@@ -1821,9 +1613,7 @@ lemma positive_body_transition:
     "x \<in> body_overlap i j"
   shows "0 < eucl.det (frechet_derivative
     (coordinate_transition i j) (at x))"
-  using positive_interior_transition[OF assms(1,2)]
-    assms(3)
-  by (simp only: body_overlap_def)
+using assms body_overlap_def positive_interior_transition by auto
 
 lemma body_transition_homeomorphism:
   assumes i: "i \<in> I" and j: "j \<in> I"
@@ -1831,35 +1621,16 @@ lemma body_transition_homeomorphism:
     (body_overlap j i)
     (coordinate_transition i j)
     (coordinate_transition j i)"
-proof -
-  have cont_ij: "continuous_on (body_overlap i j)
-      (coordinate_transition i j)"
-    by (rule Ck_on_imp_continuous_on
-      [OF body_transition_C2[OF i j]])
-  have cont_ji: "continuous_on (body_overlap j i)
-      (coordinate_transition j i)"
-    by (rule Ck_on_imp_continuous_on
-      [OF body_transition_C2[OF j i]])
-  have image_ij: "coordinate_transition i j `
-      body_overlap i j = body_overlap j i"
-    by (rule coordinate_transition_body_image[OF i j])
-  have image_ji: "coordinate_transition j i `
-      body_overlap j i = body_overlap i j"
-    by (rule coordinate_transition_body_image[OF j i])
-  have inv_ij: "\<And>x. x \<in> body_overlap i j \<Longrightarrow>
-      coordinate_transition j i
-        (coordinate_transition i j x) = x"
-    by (rule coordinate_transition_inverse(2)
-      [OF i j]) (simp add: body_overlap_def)
-  have inv_ji: "\<And>z. z \<in> body_overlap j i \<Longrightarrow>
-      coordinate_transition i j
-        (coordinate_transition j i z) = z"
-    by (rule coordinate_transition_inverse(2)
-      [OF j i]) (simp add: body_overlap_def)
-  show ?thesis
-    using cont_ij cont_ji image_ij image_ji
-      inv_ij inv_ji
-    by (auto simp: homeomorphism_def)
+proof (intro homeomorphismI)
+  show "continuous_on (body_overlap i j) (coordinate_transition i j)"
+       "continuous_on (body_overlap j i) (coordinate_transition j i)"
+    using Ck_on_imp_continuous_on body_transition_C2 i j by blast+
+  show "coordinate_transition i j ` body_overlap i j \<subseteq> body_overlap j i"
+       "coordinate_transition j i ` body_overlap j i \<subseteq> body_overlap i j"
+    by (simp_all add: coordinate_transition_body_image i j)
+  show "\<And>x. x \<in> body_overlap i j \<Longrightarrow> coordinate_transition j i (coordinate_transition i j x) = x"
+       "\<And>z. z \<in> body_overlap j i \<Longrightarrow> coordinate_transition i j (coordinate_transition j i z) = z"
+    by (simp_all add: body_overlap_def coordinate_transition_inverse(2) i j)
 qed
 
 lemma geometric_interior_pull_eq_transition:
@@ -1897,16 +1668,12 @@ proof -
   have eqF: "\<And>x. x \<in> ?W \<Longrightarrow>
       F x = coordinate_transition i j x"
     using local Whalf by blast
-  have eqG: "\<And>z. z \<in> ?S \<Longrightarrow>
-      G z = coordinate_transition j i z"
+  have eqG: " G z = coordinate_transition j i z" if z: "z \<in> ?S" for z
   proof -
-    fix z
-    assume z: "z \<in> ?S"
-    then obtain x where xW: "x \<in> ?W"
+    obtain x where xW: "x \<in> ?W"
       and zx: "z = coordinate_transition i j x"
-      by blast
-    have xhalf: "x \<in> U \<inter> closed_halfspace"
-      using Whalf xW by auto
+      and xhalf: "x \<in> U \<inter> closed_halfspace"
+      using z Whalf by blast 
     have Gx: "G (F x) = x"
       using local xhalf by blast
     have xij: "x \<in> coordinate_overlap i j"
@@ -1922,11 +1689,8 @@ proof -
   have FqS: "F q \<in> ?S"
     using q eqF[OF q] by auto
   show ?thesis
-    by (rule product_pull_near_top_cong_open
-      [where U="?W" and V="?S" and f=F and g=G
-        and f'="coordinate_transition i j"
-        and g'="coordinate_transition j i",
-        OF openW q eqF openS FqS eqG])
+    using product_pull_near_top_cong_open
+    using eqF eqG openS openW q by blast
 qed
 
 lemma geometric_face_pull_from_interior_agreement:
@@ -1983,21 +1747,15 @@ proof -
     using local xU xhalf by blast
   have dpull: "product_pull_near_top F G (A j)
       differentiable (at ?x)"
-    by (rule product_pull_near_top_differentiable_C2
-      [OF C2F xU C2G FV dAj])
+    using C2F C2G FV dAj product_pull_near_top_differentiable_C2 xU by blast
   have cont_Ai: "continuous (at ?x) (A i)"
-    by (rule differentiable_imp_continuous_within
-      [OF dAi])
+  by (simp add: dAi differentiable_imp_continuous_within)
   have cont_pull: "continuous (at ?x)
       (product_pull_near_top F G (A j))"
-    by (rule differentiable_imp_continuous_within
-      [OF dpull])
-  have agreeW: "\<And>q. q \<in> ?W \<Longrightarrow>
-      A i q = product_pull_near_top F G (A j) q"
-    by (rule agree)
+    using differentiable_imp_continuous_within dpull by blast
   show ?thesis
     by (rule continuous_agree_at_closure
-      [OF cont_Ai cont_pull xclosure xout agreeW])
+      [OF cont_Ai cont_pull xclosure xout agree])
 qed
 
 theorem near_top_face_pull_compatible_from_pullback:
@@ -2013,8 +1771,8 @@ theorem near_top_face_pull_compatible_from_pullback:
       z \<in> C j \<Longrightarrow>
       A j differentiable (at z)"
   shows "near_top_face_pull_compatible A"
-proof (unfold near_top_face_pull_compatible_def,
-    intro ballI allI impI)
+  unfolding near_top_face_pull_compatible_def
+proof (intro strip)
   fix i j y U V F G
   assume i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
@@ -2053,18 +1811,9 @@ proof (unfold near_top_face_pull_compatible_def,
   have agree: "\<And>q. q \<in> U \<inter> body_overlap i j
       \<Longrightarrow> A i q =
         product_pull_near_top F G (A j) q"
-  proof -
-    fix q
-    assume q: "q \<in> U \<inter> body_overlap i j"
-    have eq: "product_pull_near_top F G (A j) q =
-      product_pull_near_top
-        (coordinate_transition i j)
-        (coordinate_transition j i) (A j) q"
-      by (rule geometric_interior_pull_eq_transition
-        [OF i j C2F local q])
-    show "A i q = product_pull_near_top F G (A j) q"
-      using pull[OF i j] q eq by auto
-  qed
+    using geometric_interior_pull_eq_transition
+        [OF i j C2F local]
+    using i j pull by auto
   show "A i (0,y) =
       product_pull_near_top F G (A j) (0,y)"
     by (rule geometric_face_pull_from_interior_agreement
@@ -2086,8 +1835,8 @@ theorem exterior_top_coeff_compatible_from_pullback:
       A j differentiable (at z)"
   shows "body_top_coeff_compatible
     (\<lambda>i x. product_exterior_top (A i) x)"
-proof (unfold body_top_coeff_compatible_def,
-    intro ballI)
+  unfolding body_top_coeff_compatible_def
+proof (intro ballI)
   fix i j x
   assume i: "i \<in> I" and j: "j \<in> I"
     and x: "x \<in> body_overlap i j"
@@ -2095,12 +1844,8 @@ proof (unfold body_top_coeff_compatible_def,
   let ?g = "coordinate_transition j i"
   let ?W = "body_overlap i j"
   let ?Z = "body_overlap j i"
-  have C2f: "Ck_on 2 ?f ?W"
-    by (rule body_transition_C2[OF i j])
-  have C2g: "Ck_on 2 ?g ?Z"
-    by (rule body_transition_C2[OF j i])
-  have openW: "open ?W"
-    by (rule body_overlap_open[OF i j])
+  obtain C2f: "Ck_on 2 ?f ?W" and C2g: "Ck_on 2 ?g ?Z" and openW: "open ?W"
+  using body_overlap_open body_transition_C2 i j by blast
   have xH: "0 \<le> fst x"
     using x by (auto simp: body_overlap_def
       open_halfspace_def)
@@ -2173,8 +1918,8 @@ proof -
     by (rule exterior_top_coeff_compatible_from_pullback
       [OF pull dA])
   show ?thesis
-  proof (unfold body_top_coeff_compatible_def,
-      intro ballI)
+    unfolding body_top_coeff_compatible_def
+  proof (intro ballI)
     fix i j x
     assume i: "i \<in> I" and j: "j \<in> I"
       and x: "x \<in> body_overlap i j"
@@ -2217,14 +1962,14 @@ definition weight_body_coeff ::
     "('a \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
       'i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real"
-  where "weight_body_coeff rho alpha i x =
-    rho (from_chart i x) * alpha i x"
+  where "weight_body_coeff \<equiv> \<lambda>rho alpha i x. rho (from_chart i x) * alpha i x"
 
 lemma weight_body_coeff_compatible:
   assumes compatible: "body_top_coeff_compatible alpha"
   shows "body_top_coeff_compatible
     (weight_body_coeff rho alpha)"
-proof (unfold body_top_coeff_compatible_def, intro ballI)
+  unfolding body_top_coeff_compatible_def
+proof (intro ballI)
   fix i j x
   assume i: "i \<in> I" and j: "j \<in> I"
     and x: "x \<in> body_overlap i j"
@@ -2317,17 +2062,13 @@ proof -
     by (rule compact_Int_closed[OF compactK closedL])
   have support: "body_form_support
       (weight_body_coeff rho alpha) \<subseteq> K \<inter> L"
-    using body_form_support_weight[of rho alpha]
-      supportK supportL
-    by (auto simp: interior_carrier_def)
+    using body_form_support_weight interior_carrier_def supportK supportL by force
   have compatible': "body_top_coeff_compatible
       (weight_body_coeff rho alpha)"
     by (rule weight_body_coeff_compatible[OF compatible])
   have cont: "continuous_on (C i)
       (weight_body_coeff rho alpha i)"
-    by (rule weight_body_coeff_continuous
-      [where i=i and rho=rho and alpha=alpha,
-        OF i rho_cont alpha_cont])
+    using alpha_cont i rho_cont weight_body_coeff_continuous by blast
   show ?thesis
     by (rule body_chart_coeff_absolutely_integrable
       [OF i compactKL local support cont])
@@ -2356,22 +2097,14 @@ proof -
     by (auto simp: open_halfspace_def)
   show ?thesis
   proof (cases "alpha i x = 0")
-    case True
-    then show ?thesis
-      by (simp add: weight_body_coeff_def)
-  next
     case False
     have "?p \<in> body_form_support alpha"
       using body_form_support_chart
         [OF compatible positive_body_transition i]
         pint pD xeq False by auto
-    then have "(\<Sum>j\<in>J. psi j ?p) = 1"
-      by (rule unity)
-    then show ?thesis
-      by (simp add: weight_body_coeff_def
-        sum_distrib_left[symmetric]
-        sum_distrib_right[symmetric] algebra_simps)
-  qed
+    with unity show ?thesis
+      by (simp add: unity weight_body_coeff_def flip: sum_distrib_left sum_distrib_right)
+  qed (simp add: weight_body_coeff_def)
 qed
 
 lemma body_chart_integral_partition:
@@ -2401,15 +2134,8 @@ proof -
   have intS: "weight_body_coeff
       (\<lambda>p. rho p * psi j p) alpha i
       integrable_on ?S" if j: "j \<in> J" for j
-  proof -
-    have "weight_body_coeff
-        (\<lambda>p. rho p * psi j p) alpha i
-        absolutely_integrable_on ?S"
-      by (rule set_integrable_subset
-        [OF integrable[OF j] measurable sub])
-    then show ?thesis
-      by (simp add: absolutely_integrable_on_def)
-  qed
+    using set_integrable_subset [OF integrable[OF j] measurable sub]
+    using set_lebesgue_integral_eq_integral(1) by blast
   have expand: "integral ?S (weight_body_coeff rho alpha i) =
       (\<Sum>j\<in>J. integral ?S
         (weight_body_coeff
@@ -2453,9 +2179,7 @@ proof -
     using body_form_support_weight[of rho alpha]
       supportK supportL
     by (auto simp: interior_carrier_def)
-  have sub_i: "K \<inter> L \<subseteq> D i"
-    using local by auto
-  have sub_j: "K \<inter> L \<subseteq> D j"
+  have sub_i: "K \<inter> L \<subseteq> D i" and sub_j: "K \<inter> L \<subseteq> D j"
     using local by auto
   have int_j: "?beta j absolutely_integrable_on C j"
     by (rule body_weight_absolutely_integrable
@@ -2463,9 +2187,7 @@ proof -
         supportL sub_j rho_cont alpha_cont_j])
   show ?thesis
     by (rule body_single_chart_integral_independent
-      [where alpha="?beta" and K_i="K \<inter> L"
-        and K_j="K \<inter> L",
-        OF i j compat positive_body_transition
+      [OF i j compat positive_body_transition
           body_transition_C2[OF i j]
           support sub_i support sub_j int_j])
 qed
@@ -2474,7 +2196,7 @@ definition body_chart_partition_integral ::
     "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> real"
-  where "body_chart_partition_integral alpha phi F =
+  where "body_chart_partition_integral alpha phi F \<equiv>
     (\<Sum>i\<in>F. integral (C i)
       (weight_body_coeff (phi i) alpha i))"
 
@@ -2482,7 +2204,7 @@ definition admissible_body_partition ::
     "('i \<Rightarrow> real \<times> (real ^ 'n) \<Rightarrow> real) \<Rightarrow>
       ('i \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow>
       'i set \<Rightarrow> bool"
-  where "admissible_body_partition alpha phi F \<longleftrightarrow>
+  where "admissible_body_partition alpha phi F \<equiv>
     finite F \<and> F \<subseteq> I \<and>
     (\<forall>p\<in>body_form_support alpha.
       (\<Sum>i\<in>F. phi i p) = 1) \<and>
@@ -2510,17 +2232,7 @@ proof -
       L \<subseteq> D i \<and> (\<forall>p\<in>Q. r p = 1)"
     if i: "i \<in> I" and compactQ: "compact Q"
       and QD: "Q \<subseteq> D i" for i Q
-  proof (rule carrier_single_chart_cutoff[OF i compactQ QD])
-    fix r :: "'a \<Rightarrow> real" and L :: "'a set"
-    assume r: "continuous_on M r" "closed L"
-      "{p\<in>M. r p \<noteq> 0} \<subseteq> L"
-      "L \<subseteq> D i"
-      "\<And>p. p \<in> Q \<Longrightarrow> r p = 1"
-    show ?thesis
-      apply (rule exI[where x=r])
-      apply (rule exI[where x=L])
-      using r by auto
-  qed
+    using QD carrier_single_chart_cutoff compactQ i by (metis (lifting) ext)
   show ?thesis
   proof (rule compact_support_chart_partition
       [OF carrier_locally_compact carrier_Hausdorff
@@ -2539,10 +2251,7 @@ proof -
       using F unity cont local support
       by (auto simp: admissible_body_partition_def)
     show ?thesis
-      by (rule exI[where x=phi],
-          rule exI[where x=F],
-          intro conjI)
-         (use part unity in auto)
+      using local.part unity by metis
   qed
 qed
 
@@ -2833,21 +2542,15 @@ proof -
     integral (C i) (weight_body_coeff (phi i) beta i)"
     if ii: "i \<in> F" for i
   proof -
-    have int_a: "weight_body_coeff (phi i) alpha i
-        integrable_on C i"
+    have int_a: "weight_body_coeff (phi i) alpha i integrable_on C i"
       using int_alpha[OF ii]
       by (simp add: absolutely_integrable_on_def)
-    have int_b: "weight_body_coeff (phi i) beta i
-        integrable_on C i"
+    have int_b: "weight_body_coeff (phi i) beta i integrable_on C i"
       using int_beta[OF ii]
       by (simp add: absolutely_integrable_on_def)
-    have eq: "weight_body_coeff (phi i) ?gamma i =
-      (\<lambda>x. weight_body_coeff (phi i) alpha i x +
-        weight_body_coeff (phi i) beta i x)"
-      by (rule ext)
-         (simp add: weight_body_coeff_def algebra_simps)
-    show ?thesis unfolding eq
-      by (rule integral_add[OF int_a int_b])
+    show ?thesis 
+      using integral_add[OF int_a int_b]
+      by (simp add: weight_body_coeff_def algebra_simps)
   qed
   have split: "body_chart_partition_integral ?gamma phi F =
       body_chart_partition_integral alpha phi F +
@@ -2912,18 +2615,8 @@ proof -
       (weight_body_coeff (phi i) ?gamma i) =
     c * integral (C i)
       (weight_body_coeff (phi i) alpha i)" for i
-  proof -
-    have eq: "weight_body_coeff (phi i) ?gamma i =
-      (\<lambda>x. c *\<^sub>R
-        weight_body_coeff (phi i) alpha i x)"
-      by (rule ext)
-         (simp add: weight_body_coeff_def
+      by (auto simp: weight_body_coeff_def
            scaleR_conv_of_real algebra_simps)
-    show ?thesis unfolding eq
-      by (simp add: integral_cmul
-        scaleR_conv_of_real)
-  qed
-  have split: "body_chart_partition_integral
       ?gamma phi F =
     c * body_chart_partition_integral alpha phi F"
     using weighted
@@ -2981,11 +2674,9 @@ proof -
     using carrier_single_chart_cutoff
       [OF i compact Kchart]
     by blast
-  have partition: "admissible_body_partition
-      alpha (\<lambda>_. phi) {i}"
-    using i cont closed nonzero Lchart one support
-    by (auto simp: admissible_body_partition_def)
-  show ?thesis using partition by blast
+   show ?thesis
+     using Kchart body_partition_exists compact domain_subset_carrier i support 
+     by (meson subsetD subsetI)
 qed
 
 theorem body_partition_integral_local_chart:
@@ -3016,12 +2707,10 @@ proof -
       and cont: "continuous_on M (phi j)"
       using partition jj
       by (auto simp: admissible_body_partition_def)
-    have local: "K \<inter> L \<subseteq> D i"
-      using Kchart by auto
     show ?thesis
-      by (rule body_weight_absolutely_integrable
-        [OF compatible i compact support L(1,2)
-          local cont coeff_cont[OF i]])
+      using body_weight_absolutely_integrable
+        [OF compatible i compact support L(1,2)]
+      using Kchart coeff_cont cont i by blast
   qed
   have local: "integral (C j)
       (weight_body_coeff (phi j) alpha j) =
@@ -3039,42 +2728,25 @@ proof -
       using FI jj by auto
     have local: "K \<inter> L \<subseteq> D i \<inter> D j"
       using Kchart L(3) by auto
-    have eq: "integral (C i)
-        (weight_body_coeff (phi j) alpha i) =
-      integral (C j)
-        (weight_body_coeff (phi j) alpha j)"
-      by (rule body_weight_chart_integral_eq
+    then show ?thesis
+      using body_weight_chart_integral_eq
         [OF i j compatible compact support L(1,2)
-          local cont coeff_cont[OF j]])
-    show ?thesis using eq by simp
+          local cont coeff_cont[OF j]] by force
   qed
   have integrable: "weight_body_coeff
       (\<lambda>p. (1::real) * phi j p) alpha i
       absolutely_integrable_on C i"
     if jj: "j \<in> F" for j
     using int_i[OF jj] by simp
-  have one_eq: "weight_body_coeff (\<lambda>_. 1) alpha i =
-      alpha i"
-    by (rule ext) (simp add: weight_body_coeff_def)
-  have weight_eq: "weight_body_coeff
-      (\<lambda>p. (1::real) * phi j p) alpha i =
-      weight_body_coeff (phi j) alpha i" for j
-    by (rule ext) (simp add: weight_body_coeff_def)
-  have expansion: "integral (C i) (alpha i) =
-    (\<Sum>j\<in>F. integral (C i)
-      (weight_body_coeff (phi j) alpha i))"
+  have one_eq: "weight_body_coeff (\<lambda>_. 1) alpha i = alpha i"
+    by (force simp add: weight_body_coeff_def)
+  have "integral (C i) (alpha i) =
+    (\<Sum>j\<in>F. integral (C i) (weight_body_coeff (phi j) alpha i))"
     using body_chart_integral_partition
-      [where rho="\<lambda>_. 1",
-        OF i finite compatible unity integrable]
-    by (simp add: one_eq weight_eq)
-  have partition_eq:
-    "body_chart_partition_integral alpha phi F =
-      (\<Sum>j\<in>F. integral (C i)
-        (weight_body_coeff (phi j) alpha i))"
-    unfolding body_chart_partition_integral_def
-    by (rule sum.cong[OF refl])
-       (use local in simp)
-  show ?thesis using partition_eq expansion by simp
+      [OF i finite compatible unity integrable]
+    by (simp add: one_eq weight_body_coeff_def)
+  then show ?thesis  
+    using body_chart_partition_integral_def local by auto
 qed
 
 theorem integral_body_top_local_chart:
@@ -3086,35 +2758,14 @@ theorem integral_body_top_local_chart:
   shows "integral_body_top alpha =
     integral (C i) (alpha i)"
 proof -
-  have i: "i \<in> I" and compact: "compact K"
-    and Kchart: "K \<subseteq> D i"
-    and support: "body_form_support alpha \<subseteq> K"
-    using chart_i
-    by (auto simp: admissible_body_single_chart_def)
-  let ?P = "\<lambda>z. \<exists>phi F.
-      admissible_body_partition alpha phi F \<and>
-      z = body_chart_partition_integral alpha phi F"
   obtain phi F where partition:
     "admissible_body_partition alpha phi F"
     using body_single_chart_partition_exists[OF chart_i]
     by blast
-  have ex: "\<exists>z. ?P z"
-    using partition by blast
-  have some: "?P (SOME z. ?P z)"
-    by (rule someI_ex[OF ex])
-  then obtain psi G where psi:
-      "admissible_body_partition alpha psi G"
-    and eq: "(SOME z. ?P z) =
-      body_chart_partition_integral alpha psi G"
-    by blast
-  have chart_eq: "body_chart_partition_integral
-      alpha psi G = integral (C i) (alpha i)"
-    by (rule body_partition_integral_local_chart
-      [OF i compatible compact Kchart support
-        coeff_cont psi])
-  show ?thesis
-    unfolding integral_body_top_def
-    using eq chart_eq by simp
+  then show ?thesis
+    using chart_i body_partition_integral_local_chart coeff_cont compatible 
+        integral_body_top_eq_partition
+    by (auto simp: admissible_body_single_chart_def)
 qed
 
 theorem integral_body_single_top_eq_top_chart:

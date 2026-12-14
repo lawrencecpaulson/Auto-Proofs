@@ -1,5 +1,5 @@
 chapter AFP
-
+(*FIXME simplify to the minimum theories needed, and no document = false*)
 session Stokes = Smooth_Manifolds +
   description "Stokes' theorem for smooth manifolds with boundary"
   options [timeout = 600]
