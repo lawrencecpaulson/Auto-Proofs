@@ -38,6 +38,10 @@ Brief facts of no more than five symbols, e.g. `T ≠ 0` or `f x ∈ A` do not n
 
 After carrying out these steps, unused labels should be deleted. 
 
+## Tips about SOME (Hilbert Choice)
+
+A definition involving SOME can be difficult to work with. A model to follow is `choose_central_vx` in Diagonal_Ramsey/Book.thy. (1) the body of the SOME is defined separately for ease of reference and (2) typical use cases are pre-proved as lemmas right afterwards. Once you've done this, existing proofs that reason explicitly about SOME can be cleaned up significantly.
+
 ## Making proofs more concise
 
 We want to make proofs smaller 
