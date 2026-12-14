@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "isabelle": {
+      "type": "stdio",
+      "command": "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)",
+      "args": [
+        "/Users/lawrpau/Library/Application Support/Code/User/globalStorage/yfprojects.vscode-isabelle/agent/mcp_stdio.js"
+      ],
+      "env": {
+        "ELECTRON_RUN_AS_NODE": "1"
+      }
+    }
+  }
+}
