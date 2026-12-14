@@ -2,8 +2,6 @@ theory Block_Determinant
   imports Halfspace_Naturality
 begin
 
-(*FIXME: Can the full Stokes development be generalised from real ^ 'n::finite to 'a::euclidean_space?*)
-
 definition tangential_block ::
     "'a::zero ^ (unit + 'n::finite) ^ (unit + 'n) \<Rightarrow>
       'a ^ 'n ^ 'n"
@@ -205,80 +203,26 @@ lemma cart_tangent_inclusion_axis [simp]:
     split: sum.splits)
 
 lemma jacobian_restricted_to_face:
-  fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow>
-    real ^ (unit + 'n)"
+  fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
   assumes dF: "F differentiable (at (cart_tangent_inclusion y))"
-  shows "jacobian
-      (cart_tangent_projection \<circ> (F \<circ> cart_tangent_inclusion))
-      (at y) =
-    tangential_block (jacobian F
-      (at (cart_tangent_inclusion y)))"
-proof - (*FIXME: long and messy*)
+  shows "jacobian (cart_tangent_projection \<circ> (F \<circ> cart_tangent_inclusion)) (at y) =
+         tangential_block (jacobian F (at (cart_tangent_inclusion y)))"
+proof -
   let ?E = "cart_tangent_inclusion :: real ^ 'n \<Rightarrow> real ^ (unit + 'n)"
   let ?P = "cart_tangent_projection :: real ^ (unit + 'n) \<Rightarrow> real ^ 'n"
-  let ?H = "?P \<circ> (F \<circ> ?E)"
-  let ?x = "?E y"
-  have dE: "?E differentiable (at y)"
-    by (rule bounded_linear_imp_differentiable
-      [OF cart_tangent_inclusion_bounded_linear])
-  have dP: "?P differentiable (at (F ?x))"
-    by (rule bounded_linear_imp_differentiable
-      [OF cart_tangent_projection_bounded_linear])
-  have dFE: "(F \<circ> ?E) differentiable (at y)"
-    by (rule differentiable_chain_at[OF dE dF])
-  have dP': "?P differentiable (at ((F \<circ> ?E) y))"
-    using dP by simp
-  have dH: "?H differentiable (at y)"
-    by (rule differentiable_chain_at[OF dFE dP'])
-  have Ederiv: "frechet_derivative ?E (at y) = ?E"
-    by (rule frechet_derivative_at[symmetric])
-       (rule bounded_linear.has_derivative
-         [OF cart_tangent_inclusion_bounded_linear], simp)
-  have Pderiv: "frechet_derivative ?P (at (F ?x)) = ?P"
-    by (rule frechet_derivative_at[symmetric])
-       (rule bounded_linear.has_derivative
-         [OF cart_tangent_projection_bounded_linear], simp)
-  have derivative:
-    "frechet_derivative ?H (at y) =
-      ?P \<circ> frechet_derivative F (at ?x) \<circ> ?E"
-  proof -
-    have dh1: "frechet_derivative ?H (at y) =
-        frechet_derivative ?P (at (F ?x)) \<circ> frechet_derivative (F \<circ> ?E) (at y)"
-      using frechet_derivative_compose[OF dFE dP']
-      by (simp add: comp_def)
-    have dh2: "frechet_derivative (F \<circ> ?E) (at y) =
-        frechet_derivative F (at ?x) \<circ> frechet_derivative ?E (at y)"
-      using frechet_derivative_compose[OF dE dF]
-      by (simp add: comp_def)
-    show ?thesis using dh1 dh2
-      by (simp add: Ederiv Pderiv o_assoc)
-  qed
-  have delta: "(a::real) * (if b then 1 else 0) = (if b then a else 0)" for a b
-    by simp
+  let ?D = "frechet_derivative F (at (?E y))"
+  have dE: "(?E has_derivative ?E) (at y)"
+    by (rule bounded_linear.has_derivative[OF cart_tangent_inclusion_bounded_linear]) simp
+  have dP: "(?P has_derivative ?P) (at (F (?E y)))"
+    by (rule bounded_linear.has_derivative[OF cart_tangent_projection_bounded_linear]) simp
+  have dFE: "((\<lambda>x. F (?E x)) has_derivative (\<lambda>h. ?D (?E h))) (at y)"
+    by (rule has_derivative_compose[OF dE frechet_derivative_works[THEN iffD1, OF dF]])
+  have d: "((?P \<circ> (F \<circ> ?E)) has_derivative (\<lambda>h. ?P (?D (?E h)))) (at y)"
+    unfolding comp_def
+    by (rule has_derivative_compose[OF dFE dP])
   show ?thesis
-  proof (rule vec_eq_iff[THEN iffD2], intro allI) (*FIXME: restructure*)
-    fix i
-    show "jacobian ?H (at y) $ i =
-      tangential_block (jacobian F (at ?x)) $ i"
-    proof (rule vec_eq_iff[THEN iffD2], intro allI)
-      fix j
-      have h_entry:
-        "jacobian ?H (at y) $ i $ j =
-          frechet_derivative ?H (at y) (axis j 1) $ i"
-        using frechet_derivative_jacobian[OF dH]
-        by (simp add: matrix_vector_mult_def axis_def
-          delta sum.delta)
-      have f_entry:
-        "frechet_derivative F (at ?x) (axis (Inr j) 1) $ Inr i =
-          jacobian F (at ?x) $ Inr i $ Inr j"
-        using frechet_derivative_jacobian[OF dF]
-        by (simp add: matrix_vector_mult_def axis_def delta sum.delta)
-      show "jacobian ?H (at y) $ i $ j = tangential_block (jacobian F (at ?x)) $ i $ j"
-        using h_entry f_entry
-        by (simp add: derivative cart_tangent_projection_def
-          tangential_block_def)
-    qed
-  qed
+    by (simp add: jacobian_def matrix_def frechet_derivative_at[OF d, symmetric]
+        tangential_block_def cart_tangent_projection_def vec_eq_iff)
 qed
 
 lemma cart_tangent_inclusion_coordinates [simp]:

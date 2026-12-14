@@ -274,93 +274,55 @@ proof -
   obtain U where RU: "?R \<subseteq> U"
     and PC1: "Ck_on 1 P U" and QC1: "Ck_on 1 Q U"
     using C1 by (auto simp: green_rectangle_C1_def)
-  have compact_R: "compact ?R"
-    by (intro compact_Times compact_Icc)
-  have dP: "P differentiable (at p)" if "p \<in> ?R" for p
-    using PC1 RU that by (auto simp: Ck_on_Suc_iff)
-  have dQ: "Q differentiable (at p)" if "p \<in> ?R" for p
-    using QC1 RU that by (auto simp: Ck_on_Suc_iff)
-  have P_cont: "continuous_on ?R P"
-    by (rule green_rectangle_C1_continuous_on(1)[OF C1])
-  have Q_cont: "continuous_on ?R Q"
-    by (rule green_rectangle_C1_continuous_on(2)[OF C1])
-  (*FIXME consolidate repetitive proofs*)
-  have P_y_cont_U: "continuous_on U (\<lambda>p. frechet_derivative P (at p) (0,1))"
-    using PC1 by (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
-  have Q_x_cont_U: "continuous_on U (\<lambda>p. frechet_derivative Q (at p) (1,0))"
-    using QC1 by (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
-  have P_y_cont: "continuous_on ?R (\<lambda>p. frechet_derivative P (at p) (0,1))"
-    by (rule continuous_on_subset[OF P_y_cont_U RU])
-  have Q_x_cont: "continuous_on ?R (\<lambda>p. frechet_derivative Q (at p) (1,0))"
-    by (rule continuous_on_subset[OF Q_x_cont_U RU])
-  have P_y_int: "set_integrable lborel ?R (\<lambda>p. frechet_derivative P (at p) (0,1))"
+  let ?D = "\<lambda>f v p. frechet_derivative f (at p) v"
+  have partial_cont: "continuous_on ?R (?D f v)" if "Ck_on 1 f U"
+    for f :: "real \<times> real \<Rightarrow> real" and v
+  proof -
+    have "continuous_on U (?D f v)"
+      using that by (cases v) (auto simp: Ck_on_Suc_iff Ck_on_0_iff)
+    then show ?thesis by (rule continuous_on_subset[OF _ RU])
+  qed
+  have partial_int: "set_integrable lborel ?R (?D f v)" if "Ck_on 1 f U"
+    for f :: "real \<times> real \<Rightarrow> real" and v
     unfolding set_integrable_def
-    by (rule borel_integrable_compact[OF compact_R P_y_cont])
-  have Q_x_int: "set_integrable lborel ?R (\<lambda>p. frechet_derivative Q (at p) (1,0))"
-    unfolding set_integrable_def
-    by (rule borel_integrable_compact[OF compact_R Q_x_cont])
-  have xline: "((\<lambda>s. (s,y)) has_vector_derivative (1,0)) (at x)" for x y::real
+    by (intro borel_integrable_compact compact_Times compact_Icc partial_cont[OF that])
+  have along: "((\<lambda>t. f (l t)) has_vector_derivative ?D f v (l s)) (at s within S)"
+    if "Ck_on 1 f U" "l s \<in> ?R" "(l has_vector_derivative v) (at s)"
+    for f :: "real \<times> real \<Rightarrow> real" and l s v S
+  proof -
+    have "f differentiable (at (l s))" using RU that by (auto simp: Ck_on_Suc_iff)
+    then have "((\<lambda>t. f (l t)) has_vector_derivative ?D f v (l s)) (at s)"
+      by (rule frechet_derivative_along_line[OF _ that(3)])
+    then show ?thesis by (rule has_vector_derivative_at_within)
+  qed
+  have horizontal: "continuous_on {a..b} (\<lambda>x. f (x,y))"
+    if "continuous_on ?R f" "y \<in> {c..d}" for f :: "real \<times> real \<Rightarrow> real" and y
+    by (rule continuous_on_compose2[OF that(1)])
+       (use that(2) in \<open>auto intro: continuous_on_Pair\<close>)
+  have vertical: "continuous_on {c..d} (\<lambda>y. f (x,y))"
+    if "continuous_on ?R f" "x \<in> {a..b}" for f :: "real \<times> real \<Rightarrow> real" and x
+    by (rule continuous_on_compose2[OF that(1)])
+       (use that(2) in \<open>auto intro: continuous_on_Pair\<close>)
+  have xline: "((\<lambda>s. (s,y)) has_vector_derivative (1,0)) (at x)" for x y :: real
     by (intro derivative_eq_intros) simp_all
-  have yline: "((\<lambda>s. (x,s)) has_vector_derivative (0,1)) (at y)" for x y::real
+  have yline: "((\<lambda>s. (x,s)) has_vector_derivative (0,1)) (at y)" for x y :: real
     by (intro derivative_eq_intros) simp_all
-  (*FIXME consolidate repetitive proofs*)
-  have Q_x_deriv: "((\<lambda>s. Q (s,y)) has_vector_derivative
-      frechet_derivative Q (at (x,y)) (1,0)) (at x within {a..b})"
-    if x: "x \<in> {a..b}" and y: "y \<in> {c..d}" for x y
-    by (rule has_vector_derivative_at_within)
-      (rule frechet_derivative_along_line[OF dQ[of "(x,y)"] xline]; use x y in auto)
-  have P_y_deriv: "((\<lambda>s. P (x,s)) has_vector_derivative
-      frechet_derivative P (at (x,y)) (0,1)) (at y within {c..d})"
-    if x: "x \<in> {a..b}" and y: "y \<in> {c..d}" for x y
-    by (rule has_vector_derivative_at_within)
-      (rule frechet_derivative_along_line[OF dP[of "(x,y)"] yline]; use x y in auto)
-  have Q_x_slice_cont: "continuous_on {a..b}
-      (\<lambda>x. frechet_derivative Q (at (x,y)) (1,0))"
-    if y: "y \<in> {c..d}" for y
-    by (rule continuous_on_compose2[OF Q_x_cont])
-      (use y in \<open>auto intro!: continuous_intros\<close>)
-  have P_y_slice_cont: "continuous_on {c..d}
-      (\<lambda>y. frechet_derivative P (at (x,y)) (0,1))"
-    if x: "x \<in> {a..b}" for x
-    using that
-    by (intro continuous_on_compose2[OF P_y_cont] continuous_intros) auto
-  have P_horizontal_cont: "continuous_on {a..b} (\<lambda>x. P (x,y))"
-    if "y \<in> {c..d}" for y
-    using that
-    by (intro continuous_on_compose2[OF P_cont] continuous_intros) auto
-  have Q_vertical_cont: "continuous_on {c..d} (\<lambda>y. Q (x,y))"
-    if "x \<in> {a..b}" for x
-    using that
-    by (intro continuous_on_compose2[OF Q_cont] continuous_intros) auto
-  have P_bottom_int: "set_integrable lborel {a..b} (\<lambda>x. P (x,c))"
-    by (rule borel_integrable_atLeastAtMost'[OF P_horizontal_cont])
-      (use cd in simp)
-  have P_top_int: "set_integrable lborel {a..b} (\<lambda>x. P (x,d))"
-    by (rule borel_integrable_atLeastAtMost'[OF P_horizontal_cont])
-      (use cd in simp)
-  have Q_right_int: "set_integrable lborel {c..d} (\<lambda>y. Q (b,y))"
-    by (rule borel_integrable_atLeastAtMost'[OF Q_vertical_cont])
-      (use ab in simp)
-  have Q_left_int: "set_integrable lborel {c..d} (\<lambda>y. Q (a,y))"
-    by (rule borel_integrable_atLeastAtMost'[OF Q_vertical_cont])
-      (use ab in simp)
-  have box: "(LINT p : ?R | lborel.
-      case_prod (\<lambda>x y.
-        frechet_derivative Q (at (x,y)) (1,0) -
-        frechet_derivative P (at (x,y)) (0,1)) p) =
-    (LINT x : {a..b} | lborel. P (x,c)) +
-    (LINT y : {c..d} | lborel. Q (b,y)) -
-    (LINT x : {a..b} | lborel. P (x,d)) -
-    (LINT y : {c..d} | lborel. Q (a,y))"
-    apply (rule Green_rectangle_four_edges
-      [where P="\<lambda>x y. P (x,y)" and Q="\<lambda>x y. Q (x,y)"
-        and P_y="\<lambda>x y. frechet_derivative P (at (x,y)) (0,1)"
-        and Q_x="\<lambda>x y. frechet_derivative Q (at (x,y)) (1,0)"])
-    using ab cd Q_x_deriv Q_x_slice_cont Q_x_int
-      P_y_deriv P_y_slice_cont P_y_int
-      P_bottom_int P_top_int Q_right_int Q_left_int
-    by (auto simp: split_def)
-  show ?thesis using box by (simp add: split_def)
+  have "(LINT p : ?R | lborel. case_prod (\<lambda>x y. ?D Q (1,0) (x,y) - ?D P (0,1) (x,y)) p) =
+        (LINT x : {a..b} | lborel. P (x,c)) + (LINT y : {c..d} | lborel. Q (b,y)) -
+        (LINT x : {a..b} | lborel. P (x,d)) - (LINT y : {c..d} | lborel. Q (a,y))"
+    apply (rule Green_rectangle_four_edges[OF ab cd, where P="\<lambda>x y. P (x,y)" and Q="\<lambda>x y. Q (x,y)"
+        and P_y="\<lambda>x y. ?D P (0,1) (x,y)" and Q_x="\<lambda>x y. ?D Q (1,0) (x,y)"])
+    subgoal by (rule along[OF QC1 _ xline], simp)
+    subgoal by (rule horizontal[OF partial_cont[OF QC1]], assumption)
+    subgoal using partial_int[OF QC1, of "(1,0)"] by (simp add: split_def)
+    subgoal by (rule along[OF PC1 _ yline], simp)
+    subgoal by (rule vertical[OF partial_cont[OF PC1]], assumption)
+    subgoal using partial_int[OF PC1, of "(0,1)"] by (simp add: split_def)
+    using ab cd
+    by (auto intro!: borel_integrable_atLeastAtMost'
+        horizontal[OF green_rectangle_C1_continuous_on(1)[OF C1]]
+        vertical[OF green_rectangle_C1_continuous_on(2)[OF C1]])
+  then show ?thesis by (simp add: split_def)
 qed
 
 

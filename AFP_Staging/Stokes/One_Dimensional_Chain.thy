@@ -35,36 +35,8 @@ lemma one_chain_incidence_count:
   shows "one_chain_incidence E src dst v =
     real (card {e\<in>E. dst e = v}) -
     real (card {e\<in>E. src e = v})"
-proof -
-  have dst:
-      "(\<Sum>e\<in>E. if dst e = v then 1::real else 0) =
-        real (card {e\<in>E. dst e = v})"
-  proof -
-    have "(\<Sum>e\<in>E.
-        if dst e = v then 1::real else 0) =
-      (\<Sum>e\<in>{e\<in>E. dst e = v}.
-        if dst e = v then 1 else 0)"
-      by (rule sum.mono_neutral_right[OF finite])
-         auto
-    then show ?thesis by simp
-  qed
-  have src:
-      "(\<Sum>e\<in>E. if src e = v then 1::real else 0) =
-        real (card {e\<in>E. src e = v})"
-  proof -
-    have "(\<Sum>e\<in>E.
-        if src e = v then 1::real else 0) =
-      (\<Sum>e\<in>{e\<in>E. src e = v}.
-        if src e = v then 1 else 0)"
-      by (rule sum.mono_neutral_right[OF finite])
-         auto
-    then show ?thesis by simp
-  qed
-  show ?thesis
-    by (simp add: one_chain_incidence_def dst src)
-qed
+  by (simp add: one_chain_incidence_def sum.If_cases[OF finite] Int_def)
 
-(*FIXME: too much repetition especially in the summation proofs*)
 lemma one_chain_endpoint_sum:
   assumes finite: "finite E"
   shows "(\<Sum>e\<in>E. omega (dst e) - omega (src e)) =
@@ -73,73 +45,28 @@ lemma one_chain_endpoint_sum:
       (\<lambda>v. one_chain_incidence E src dst v * omega v)"
 proof -
   let ?V = "one_chain_vertices E src dst"
-  let ?B = "one_chain_boundary E src dst"
-  have finiteV: "finite ?V"
-    by (rule one_chain_vertices_finite[OF finite])
-  have dst_group:
-      "(\<Sum>e\<in>E. omega (dst e)) =
-      (\<Sum>v\<in>?V.
-        (\<Sum>e\<in>E. if dst e = v then 1 else 0) *
-          omega v)"
+  let ?w = "\<lambda>v. one_chain_incidence E src dst v * omega v"
+  have finiteV: "finite ?V" by (rule one_chain_vertices_finite[OF finite])
+  have group: "(\<Sum>e\<in>E. omega (f e)) = (\<Sum>v\<in>?V. (\<Sum>e\<in>E. if f e = v then 1 else 0) * omega v)"
+    if "f ` E \<subseteq> ?V" for f
   proof -
-    have each: "(\<Sum>v\<in>?V.
-        (if dst e = v then 1 else 0) * omega v) =
-      omega (dst e)" if "e \<in> E" for e
-    proof -
-      have "(\<Sum>v\<in>?V.
-          (if dst e = v then 1 else 0) * omega v) =
-        (\<Sum>v\<in>?V.
-          if dst e = v then omega v else 0)"
-        by (rule sum.cong[OF refl]) simp
-      also have "\<dots> = omega (dst e)"
-        using finiteV that
-        by (simp add: one_chain_vertices_def
-          sum.delta'[OF finiteV])
-      finally show ?thesis .
-    qed
-    show ?thesis
-      using each finite finiteV
-      by (simp add: sum_distrib_right sum.swap)
-  qed
-  have src_group:
-      "(\<Sum>e\<in>E. omega (src e)) =
-      (\<Sum>v\<in>?V.
-        (\<Sum>e\<in>E. if src e = v then 1 else 0) *
-          omega v)"
-  proof -
-    have each: "(\<Sum>v\<in>?V. (if src e = v then 1 else 0) * omega v)
-              = omega (src e)" (is "?lhs = ?rhs")
+    have each: "(\<Sum>v\<in>?V. (if f e = v then 1 else 0) * omega v) = omega (f e)"
       if "e \<in> E" for e
     proof -
-      have "?lhs = (\<Sum>v\<in>?V. if src e = v then omega v else 0)" 
-        by (auto intro!: sum.cong)
-      also have "\<dots> = ?rhs"
-        using finiteV that
-        by (simp add: one_chain_vertices_def
-          sum.delta'[OF finiteV])
-      finally show ?thesis .
+      have "f e \<in> ?V" using \<open>f ` E \<subseteq> ?V\<close> that by blast
+      moreover have "(\<Sum>v\<in>?V. (if f e = v then 1 else 0) * omega v) =
+                     (\<Sum>v\<in>?V. if f e = v then omega v else 0)"
+        by (rule sum.cong[OF refl]) simp
+      ultimately show ?thesis by (simp add: sum.delta'[OF finiteV])
     qed
-    show ?thesis
-      using each finite finiteV
-      by (simp add: sum_distrib_right sum.swap)
+    show ?thesis using each finite finiteV by (simp add: sum_distrib_right sum.swap)
   qed
-  have all: "(\<Sum>e\<in>E.
-      omega (dst e) - omega (src e)) =
-    (\<Sum>v\<in>?V.
-      one_chain_incidence E src dst v * omega v)"
-    using dst_group src_group
-    by (simp add: one_chain_incidence_def
-      sum_subtractf algebra_simps)
-  have boundary:
-      "(\<Sum>v\<in>?V.
-        one_chain_incidence E src dst v * omega v) =
-      (\<Sum>v\<in>?B.
-        one_chain_incidence E src dst v * omega v)"
-    by (rule sum.mono_neutral_right[OF finiteV])
-       (auto simp: one_chain_boundary_def)
-  show ?thesis
-    using all boundary
-    by (simp add: finite_boundary_zero_integral_def)
+  have "(\<Sum>e\<in>E. omega (dst e) - omega (src e)) = (\<Sum>v\<in>?V. ?w v)"
+    using group[of dst] group[of src]
+    by (simp add: one_chain_incidence_def sum_subtractf algebra_simps one_chain_vertices_def)
+  also have "\<dots> = (\<Sum>v\<in>one_chain_boundary E src dst. ?w v)"
+    by (rule sum.mono_neutral_right[OF finiteV]) (auto simp: one_chain_boundary_def)
+  finally show ?thesis by (simp add: finite_boundary_zero_integral_def)
 qed
 
 theorem Stokes_one_dimensional_finite_chain:

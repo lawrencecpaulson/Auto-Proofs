@@ -1430,25 +1430,19 @@ lemma positive_coordinate_extension:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
     and C2F: "Ck_on 2 F U" and xU: "(0,y) \<in> U"
-    and agreeF: "\<And>x. x \<in> U \<Longrightarrow>
-      x \<in> closed_halfspace \<Longrightarrow>
-      F x = coordinate_transition i j x"
+    and agreeF: "\<And>x. x \<in> U \<Longrightarrow> x \<in> closed_halfspace \<Longrightarrow> F x = coordinate_transition i j x"
   shows "0 < eucl.det (frechet_derivative F (at (0,y)))"
 proof -
   obtain V G where C2G: "Ck_on 2 G V"
     and xV: "(0,y) \<in> V"
-    and agreeG: "\<forall>x\<in>V \<inter> closed_halfspace.
-      G x = coordinate_transition i j x"
+    and agreeG: "\<forall>x\<in>V \<inter> closed_halfspace. G x = coordinate_transition i j x"
     and positive: "0 < eucl.det (frechet_derivative G (at (0,y)))"
     using positive_coordinate_extension_exists[OF i j y]
     by blast
-  have agree: "F x = G x" if xU: "x \<in> U" (*FIXME*)
-    and xV: "x \<in> V"
-    and xH: "x \<in> closed_halfspace" for x
-    by (simp add: agreeF agreeG xH xU xV)
-  then show ?thesis
-    using product_halfspace_extension_jacobian_unique [OF C2F xU C2G xV agree]
-    using positive by presburger
+  have agree: "F x = G x" if "x \<in> U" "x \<in> V" "x \<in> closed_halfspace" for x
+    using that agreeF agreeG by auto
+  show ?thesis
+    using product_halfspace_extension_jacobian_unique[OF C2F xU C2G xV agree] positive by simp
 qed
 
 lemma boundary_coefficient_transition_for_extensions:
@@ -1457,14 +1451,11 @@ lemma boundary_coefficient_transition_for_extensions:
     and C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace.
-      F x \<in> V \<and> G (F x) = x \<and>
+    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
       F x \<in> closed_halfspace \<and>
       F x = coordinate_transition i j x"
-    and faceF: "\<forall>x\<in>U.
-      fst x = 0 \<longrightarrow> fst (F x) = 0"
-    and faceG: "\<forall>x\<in>V.
-      fst x = 0 \<longrightarrow> fst (G x) = 0"
+    and faceF: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
+    and faceG: "\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0"
   shows "product_boundary_coeff (product_pull_near_top F G A) y =
          pull_top (boundary_transition i j) (product_boundary_coeff A) y"
 proof -
@@ -1486,12 +1477,11 @@ proof -
     using C1G Ck_on_Suc_iff FxV by blast
   let ?W = "boundary_overlap i j \<inter> halfspace_face U"
   have openW: "open ?W"
-    using C2F Ck_on_face_restriction Ck_on_open boundary_overlap_open i j 
+    using C2F Ck_on_face_restriction Ck_on_open boundary_overlap_open i j
     by blast
   have yW: "y \<in> ?W"
     using y xU by (simp add: halfspace_face_def)
-  have agree: "boundary_transition i j z =
-      snd (F (0,z))" if z: "z \<in> ?W" for z
+  have agree: "boundary_transition i j z = snd (F (0,z))" if z: "z \<in> ?W" for z
   proof -
     have zU: "(0,z) \<in> U"
       using z by (simp add: halfspace_face_def)
@@ -1500,22 +1490,19 @@ proof -
     have "F (0,z) = coordinate_transition i j (0,z)"
       using local zU zH by auto
     then show ?thesis
-      by (simp add: boundary_transition_def
-        coordinate_transition_def)
+      by (simp add: boundary_transition_def coordinate_transition_def)
   qed
   have face_jac: "frechet_derivative (\<lambda>z. snd (F (0,z))) (at y) =
       frechet_derivative (boundary_transition i j) (at y)"
     by (rule frechet_derivative_transform_within_open[OF openW yW agree, symmetric])
-  have Fvalue: "snd (F (0,y)) =
-      boundary_transition i j y"
+  have Fvalue: "snd (F (0,y)) = boundary_transition i j y"
     using agree yW by simp
-  have inversew: "G (F q) = q"
-    if "q \<in> U" and "0 \<le> fst q" for q
+  have inversew: "G (F q) = q" if "q \<in> U" and "0 \<le> fst q" for q
     using local closed_halfspace_def that by auto
   show ?thesis
     using product_boundary_coeff_pull_face_local_inverse
         [OF \<open>open U\<close> \<open>open V\<close> xU FxV Fface dF dG _ _ inversew] faceF faceG
-    using Fvalue face_jac 
+    using Fvalue face_jac
     unfolding pull_top_def
     by presburger
 qed
@@ -1523,51 +1510,30 @@ qed
 lemma local_boundary_coefficient_transition:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "\<exists>F G. \<forall>A.
-    product_boundary_coeff (product_pull_near_top F G A) y =
-      pull_top (boundary_transition i j)
-        (product_boundary_coeff A) y"
+  shows "\<exists>F G. \<forall>A. product_boundary_coeff (product_pull_near_top F G A) y =
+      pull_top (boundary_transition i j) (product_boundary_coeff A) y"
   using local_transition_extensions_inverse[OF assms]
   using boundary_coefficient_transition_for_extensions assms by blast
 
 lemma positive_boundary_transition:
   assumes i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  shows "0 < eucl.det
-    (frechet_derivative (boundary_transition i j) (at y))"
+  shows "0 < eucl.det (frechet_derivative (boundary_transition i j) (at y))"
 proof -
   obtain U V F G where C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
     and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace.
-      F x \<in> V \<and> G (F x) = x \<and>
+    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
       F x \<in> closed_halfspace \<and>
       F x = coordinate_transition i j x"
-    and face: "\<forall>x\<in>U.
-      fst x = 0 \<longrightarrow> fst (F x) = 0"
-    and reverse_face: "\<forall>x\<in>V.
-      fst x = 0 \<longrightarrow> fst (G x) = 0"
+    and face: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
     using local_transition_extensions_inverse[OF i j y]
     by blast
   have positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
     by (rule positive_coordinate_extension [OF i j y C2F xU]) (use local in auto)
-  have image: "F x \<in> V" if "x \<in> U"
-    and "x \<in> closed_halfspace" for x
-    using local that by blast
-  have inverse: "G (F x) = x" if "x \<in> U"
-    and "x \<in> closed_halfspace" for x
-    using local that by blast
-  have halfspace: "F x \<in> closed_halfspace"
-    if "x \<in> U" and "x \<in> closed_halfspace" for x
-    using local that by blast
-  have face0: "fst (F x) = 0" if "x \<in> U" (*FIXME: too many unnatural line breaks*)
-    and "fst x = 0" for x
-    using face that by blast
-  have face_pos: "0 < eucl.det
-      (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
-    by (rule positive_face_jacobian_from_product_extensions
-      [OF C2F xU C2G image inverse halfspace face0
-        positive])
+  have face_pos: "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
+    by (rule positive_face_jacobian_from_product_extensions[OF C2F xU C2G _ _ _ _ positive])
+       (use local face in blast)+
   let ?W = "boundary_overlap i j \<inter> halfspace_face U"
   have openW: "open ?W"
     using boundary_overlap_open[OF i j]
@@ -1582,8 +1548,7 @@ proof -
     have "F (0,z) = coordinate_transition i j (0,z)"
       using local z zH by (simp add: halfspace_face_def)
     then show ?thesis
-      by (simp add: boundary_transition_def
-        coordinate_transition_def)
+      by (simp add: boundary_transition_def coordinate_transition_def)
   qed
   show ?thesis
     using face_pos by (simp only: frechet_derivative_transform_within_open[OF openW yW agree])
