@@ -136,10 +136,8 @@ proof -
 qed
 
 text \<open>
-  For the orientation dt \<and> dy, a one-form P dt + Q dy would
-  need a different coefficient order.  Here P multiplies dy and Q
-  multiplies dt, so d(P dy + Q dt) has coefficient
-  partial_t P - partial_y Q.
+  For the orientation $dt \wedge dy$, we write the one-form as $P\,dy + Q\,dt$.
+  Its exterior derivative has coefficient $\partial_t P - \partial_y Q$.
 \<close>
 
 theorem Stokes_box_2D:

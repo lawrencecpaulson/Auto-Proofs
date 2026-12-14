@@ -8,42 +8,9 @@ session Stokes = Smooth_Manifolds +
   directories
     "Boundary"
     "BoundaryIntegration"
-  theories [document = false]
-    Stokes_Local
-    Basis_Fubini
-    Chart_Local
-  theories
-    Forms
-  theories [document = false]
-    Product_Forms
-    Cart_Product
-    One_Dimensional_Chain
-    One_Dimensional_Atlas
-    One_Dimensional_Manifold
-    One_Dimensional_Partition
-    One_Dimensional_Global
-  theories
-    One_Dimensional_Integration
-  theories [document = false]
-    Smooth_Cutoff
-    Halfspace_Naturality
-    Block_Determinant
-    Oriented_Integration
   theories
     Manifold_Integration
-    "Boundary/Boundary_Charts"
-  theories [document = false]
-    "Boundary/Disk_Atlas"
-    "BoundaryIntegration/Boundary_Integration"
-    "BoundaryIntegration/Body_Overlap"
-    "BoundaryIntegration/Body_Local_Integration"
-    "BoundaryIntegration/Smooth_Partition"
-    "BoundaryIntegration/Single_Chart"
-  theories
-    "BoundaryIntegration/Global_Gluing"
-  theories [document = false]
-    "BoundaryIntegration/Disk_Smooth"
-  theories
+    One_Dimensional_Integration
     "BoundaryIntegration/Disk_Stokes"
   document_files
     "root.tex"
