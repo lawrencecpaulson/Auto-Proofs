@@ -83,7 +83,7 @@ proof -
          [OF openC tC smooth tU agree])
 qed
 
-theorem halfline_C1_derivative_data:
+lemma halfline_C1_derivative_data:
   fixes H :: "real \<Rightarrow> real"
   assumes openC: "openin (top_of_set {0::real..}) C"
     and local: "\<And>t. t \<in> C \<Longrightarrow> \<exists>U F. Ck_on 1 F U \<and> t \<in> U \<and> (\<forall>s\<in>U \<inter> C. H s = F s)"
@@ -428,7 +428,7 @@ corollary exact_chart_value_independent:
     exact_chart_data_stokes[OF support second]
   by simp
 
-theorem exact_chart_data_exists:
+lemma exact_chart_data_exists:
   fixes \<omega> :: "'a \<Rightarrow> real"
   assumes compact: "compact K"
     and KM: "K \<subseteq> M"

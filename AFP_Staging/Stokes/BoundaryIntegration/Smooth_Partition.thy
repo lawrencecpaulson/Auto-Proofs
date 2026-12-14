@@ -57,12 +57,6 @@ interpretation scalar_partition: scalar_partition_algebra chartwise_C1_scalar
     (auto intro: chartwise_C1_scalar_const chartwise_C1_scalar_sub
       chartwise_C1_scalar_mult)
 
-lemmas finite_C1_partition_from_cutoffs =
-  scalar_partition.finite_C1_partition_from_cutoffs
-
-lemmas finite_C1_chart_partition =
-  scalar_partition.finite_C1_chart_partition
-
 lemma local_coordinate_transition_C2:
   assumes j: "j \<in> I" and i: "i \<in> I"
     and x: "x \<in> coordinate_overlap j i"
@@ -123,11 +117,6 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
   fix j x
   assume j: "j \<in> I" and x: "x \<in> C j"
   let ?p = "from_chart j x"
-  have pD: "?p \<in> D j"
-    using halfspace_chart.inverse_image[OF chart[OF j]]
-      x by auto
-  have pM: "?p \<in> M"
-    using domain_subset_carrier[OF j] pD by auto
   show "\<exists>U F. Ck_on 1 F U \<and> x \<in> U \<and> (\<forall>y\<in>U \<inter> C j. F y = \<rho> (from_chart j y))"
   proof (cases "?p \<in> D i")
     case True
@@ -379,49 +368,6 @@ proof -
   qed
 qed
 
-lemma boundary_single_chart_C1_cutoff:
-  assumes i: "i \<in> I" and compact: "compact K"
-    and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
-  obtains \<rho> :: "'a \<Rightarrow> real" and L where
-    "continuous_on boundary_carrier \<rho>"
-    "chartwise_C1_scalar \<rho>"
-    "compact L"
-    "L \<subseteq> boundary_carrier \<inter> D i"
-    "{p\<in>boundary_carrier. \<rho> p \<noteq> 0} \<subseteq> L"
-    "\<And>p. p \<in> K \<Longrightarrow> \<rho> p = 1"
-    "\<And>p. 0 \<le> \<rho> p"
-    "\<And>p. \<rho> p \<le> 1"
-proof -
-  have KD: "K \<subseteq> D i" using Kchart by auto
-  show thesis
-  proof (rule carrier_single_chart_C1_cutoff[OF i compact KD])
-    fix \<rho> :: "'a \<Rightarrow> real" and T :: "'a set"
-    assume cont: "continuous_on M \<rho>"
-      and C1: "chartwise_C1_scalar \<rho>"
-      and compactT: "compact T"
-      and TD: "T \<subseteq> D i"
-      and support: "{p\<in>M. \<rho> p \<noteq> 0} \<subseteq> T"
-      and one: "\<And>p. p \<in> K \<Longrightarrow> \<rho> p = 1"
-      and nonneg: "\<And>p. 0 \<le> \<rho> p"
-      and le_one: "\<And>p. \<rho> p \<le> 1"
-    let ?L = "T \<inter> boundary_carrier"
-    have TM: "T \<subseteq> M"
-      using TD domain_subset_carrier[OF i] by auto
-    have compactL: "compact ?L"
-      by (rule compact_boundary_restriction[OF compactT TM])
-    have LD: "?L \<subseteq> boundary_carrier \<inter> D i"
-      using TD by auto
-    have supportL: "{p\<in>boundary_carrier. \<rho> p \<noteq> 0} \<subseteq> ?L"
-      using support boundary_subset_carrier by auto
-    have contB: "continuous_on boundary_carrier \<rho>"
-      by (rule continuous_on_subset[OF cont boundary_subset_carrier])
-    show thesis
-      by (rule that[where \<rho>=\<rho> and L="?L"])
-         (use contB C1 compactL LD supportL one
-           nonneg le_one in auto)
-  qed
-qed
-
 theorem body_C1_partition_exists:
   assumes compact: "compact K"
     and KM: "K \<subseteq> M"
@@ -440,7 +386,7 @@ proof -
     and compactQ: "\<And>i. i \<in> F \<Longrightarrow> compactin (top_of_set M) (Q i)"
     and QD: "\<And>i. i \<in> F \<Longrightarrow> Q i \<subseteq> D i"
     using finite_compact_chart_refinement
-      [OF carrier_locally_compact carrier_Hausdorff
+      [OF carrier_locally_compact Hausdorff_space_top_of_set
         compactin coverK openD]
     by blast
   have cutoff: "\<exists>r L. continuous_on M r \<and>
@@ -473,7 +419,7 @@ proof -
     qed
   qed
   show ?thesis
-  proof (rule finite_C1_chart_partition[OF F(1) coverQ cutoff])
+  proof (rule scalar_partition.finite_C1_chart_partition[OF F(1) coverQ cutoff])
     fix \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     assume unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
       and cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on M (\<phi> i)"
@@ -562,43 +508,6 @@ proof -
     using partition partitionB unity C1 bounds by auto
 qed
 
-theorem common_C1_partition_integral_rules:
-  assumes compact: "compact K"
-    and KM: "K \<subseteq> M"
-    and body_support: "body_form_support \<alpha> \<subseteq> K"
-    and boundary_support: "boundary_form_support \<beta> \<subseteq> K \<inter> boundary_carrier"
-    and body_compatible: "body_top_coeff_compatible \<alpha>"
-    and boundary_compatible: "boundary_top_coeff_compatible \<beta>"
-    and body_cont: "\<And>i. i \<in> I \<Longrightarrow> continuous_on (C i) (\<alpha> i)"
-    and boundary_cont: "\<And>i. i \<in> I \<Longrightarrow> continuous_on (halfspace_face (C i)) (\<beta> i)"
-  shows "\<exists>\<phi> F. admissible_body_partition \<alpha> \<phi> F \<and>
-    admissible_boundary_partition \<beta> \<phi> F \<and> (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1) \<and>
-    (\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)) \<and> (\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1) \<and>
-    integral_body_top \<alpha> = body_chart_partition_integral \<alpha> \<phi> F \<and>
-    integral_boundary_top \<beta> = boundary_chart_partition_integral \<beta> \<phi> F"
-proof -
-  obtain \<phi> F where partM: "admissible_body_partition \<alpha> \<phi> F"
-    and partB: "admissible_boundary_partition \<beta> \<phi> F"
-    and unity: "\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1"
-    and C1: "\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)"
-    and bounds: "\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
-    using body_boundary_C1_partition_exists
-      [OF compact KM body_support boundary_support]
-    by blast
-  have body_eq: "integral_body_top \<alpha> = body_chart_partition_integral \<alpha> \<phi> F"
-    by (rule integral_body_top_eq_partition
-      [OF body_compatible compact body_support body_cont partM])
-  have boundary_eq: "integral_boundary_top \<beta> =
-      boundary_chart_partition_integral \<beta> \<phi> F"
-    by (rule integral_boundary_top_eq_partition[OF boundary_compatible compact
-        _ boundary_cont partB])
-       (use boundary_support in auto)
-  show ?thesis
-    apply (rule exI[where x=\<phi>])
-    apply (rule exI[where x=F])
-    using partM partB unity C1 bounds body_eq boundary_eq by auto
-qed
-
 theorem boundary_C1_partition_exists:
   assumes compact: "compact K"
     and KB: "K \<subseteq> boundary_carrier"
@@ -606,70 +515,14 @@ theorem boundary_C1_partition_exists:
   shows "\<exists>\<phi> F. admissible_boundary_partition \<alpha> \<phi> F \<and> (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1) \<and>
     (\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)) \<and> (\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1)"
 proof -
-  let ?E = "\<lambda>i. boundary_carrier \<inter> D i"
-  have compactin: "compactin (top_of_set boundary_carrier) K"
-    using compact KB by (simp add: compactin_subtopology)
-  have coverK: "K \<subseteq> (\<Union>i\<in>I. ?E i)"
-    using KB cover boundary_subset_carrier by auto
-  have openE: "openin (top_of_set boundary_carrier) (?E i)" if i: "i \<in> I" for i
-    by (rule boundary_chart_domain_open[OF i])
-  obtain F Q where F: "finite F" "F \<subseteq> I"
-    and coverQ: "K \<subseteq> (\<Union>i\<in>F. Q i)"
-    and compactQ: "\<And>i. i \<in> F \<Longrightarrow> compactin (top_of_set boundary_carrier) (Q i)"
-    and QD: "\<And>i. i \<in> F \<Longrightarrow> Q i \<subseteq> ?E i"
-    using finite_compact_chart_refinement
-      [OF boundary_carrier_locally_compact
-        boundary_carrier_Hausdorff
-        compactin coverK openE]
+  have "K \<subseteq> M" using KB boundary_subset_carrier by blast
+  moreover have "body_form_support (\<lambda>_ _. 0) \<subseteq> K"
+    by (simp add: body_form_support_def)
+  moreover have "boundary_form_support \<alpha> \<subseteq> K \<inter> boundary_carrier"
+    using support KB by blast
+  ultimately show ?thesis
+    using body_boundary_C1_partition_exists[OF compact, where \<alpha>="\<lambda>_ _. 0" and \<beta>=\<alpha>]
     by blast
-  have cutoff: "\<exists>r L. continuous_on boundary_carrier r \<and>
-      chartwise_C1_scalar r \<and> closed L \<and> {p\<in>boundary_carrier. r p \<noteq> (0::real)}
-        \<subseteq> L \<and> L \<subseteq> ?E i \<and> (\<forall>p\<in>Q i. r p = 1) \<and> (\<forall>p. 0 \<le> r p \<and> r p \<le> 1)"
-    if ii: "i \<in> F" for i
-  proof -
-    have "i \<in> I" using F(2) ii by auto
-    have compact_abs: "compact (Q i)"
-      using compactQ[OF ii]
-      by (simp add: compactin_subtopology)
-    show ?thesis
-    proof (rule boundary_single_chart_C1_cutoff
-        [OF \<open>i \<in> I\<close> compact_abs QD[OF ii]])
-      fix r :: "'a \<Rightarrow> real" and L :: "'a set"
-      assume cont: "continuous_on boundary_carrier r"
-        and C1: "chartwise_C1_scalar r"
-        and compactL: "compact L"
-        and LD: "L \<subseteq> ?E i"
-        and nonzero: "{p\<in>boundary_carrier. r p \<noteq> 0} \<subseteq> L"
-        and one: "\<And>p. p \<in> Q i \<Longrightarrow> r p = 1"
-        and nonneg: "\<And>p. 0 \<le> r p"
-        and le_one: "\<And>p. r p \<le> 1"
-      have "closed L"
-        by (rule compact_imp_closed[OF compactL])
-      show ?thesis
-        apply (rule exI[where x=r])
-        apply (rule exI[where x=L])
-        using cont C1 \<open>closed L\<close> LD nonzero one
-          nonneg le_one
-        by auto
-    qed
-  qed
-  show ?thesis
-  proof (rule finite_C1_chart_partition[OF F(1) coverQ cutoff])
-    fix \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
-    assume unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
-      and cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on boundary_carrier (\<phi> i)"
-      and C1: "\<And>i. i \<in> F \<Longrightarrow> chartwise_C1_scalar (\<phi> i)"
-      and local: "\<And>i. i \<in> F \<Longrightarrow>
-          \<exists>L. closed L \<and> {p\<in>boundary_carrier. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> ?E i"
-      and bounds: "\<And>i p. i \<in> F \<Longrightarrow> 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
-    have part: "admissible_boundary_partition \<alpha> \<phi> F"
-      using F unity cont local support
-      by (auto simp: admissible_boundary_partition_def)
-    show ?thesis
-      apply (rule exI[where x=\<phi>])
-      apply (rule exI[where x=F])
-      using part unity C1 bounds by auto
-  qed
 qed
 
 end

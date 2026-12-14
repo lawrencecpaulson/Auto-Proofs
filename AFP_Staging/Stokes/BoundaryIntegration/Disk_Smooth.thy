@@ -22,11 +22,6 @@ proof -
   have inj_h: "inj halfspace_to_complex"
     by (rule injI)
       (metis complex_halfspace_inverse)
-  have surj_h: "surj halfspace_to_complex"
-    unfolding surj_def
-    by (metis halfspace_complex_inverse)
-  have bij_h: "bij halfspace_to_complex"
-    using inj_h surj_h by (simp add: bij_def)
   have basis_h: "bij_betw halfspace_to_complex
       (Basis :: (real \<times> (real ^ 1)) set) (Basis :: complex set)"
   proof -
@@ -143,25 +138,7 @@ lemma disk_overlap_open:
   by (rule halfspace_atlas.coordinate_overlap_open
     [OF disk_halfspace_atlas]) simp_all
 
-lemma disk_overlap_open_rep:
-  "\<exists>W. open W \<and> disk_overlap i j = closed_halfspace \<inter> W"
-  using disk_overlap_open[of i j]
-  unfolding openin_open by blast
-
-lemma disk_overlap_interior_open:
-  "open (disk_overlap i j \<inter> open_halfspace)"
-proof -
-  obtain W where W: "open W"
-    "disk_overlap i j = closed_halfspace \<inter> W"
-    using disk_overlap_open_rep[of i j] by blast
-  have sub: "open_halfspace \<subseteq> (closed_halfspace :: (real \<times> (real ^ 1)) set)"
-    by (auto simp: open_halfspace_def closed_halfspace_def)
-  have eq: "disk_overlap i j \<inter> open_halfspace = W \<inter> open_halfspace"
-    using W(2) sub by blast
-  show ?thesis
-    unfolding eq
-    by (rule open_Int[OF W(1) open_open_halfspace])
-qed
+lemmas disk_overlap_interior_open = open_Int_open_halfspace[OF disk_overlap_open]
 
 lemma disk_interior_transition_eq:
   assumes x: "x \<in> disk_overlap i j \<inter> open_halfspace"

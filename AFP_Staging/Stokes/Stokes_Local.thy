@@ -341,7 +341,6 @@ proof -
   let ?g = "case_prod (\<lambda>t y. P_t t y - Q_y t y)"
   let ?H = "{0..} \<times> UNIV"
   let ?D = "{0..R} \<times> {c..d}"
-  have DH: "?D \<subseteq> ?H" by auto
   have restrict: "(LINT p : {0..} \<times> UNIV | lborel. ?g p) =
       (LINT p : {0..R} \<times> {c..d} | lborel. ?g p)"
     unfolding set_lebesgue_integral_def
@@ -509,7 +508,7 @@ next
   have D: "(F has_vector_derivative f) (at 0 within {0..})"
     using True deriv has_vector_derivative_at_within by blast
   have D0: "((\<lambda>s::real. 0::real) has_vector_derivative 0) (at 0 within {0..})"
-    by (metis has_vector_derivative_at_within has_vector_derivative_const)
+    by (metis has_vector_derivative_const)
   have Z: "(F has_vector_derivative 0) (at 0 within {0..})"
     by (rule has_vector_derivative_transform
         [where f="\<lambda>s::real. 0" and g=F and S="{0..}" and x=0, OF _ _ D0])

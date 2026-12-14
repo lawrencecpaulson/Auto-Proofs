@@ -3,6 +3,43 @@ theory Smooth_Cutoff
     "HOL-Analysis.Abstract_Topological_Spaces"
 begin
 
+lemma Hausdorff_space_top_of_set:
+  "Hausdorff_space (top_of_set (M :: 'a::t2_space set))"
+proof (rule Hausdorff_space_subtopology)
+  show "Hausdorff_space (euclidean :: 'a topology)"
+    unfolding Hausdorff_space_def by (simp add: disjnt_def; meson separation_t2)
+qed
+
+lemma locally_compact_chart_cover:
+  assumes cover: "M \<subseteq> (\<Union>i\<in>I. D i)"
+    and openD: "\<And>i. i \<in> I \<Longrightarrow> openin (top_of_set M) (D i)"
+    and chart: "\<And>i. i \<in> I \<Longrightarrow> homeomorphism (D i) (C i) (f i) (g i)"
+    and loc: "\<And>i. i \<in> I \<Longrightarrow> locally compact (C i)"
+  shows "locally_compact_space (top_of_set M)"
+proof (unfold locally_compact_space_def, intro ballI)
+  fix p
+  assume "p \<in> topspace (top_of_set M)"
+  with cover obtain i where i: "i \<in> I" "p \<in> D i" by auto
+  have "f i p \<in> C i" using homeomorphism_image1[OF chart[OF i(1)]] i by blast
+  then obtain U K where U: "openin (top_of_set (C i)) U" "f i p \<in> U"
+    and K: "compact K" "U \<subseteq> K" "K \<subseteq> C i"
+    using loc[OF i(1)] unfolding locally_def by (meson openin_subtopology_self)
+  have "openin (top_of_set (D i)) (g i ` U)"
+    by (rule homeomorphism_imp_open_map[OF homeomorphism_symD[OF chart[OF i(1)]] U(1)])
+  then have "openin (top_of_set M) (g i ` U)" by (rule openin_trans[OF _ openD[OF i(1)]])
+  moreover have "compact (g i ` K)"
+    by (rule compact_continuous_image[OF continuous_on_subset[OF
+          homeomorphism_cont2[OF chart[OF i(1)]] K(3)] K(1)])
+  moreover have "g i ` K \<subseteq> M"
+    using K(3) homeomorphism_image2[OF chart[OF i(1)]] openin_imp_subset[OF openD[OF i(1)]]
+    by blast
+  moreover have "p \<in> g i ` U"
+    using homeomorphism_apply1[OF chart[OF i(1)] i(2)] U(2) by (metis imageI)
+  ultimately show "\<exists>V L. openin (top_of_set M) V \<and> compactin (top_of_set M) L \<and>
+      p \<in> V \<and> V \<subseteq> L"
+    using image_mono[OF K(2), of "g i"] by (auto simp: compactin_subtopology)
+qed
+
 lemma compactin_open_compact_collar:
   assumes loc: "locally_compact_space X"
     and haus: "Hausdorff_space X"
@@ -12,40 +49,14 @@ lemma compactin_open_compact_collar:
   obtains V L where "openin X V" "compactin X L"
     "K \<subseteq> V" "V \<subseteq> L" "L \<subseteq> W"
 proof -
-  have regular: "regular_space X"
-    by (rule locally_compact_Hausdorff_imp_regular_space[OF loc haus])
-  have base: "neighbourhood_base_of (compactin X) X"
-    by (rule locally_compact_imp_neighbourhood_base[OF loc regular])
-  have witness: "\<And>p. p \<in> K \<Longrightarrow>
-      \<exists>U L. openin X U \<and> compactin X L \<and> p \<in> U \<and> U \<subseteq> L \<and> L \<subseteq> W"
-    using base openW sub by (auto simp: neighbourhood_base_of)
-  obtain u l where data: "\<And>p. p \<in> K \<Longrightarrow>
-      openin X (u p) \<and> compactin X (l p) \<and> p \<in> u p \<and> u p \<subseteq> l p \<and> l p \<subseteq> W"
-    using witness by metis
-  have cover: "K \<subseteq> \<Union>(u ` K)"
-    using data by auto
-  have open_cover: "\<And>T. T \<in> u ` K \<Longrightarrow> openin X T"
-    using data by auto
-  obtain F where F: "finite F" "F \<subseteq> u ` K"
-    "K \<subseteq> \<Union>F"
-    using compactinD[OF compact open_cover cover] by blast
-  obtain P where P: "P \<subseteq> K" "finite P" "u ` P = F"
-    using finite_subset_image[OF F(1,2)] by blast
-  let ?V = "\<Union>(u ` P)"
-  let ?L = "\<Union>(l ` P)"
-  have openV: "openin X ?V"
-    by (rule openin_Union) (use data P(1) in auto)
-  have compactL: "compactin X ?L"
-    by (rule compactin_Union)
-       (use P data in auto)
-  have KV: "K \<subseteq> ?V"
-    using F(3) P(3) by simp
-  have VL: "?V \<subseteq> ?L"
-    using data P(1) by auto
-  have LW: "?L \<subseteq> W"
-    using data P(1) by auto
-  show ?thesis
-    by (rule that[OF openV compactL KV VL LW])
+  let ?Y = "subtopology X W"
+  have hausW: "Hausdorff_space ?Y" by (rule Hausdorff_space_subtopology[OF haus])
+  have locW: "locally_compact_space ?Y"
+    by (rule locally_compact_space_open_subset[OF disjI1[OF haus] loc openW])
+  have "compactin ?Y K" using compact sub by (simp add: compactin_subtopology)
+  then obtain V L where "openin ?Y V" "compactin ?Y L" "K \<subseteq> V" "V \<subseteq> L"
+    using locally_compact_space_compact_closed_compact[OF disjI1[OF hausW]] locW by blast
+  then show thesis using that openW by (meson compactin_subtopology openin_open_subtopology)
 qed
 
 lemma finite_compact_chart_refinement:

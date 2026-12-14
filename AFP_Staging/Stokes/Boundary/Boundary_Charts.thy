@@ -1,5 +1,5 @@
 theory Boundary_Charts
-  imports Block_Determinant
+  imports Block_Determinant Smooth_Cutoff
 begin
 
 definition closed_halfspace :: "(real \<times> 'e::euclidean_space) set"
@@ -30,6 +30,17 @@ lemma openin_open_halfspace:
       (real \<times> 'e::euclidean_space) set)) open_halfspace"
   using open_open_halfspace
   by (auto simp: openin_open open_halfspace_def closed_halfspace_def)
+
+lemma open_Int_open_halfspace:
+  assumes "openin (top_of_set closed_halfspace) C"
+  shows "open (C \<inter> open_halfspace)"
+proof -
+  obtain U where U: "open U" "C = closed_halfspace \<inter> U"
+    using assms by (auto simp: openin_open)
+  have "C \<inter> open_halfspace = U \<inter> open_halfspace"
+    using U(2) openin_imp_subset[OF openin_open_halfspace] by blast
+  then show ?thesis using open_Int[OF U(1) open_open_halfspace] by simp
+qed
 
 lemma halfspace_face_open:
   fixes C :: "(real \<times> 'e::euclidean_space) set"
@@ -156,35 +167,6 @@ proof -
       [OF openU xU Fface dF halfspace face inverse_J positive])
 qed
 
-lemma positive_face_jacobian_of_local_transition:
-  fixes F G :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
-    and h :: "real ^ 'n \<Rightarrow> real ^ 'n"
-  assumes C2F: "Ck_on 2 F U"
-    and xU: "cart_tangent_inclusion y \<in> U"
-    and C2G: "Ck_on 2 G V"
-    and image: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> V"
-    and inverse: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> G (F x) = x"
-    and halfspace: "\<And>x. x \<in> U \<Longrightarrow> x \<in> cart_halfspace \<Longrightarrow> F x \<in> cart_halfspace"
-    and face: "\<And>x. x \<in> U \<Longrightarrow> x $ Inl () = 0 \<Longrightarrow> F x $ Inl () = 0"
-    and positive: "0 < Determinants.det
-      (jacobian F (at (cart_tangent_inclusion y)))"
-    and openW: "open W"
-    and yW: "y \<in> W"
-    and agree: "\<And>z. z \<in> W \<Longrightarrow> h z =
-        cart_tangent_projection (F (cart_tangent_inclusion z))"
-  shows "0 < Determinants.det (jacobian h (at y))"
-proof -
-  let ?g = "\<lambda>z. cart_tangent_projection (F (cart_tangent_inclusion z))"
-  have face_pos: "0 < Determinants.det (jacobian ?g (at y))"
-    by (rule positive_face_jacobian_from_inverse_extensions
-      [OF C2F xU C2G image inverse halfspace face positive])
-  have "frechet_derivative h (at y) = frechet_derivative ?g (at y)"
-    by (rule frechet_derivative_transform_within_open[OF openW yW agree])
-  then have "jacobian h (at y) = jacobian ?g (at y)"
-    by (simp add: jacobian_def)
-  with face_pos show ?thesis by simp
-qed
-
 lemma positive_face_jacobian_from_product_extensions:
   fixes F G :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes C2F: "Ck_on 2 F U"
@@ -260,38 +242,19 @@ locale halfspace_chart =
     and homeo: "homeomorphism D C to_chart from_chart"
 begin
 
-lemma domain_subset_carrier: "D \<subseteq> M"
-  using open_D by (auto simp: openin_open)
-
-lemma codomain_subset_halfspace: "C \<subseteq> closed_halfspace"
-  using open_C by (auto simp: openin_open)
-
-lemma to_from:
-  assumes "p \<in> D"
-  shows "from_chart (to_chart p) = p"
-  by (rule homeomorphism_apply1[OF homeo assms])
-
-lemma from_to:
-  assumes "x \<in> C"
-  shows "to_chart (from_chart x) = x"
-  by (rule homeomorphism_apply2[OF homeo assms])
-
-lemma chart_image: "to_chart ` D = C"
-  by (rule homeomorphism_image1[OF homeo])
-
-lemma inverse_image: "from_chart ` C = D"
-  by (rule homeomorphism_image2[OF homeo])
-
-lemma face_open: "open (halfspace_face C)"
-  by (rule halfspace_face_open[OF open_C])
+lemmas domain_subset_carrier = openin_imp_subset[OF open_D]
+lemmas codomain_subset_halfspace = openin_imp_subset[OF open_C]
+lemmas to_from = homeomorphism_apply1[OF homeo]
+lemmas from_to = homeomorphism_apply2[OF homeo]
+lemmas chart_image = homeomorphism_image1[OF homeo]
+lemmas inverse_image = homeomorphism_image2[OF homeo]
+lemmas face_open = halfspace_face_open[OF open_C]
 
 lemma restrict:
   assumes V: "openin (top_of_set M) V"
     and VD: "V \<subseteq> D"
   shows "halfspace_chart M V (to_chart ` V) to_chart from_chart"
 proof -
-  have VC: "V \<subseteq> M"
-    using V by (auto simp: openin_open)
   obtain W where W: "open W" "V = M \<inter> W"
     using V by (auto simp: openin_open)
   have V_open_D: "openin (top_of_set D) V"
@@ -305,66 +268,6 @@ proof -
       show "openin (top_of_set closed_halfspace) (to_chart ` V)"
         using V_open_D homeo homeomorphism_imp_open_map open_C openin_trans by blast
     qed
-qed
-
-lemma compact_relative_neighborhood:
-  assumes p: "p \<in> D"
-  obtains V K where
-    "openin (top_of_set M) V"
-    "p \<in> V"
-    "compact K"
-    "V \<subseteq> K"
-    "K \<subseteq> D"
-proof -
-  let ?x = "to_chart p"
-  have xC: "?x \<in> C"
-    using chart_image p by auto
-  obtain U where U: "open U"
-    "C = closed_halfspace \<inter> U"
-    using open_C by (auto simp: openin_open)
-  have xU: "?x \<in> U" and xH: "?x \<in> closed_halfspace"
-    using xC U by auto
-  obtain \<epsilon> :: real where \<epsilon>: "0 < \<epsilon>"
-    "cball ?x \<epsilon> \<subseteq> U"
-    using open_contains_cball[THEN iffD1, OF U(1)]
-      xU by blast
-  let ?Bc = "ball ?x \<epsilon> \<inter> closed_halfspace"
-  let ?Kc = "cball ?x \<epsilon> \<inter> closed_halfspace"
-  let ?V = "from_chart ` ?Bc"
-  let ?K = "from_chart ` ?Kc"
-  have ballU: "ball ?x \<epsilon> \<subseteq> U"
-    using \<epsilon>(2) by auto
-  have Bc: "?Bc = C \<inter> ball ?x \<epsilon>"
-    using ballU U(2) by auto
-  have Kc: "?Kc \<subseteq> C"
-    using \<epsilon>(2) U(2) by auto
-  have Bopen: "openin (top_of_set C) ?Bc"
-    using Bc
-    by (auto simp: openin_open intro!: exI[of _ "ball ?x \<epsilon>"])
-  have inv_homeo: "homeomorphism C D from_chart to_chart"
-    by (rule homeomorphism_symD[OF homeo])
-  have Vopen_D: "openin (top_of_set D) ?V"
-    by (rule homeomorphism_imp_open_map[OF inv_homeo Bopen])
-  have Vopen: "openin (top_of_set M) ?V"
-    by (rule openin_trans[OF Vopen_D open_D])
-  have xB: "?x \<in> ?Bc"
-    using \<epsilon>(1) xH by simp
-  have pV: "p \<in> ?V"
-    using to_from[OF p] xB by (metis imageI)
-  have compactKc: "compact ?Kc"
-    by (rule compact_Int_closed)
-       (simp_all add: closed_closed_halfspace)
-  have cont_inv: "continuous_on C from_chart"
-    by (rule homeomorphism_cont2[OF homeo])
-  have cont_Kc: "continuous_on ?Kc from_chart"
-    by (rule continuous_on_subset[OF cont_inv Kc])
-  have compactK: "compact ?K"
-    by (rule compact_continuous_image[OF cont_Kc compactKc])
-  have VK: "?V \<subseteq> ?K" by auto
-  have KD: "?K \<subseteq> D"
-    using Kc inverse_image by auto
-  show ?thesis
-    by (rule that[OF Vopen pV compactK VK KD])
 qed
 
 end
@@ -444,10 +347,7 @@ definition boundary_carrier where
 definition interior_carrier where
   "interior_carrier \<equiv> M - boundary_carrier"
 
-lemma domain_subset_carrier:
-  assumes i: "i \<in> I"
-  shows "D i \<subseteq> M"
-  by (rule halfspace_chart.domain_subset_carrier[OF chart[OF i]])
+lemmas domain_subset_carrier = halfspace_chart.domain_subset_carrier[OF chart]
 
 lemma boundary_subset_carrier:
   "boundary_carrier \<subseteq> M"
@@ -531,106 +431,12 @@ lemma boundary_carrier_closed:
   using boundary_subset_carrier interior_carrier_open
   by (auto simp: closedin_def interior_carrier_def)
 
-lemma boundary_compact_relative_neighborhood:
-  assumes p: "p \<in> boundary_carrier"
-  obtains i V K where
-    "i \<in> I"
-    "openin (top_of_set boundary_carrier) V"
-    "p \<in> V"
-    "compact K"
-    "V \<subseteq> K"
-    "K \<subseteq> boundary_carrier \<inter> D i"
-proof -
-  have "p \<in> M"
-    using boundary_subset_carrier p by auto
-  obtain i where i: "i \<in> I" "p \<in> D i"
-    using cover \<open>p \<in> M\<close> by blast
-  interpret c: halfspace_chart M "D i" "C i"
-    "to_chart i" "from_chart i"
-    by (rule chart[OF i(1)])
-  obtain V0 K0 where V0: "openin (top_of_set M) V0"
-    "p \<in> V0" "compact K0" "V0 \<subseteq> K0"
-    "K0 \<subseteq> D i"
-    by (rule c.compact_relative_neighborhood[OF i(2)])
-  let ?V = "boundary_carrier \<inter> V0"
-  let ?K = "boundary_carrier \<inter> K0"
-  have Vopen: "openin (top_of_set boundary_carrier) ?V"
-    using V0(1) boundary_subset_carrier
-    by (auto simp: openin_open)
-  have pV: "p \<in> ?V" using p V0(2) by auto
-  obtain T where T: "closed T"
-    "boundary_carrier = M \<inter> T"
-    using boundary_carrier_closed
-    by (auto simp: closedin_closed)
-  have K0M: "K0 \<subseteq> M"
-    using V0(5) domain_subset_carrier[OF i(1)] by auto
-  have Keq: "?K = K0 \<inter> T"
-    using T(2) K0M by auto
-  have compactK: "compact ?K"
-    unfolding Keq
-    by (rule compact_Int_closed[OF V0(3) T(1)])
-  have VK: "?V \<subseteq> ?K" using V0(4) by auto
-  have KD: "?K \<subseteq> boundary_carrier \<inter> D i"
-    using V0(5) by auto
-  show ?thesis
-    by (rule that[OF i(1) Vopen pV compactK VK KD])
-qed
-
-lemma finite_boundary_chart_neighborhoods:
-  assumes compact: "compact K"
-    and KB: "K \<subseteq> boundary_carrier"
-  obtains P j V L where
-    "finite P"
-    "P \<subseteq> K"
-    "K \<subseteq> (\<Union>p\<in>P. V p)"
-    "\<And>p. p \<in> P \<Longrightarrow> j p \<in> I"
-    "\<And>p. p \<in> P \<Longrightarrow> openin (top_of_set boundary_carrier) (V p)"
-    "\<And>p. p \<in> P \<Longrightarrow> p \<in> V p"
-    "\<And>p. p \<in> P \<Longrightarrow> compact (L p)"
-    "\<And>p. p \<in> P \<Longrightarrow> V p \<subseteq> L p"
-    "\<And>p. p \<in> P \<Longrightarrow> L p \<subseteq> boundary_carrier \<inter> D (j p)"
-proof -
-  have "\<exists>i W Q. i \<in> I \<and> openin (top_of_set boundary_carrier) W \<and>
-      p \<in> W \<and> compact Q \<and> W \<subseteq> Q \<and> Q \<subseteq> boundary_carrier \<inter> D i"
-    if p: "p \<in> K" for p
-    using boundary_compact_relative_neighborhood [OF subsetD[OF KB p]]
-    by metis
-  then obtain j V L where data: "\<And>p. p \<in> K \<Longrightarrow>
-      j p \<in> I \<and> openin (top_of_set boundary_carrier) (V p) \<and>
-      p \<in> V p \<and> compact (L p) \<and> V p \<subseteq> L p \<and> L p \<subseteq> boundary_carrier \<inter> D (j p)"
-    by metis
-  have "\<forall>p\<in>K. \<exists>U. open U \<and> V p = boundary_carrier \<inter> U"
-    using data by (auto simp: openin_open)
-  then obtain U where U: "\<And>p. p \<in> K \<Longrightarrow> open (U p) \<and> V p = boundary_carrier \<inter> U p"
-    by metis
-  have cover: "K \<subseteq> (\<Union>p\<in>K. U p)"
-    using data U by auto
-  obtain P where P: "P \<subseteq> K" "finite P"
-    "K \<subseteq> (\<Union>p\<in>P. U p)"
-    by (rule compactE_image[OF compact]) (use U cover in auto)
-  have coverV: "K \<subseteq> (\<Union>p\<in>P. V p)"
-  proof
-    fix x
-    assume xK: "x \<in> K"
-    have "x \<in> boundary_carrier"
-      using KB xK by auto
-    with xK show "x \<in> (\<Union>p\<in>P. V p)"
-      using U P by force
-  qed
-  have jI: "j p \<in> I" if "p \<in> P" for p
-    using data[of p] P(1) that by auto
-  have Vopen: "openin (top_of_set boundary_carrier) (V p)" and pV: "p \<in> V p" 
-    if "p \<in> P" for p
-    using P(1) data that by blast+
-  have compactL: "compact (L p)" if "p \<in> P" for p
-    using data[of p] P(1) that by auto
-  have VL: "V p \<subseteq> L p" if "p \<in> P" for p
-    using data[of p] P(1) that by auto
-  have LD: "L p \<subseteq> boundary_carrier \<inter> D (j p)" if "p \<in> P" for p
-    using data[of p] P(1) that by auto
-  show ?thesis
-    by (rule that[OF P(2,1) coverV jI Vopen pV compactL VL LD])
-qed
+lemma carrier_locally_compact:
+  "locally_compact_space (top_of_set M)"
+  by (rule locally_compact_chart_cover[OF cover
+        halfspace_chart.open_D[OF chart] halfspace_chart.homeo[OF chart]])
+     (auto intro: locally_open_subset[OF closed_imp_locally_compact[OF closed_closed_halfspace]
+        halfspace_chart.open_C[OF chart]])
 
 lemma boundary_chart_domain_open:
   assumes i: "i \<in> I"
@@ -663,10 +469,6 @@ proof -
     by (rule zero_face_chart_homeomorphism
       [OF halfspace_chart.homeo[OF chart[OF i]]])
 qed
-
-lemma boundary_chart_cover:
-  "boundary_carrier \<subseteq> (\<Union>i\<in>I. boundary_carrier \<inter> D i)"
-  using boundary_subset_carrier cover by auto
 
 definition coordinate_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
   where "coordinate_overlap i j \<equiv> {x\<in>C i. from_chart i x \<in> D j}"
@@ -848,12 +650,6 @@ lemma boundary_overlap_open:
   assumes i: "i \<in> I" and j: "j \<in> I"
   shows "open (boundary_overlap i j)"
 proof -
-  have dom_open: "openin (top_of_set boundary_carrier)
-      (boundary_carrier \<inter> D i \<inter> D j)"
-    using  openin_Int[OF
-        boundary_chart_domain_open[OF i]
-        boundary_chart_domain_open[OF j]]
-    by (metis Int_commute inf.idem inf_assoc)
   have dom_open_restricted:
     "openin (top_of_set (boundary_carrier \<inter> D i))
       (boundary_carrier \<inter> D i \<inter> D j)"
@@ -1270,14 +1066,6 @@ proof -
     unfolding pull_top_def
     by presburger
 qed
-
-lemma local_boundary_coefficient_transition:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and y: "y \<in> boundary_overlap i j"
-  shows "\<exists>F G. \<forall>A. product_boundary_coeff (product_pull_near_top F G A) y =
-    pull_top (boundary_transition i j) (product_boundary_coeff A) y"
-  using local_transition_extensions_inverse[OF assms]
-  using boundary_coefficient_transition_for_extensions assms by blast
 
 lemma positive_boundary_transition:
   assumes i: "i \<in> I" and j: "j \<in> I"

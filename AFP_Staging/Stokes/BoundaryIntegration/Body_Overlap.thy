@@ -49,22 +49,8 @@ definition body_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e)
 lemma body_overlap_open:
   assumes i: "i \<in> I" and j: "j \<in> I"
   shows "open (body_overlap i j)"
-proof -
-  obtain U where U: "open U"
-    "coordinate_overlap i j = closed_halfspace \<inter> U"
-    using coordinate_overlap_open[OF i j]
-    by (auto simp: openin_open)
-  have sub: "open_halfspace \<subseteq> (closed_halfspace :: (real \<times> 'e) set)"
-    by (auto simp: open_halfspace_def closed_halfspace_def)
-  have overlap_eq: "((closed_halfspace ::
-      (real \<times> 'e) set) \<inter> U) \<inter> open_halfspace = open_halfspace \<inter> U"
-    using sub
-    by (auto simp only: set_eq_iff Int_iff subset_iff)
-  have "body_overlap i j = open_halfspace \<inter> U"
-    by (simp only: body_overlap_def U(2) overlap_eq)
-  then show ?thesis
-    using U(1) open_open_halfspace by auto
-qed
+  unfolding body_overlap_def
+  by (rule open_Int_open_halfspace[OF coordinate_overlap_open[OF i j]])
 
 lemma coordinate_transition_body_overlap:
   assumes i: "i \<in> I" and j: "j \<in> I"

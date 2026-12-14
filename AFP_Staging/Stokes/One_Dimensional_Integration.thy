@@ -1206,7 +1206,7 @@ proof -
     by simp
 qed
 
-theorem one_form_local_cancellation:
+lemma one_form_local_cancellation:
   fixes B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<Rightarrow> real"
     and \<psi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
   assumes finiteF: "finite F" and FI: "F \<subseteq> I"
@@ -1326,7 +1326,7 @@ proof -
   finally show ?thesis .
 qed
 
-theorem scalar_derivative_form_partition_cancel:
+lemma scalar_derivative_form_partition_cancel:
   assumes compact: "compact K"
     and \<omega>_support: "\<And>p. p \<in> M \<Longrightarrow> p \<notin> K \<Longrightarrow> \<omega> p = 0"
     and \<omega>_smooth: "chartwise_C1_scalar \<omega>"
@@ -1473,7 +1473,7 @@ proof -
   qed
 qed
 
-theorem exact_chart_data_one_form_bridge:
+lemma exact_chart_data_one_form_bridge:
   fixes \<omega> :: "'a \<Rightarrow> real"
     and \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and g :: "'i \<Rightarrow> real \<Rightarrow> real"
@@ -1485,7 +1485,7 @@ theorem exact_chart_data_one_form_bridge:
     and \<phi>_smooth: "\<And>i. i \<in> F \<Longrightarrow> chartwise_C1_scalar (\<phi> i)"
   shows "exact_chart_value F g = one_form_chart_value F \<phi> (exact_one_form \<omega>)"
 proof -
-  have finiteF: "finite F" and FI: "F \<subseteq> I"
+  have FI: "F \<subseteq> I"
     and \<phi>_cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on M (\<phi> i)"
     and support_\<phi>: "\<And>i. i \<in> F \<Longrightarrow> \<exists>L. closed L \<and> {p\<in>M. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i"
     using part by (auto simp: one_form_partition_def)

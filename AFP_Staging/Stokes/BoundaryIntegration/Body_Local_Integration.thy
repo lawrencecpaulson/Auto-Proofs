@@ -630,92 +630,17 @@ locale smooth_oriented_C2_halfspace_atlas =
       \<Longrightarrow> 0 < eucl.det (frechet_derivative (coordinate_transition i j) (at x))"
 begin
 
-lemma boundary_carrier_Hausdorff:
-  "Hausdorff_space (top_of_set boundary_carrier)"
-proof (unfold Hausdorff_space_def, intro allI impI)
-  fix p q
-  assume pq: "p \<in> topspace (top_of_set boundary_carrier) \<and>
-      q \<in> topspace (top_of_set boundary_carrier) \<and> p \<noteq> q"
-  obtain U V where UV: "open U" "open V"
-    "p \<in> U" "q \<in> V" "U \<inter> V = {}"
-    using separation_t2[of p q] pq by blast
-  let ?P = "boundary_carrier \<inter> U"
-  let ?Q = "boundary_carrier \<inter> V"
-  have openP: "openin (top_of_set boundary_carrier) ?P"
-    unfolding openin_open
-    by (rule exI[where x=U]) (use UV(1) in simp)
-  have openQ: "openin (top_of_set boundary_carrier) ?Q"
-    unfolding openin_open
-    by (rule exI[where x=V]) (use UV(2) in simp)
-  have pP: "p \<in> ?P" using pq UV(3) by simp
-  have qQ: "q \<in> ?Q" using pq UV(4) by simp
-  have disjoint: "disjnt ?P ?Q"
-    using UV(5) unfolding disjnt_def by blast
-  show "\<exists>P Q. openin (top_of_set boundary_carrier) P \<and>
-      openin (top_of_set boundary_carrier) Q \<and> p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"], rule exI[where x="?Q"])
-       (intro conjI openP openQ pP qQ disjoint)
-qed
-
 lemma boundary_carrier_completely_regular:
   "completely_regular_space (top_of_set boundary_carrier)"
   by (rule locally_compact_regular_imp_completely_regular_space
     [OF boundary_carrier_locally_compact])
-     (rule disjI1, rule boundary_carrier_Hausdorff)
-
-lemma carrier_locally_compact:
-  "locally_compact_space (top_of_set M)"
-proof (unfold locally_compact_space_def, intro ballI)
-  fix p
-  assume p: "p \<in> topspace (top_of_set M)"
-  obtain i where i: "i \<in> I" "p \<in> D i"
-    using p cover by auto
-  interpret c: halfspace_chart M "D i" "C i"
-    "to_chart i" "from_chart i"
-    by (rule chart[OF i(1)])
-  obtain V K where V: "openin (top_of_set M) V"
-    "p \<in> V" "compact K" "V \<subseteq> K"
-    "K \<subseteq> D i"
-    by (rule c.compact_relative_neighborhood[OF i(2)])
-  have "compactin (top_of_set M) K"
-    using V(3,5) domain_subset_carrier[OF i(1)]
-    by (simp add: compactin_subtopology)
-  then show "\<exists>U K. openin (top_of_set M) U \<and>
-      compactin (top_of_set M) K \<and> p \<in> U \<and> U \<subseteq> K"
-    using V by blast
-qed
-
-lemma carrier_Hausdorff:
-  "Hausdorff_space (top_of_set M)"
-proof (unfold Hausdorff_space_def, intro allI impI)
-  fix p q
-  assume pq: "p \<in> topspace (top_of_set M) \<and> q \<in> topspace (top_of_set M) \<and> p \<noteq> q"
-  obtain U V where UV: "open U" "open V"
-    "p \<in> U" "q \<in> V" "U \<inter> V = {}"
-    using separation_t2[of p q] pq by blast
-  let ?P = "M \<inter> U"
-  let ?Q = "M \<inter> V"
-  have openP: "openin (top_of_set M) ?P"
-    unfolding openin_open
-    by (rule exI[where x=U]) (use UV(1) in simp)
-  have openQ: "openin (top_of_set M) ?Q"
-    unfolding openin_open
-    by (rule exI[where x=V]) (use UV(2) in simp)
-  have pP: "p \<in> ?P" using pq UV(3) by simp
-  have qQ: "q \<in> ?Q" using pq UV(4) by simp
-  have disjoint: "disjnt ?P ?Q"
-    using UV(5) unfolding disjnt_def by blast
-  show "\<exists>P Q. openin (top_of_set M) P \<and>
-      openin (top_of_set M) Q \<and> p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"], rule exI[where x="?Q"])
-       (intro conjI openP openQ pP qQ disjoint)
-qed
+     (rule disjI1, rule Hausdorff_space_top_of_set)
 
 lemma carrier_completely_regular:
   "completely_regular_space (top_of_set M)"
   by (rule locally_compact_regular_imp_completely_regular_space
     [OF carrier_locally_compact])
-     (rule disjI1, rule carrier_Hausdorff)
+     (rule disjI1, rule Hausdorff_space_top_of_set)
 
 lemma carrier_single_chart_cutoff:
   assumes i: "i \<in> I" and compact: "compact K"
@@ -739,7 +664,7 @@ proof -
     and VL: "V \<subseteq> L"
     and LD: "L \<subseteq> D i"
     by (rule compactin_open_compact_collar[OF carrier_locally_compact
-        carrier_Hausdorff compactK openD Kchart])
+        Hausdorff_space_top_of_set compactK openD Kchart])
   have Vsub: "V \<subseteq> M"
     using openin_subset[OF V] by simp
   have closedT: "closedin ?X (M - V)"
@@ -807,7 +732,7 @@ proof -
     and VL: "V \<subseteq> L"
     and LW: "L \<subseteq> ?W"
     by (rule compactin_open_compact_collar[OF boundary_carrier_locally_compact
-        boundary_carrier_Hausdorff compactK openW Kchart])
+        Hausdorff_space_top_of_set compactK openW Kchart])
   have Vsub: "V \<subseteq> boundary_carrier"
     using openin_subset[OF V] by simp
   have closedT: "closedin ?X (boundary_carrier - V)"
@@ -878,7 +803,7 @@ proof -
   qed
   show ?thesis
   proof (rule compact_support_chart_partition
-      [OF boundary_carrier_locally_compact boundary_carrier_Hausdorff compact KB
+      [OF boundary_carrier_locally_compact Hausdorff_space_top_of_set compact KB
         coverK openE cutoff])
     fix \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real" and F
     assume F: "finite F" "F \<subseteq> I"
@@ -1153,14 +1078,7 @@ proof -
   obtain U where U: "open U" "?E = C i \<inter> U"
     using Eopen by (auto simp: openin_open)
   have Ci_open: "open (C i \<inter> open_halfspace)"
-  proof -
-    have overlap_eq: "coordinate_overlap i i = C i"
-      using halfspace_chart.inverse_image[OF chart[OF i]]
-      by (auto simp: coordinate_overlap_def)
-    show ?thesis
-      using body_overlap_open[OF i i]
-      by (simp only: body_overlap_def overlap_eq)
-  qed
+    by (rule open_Int_open_halfspace[OF halfspace_chart.open_C[OF chart[OF i]]])
   let ?W = "U \<inter> (C i \<inter> open_halfspace)"
   have Wopen: "open ?W"
     using U(1) Ci_open by auto
@@ -1691,8 +1609,7 @@ proof -
 qed
 
 lemma body_weight_absolutely_integrable:
-  assumes compatible: "body_top_coeff_compatible \<alpha>"
-    and i: "i \<in> I"
+  assumes i: "i \<in> I"
     and compactK: "compact K"
     and supportK: "body_form_support \<alpha> \<subseteq> K"
     and closedL: "closed L"
@@ -1708,8 +1625,6 @@ proof -
     using body_form_support_weight[of \<rho> \<alpha>]
       supportK supportL
     by (auto simp: interior_carrier_def)
-  have compatible': "body_top_coeff_compatible (weight_body_coeff \<rho> \<alpha>)"
-    by (rule weight_body_coeff_compatible[OF compatible])
   have cont: "continuous_on (C i) (weight_body_coeff \<rho> \<alpha> i)"
     by (rule weight_body_coeff_continuous[where i=i and \<rho>=\<rho> and \<alpha>=\<alpha>,
         OF i \<rho>_cont \<alpha>_cont])
@@ -1765,12 +1680,8 @@ lemma body_chart_integral_partition:
     (\<Sum>j\<in>J. integral (C i) (weight_body_coeff (\<lambda>p. \<rho> p * \<psi> j p) \<alpha> i))"
 proof -
   let ?S = "C i \<inter> open_halfspace"
-  have overlap_eq: "coordinate_overlap i i = C i"
-    using halfspace_chart.inverse_image[OF chart[OF i]]
-    by (auto simp: coordinate_overlap_def)
   have openS: "open ?S"
-    using body_overlap_open[OF i i]
-    by (simp only: body_overlap_def overlap_eq)
+    by (rule open_Int_open_halfspace[OF halfspace_chart.open_C[OF chart[OF i]]])
   have measurable: "?S \<in> sets lebesgue"
     using openS
     by (metis borel_open sets_lborel sets_completionI_sets)
@@ -1826,7 +1737,7 @@ proof -
     using local by auto
   have int_j: "?\<beta> j absolutely_integrable_on C j"
     by (rule body_weight_absolutely_integrable
-      [OF compatible j compactK supportK closedL
+      [OF j compactK supportK closedL
         supportL sub_j \<rho>_cont \<alpha>_cont_j])
   show ?thesis
     by (rule body_single_chart_integral_independent[where \<alpha>="?\<beta>" and K_i="K \<inter> L"
@@ -1871,7 +1782,7 @@ proof -
   qed
   show ?thesis
   proof (rule compact_support_chart_partition
-      [OF carrier_locally_compact carrier_Hausdorff
+      [OF carrier_locally_compact Hausdorff_space_top_of_set
         compact KM coverK openD cutoff])
     fix \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real" and F
     assume F: "finite F" "F \<subseteq> I"
@@ -1940,13 +1851,13 @@ proof -
     show "weight_body_coeff
         (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i absolutely_integrable_on C i"
       by (rule body_weight_absolutely_integrable
-        [OF compatible iI compact support closedLN
+        [OF iI compact support closedLN
           supportLN _ cont coeff_cont[OF iI]])
          (use localLN in auto)
     show "weight_body_coeff
         (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j absolutely_integrable_on C j"
       by (rule body_weight_absolutely_integrable
-        [OF compatible jI compact support closedLN
+        [OF jI compact support closedLN
           supportLN _ cont coeff_cont[OF jI]])
          (use localLN in auto)
   qed
@@ -2079,7 +1990,7 @@ proof -
       using partition ii
       by (auto simp: admissible_body_partition_def)
     show ?thesis
-      by (rule body_weight_absolutely_integrable[OF compatible_\<alpha> iI compact_\<alpha>
+      by (rule body_weight_absolutely_integrable[OF iI compact_\<alpha>
           support_\<alpha> L(1,2) _ cont_\<phi> cont_\<alpha>[OF iI]])
          (use L(3) in auto)
   qed
@@ -2096,7 +2007,7 @@ proof -
       using partition ii
       by (auto simp: admissible_body_partition_def)
     show ?thesis
-      by (rule body_weight_absolutely_integrable[OF compatible_\<beta> iI compact_\<beta>
+      by (rule body_weight_absolutely_integrable[OF iI compact_\<beta>
           support_\<beta> L(1,2) _ cont_\<phi> cont_\<beta>[OF iI]])
          (use L(3) in auto)
   qed
@@ -2259,7 +2170,7 @@ proof -
       using Kchart by auto
     show ?thesis
       by (rule body_weight_absolutely_integrable
-        [OF compatible i compact support L(1,2) local cont coeff_cont[OF i]])
+        [OF i compact support L(1,2) local cont coeff_cont[OF i]])
   qed
   have local: "integral (C j) (weight_body_coeff (\<phi> j) \<alpha> j) =
       integral (C i) (weight_body_coeff (\<phi> j) \<alpha> i)"

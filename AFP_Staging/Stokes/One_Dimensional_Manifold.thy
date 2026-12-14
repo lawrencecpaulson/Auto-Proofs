@@ -2,7 +2,7 @@ theory One_Dimensional_Manifold
   imports One_Dimensional_Atlas
     "HOL-Analysis.Change_Of_Vars"
     "HOL-Analysis.Higher_Differentiability_Multi"
-    "HOL-Analysis.Abstract_Topological_Spaces"
+    Smooth_Cutoff
 begin
 
 theorem oriented_real_integral_change_of_variables:
@@ -58,92 +58,13 @@ locale halfline_chart =
     and homeo: "homeomorphism D C to_chart from_chart"
 begin
 
-lemma domain_subset_carrier: "D \<subseteq> M"
-  using open_D by (auto simp: openin_open)
-
-lemma codomain_subset_halfline: "C \<subseteq> {0..}"
-  using open_C by (auto simp: openin_open)
-
-lemma to_from:
-  assumes "p \<in> D"
-  shows "from_chart (to_chart p) = p"
-  by (rule homeomorphism_apply1[OF homeo assms])
-
-lemma from_to:
-  assumes "t \<in> C"
-  shows "to_chart (from_chart t) = t"
-  by (rule homeomorphism_apply2[OF homeo assms])
-
-lemma chart_image: "to_chart ` D = C"
-  by (rule homeomorphism_image1[OF homeo])
-
-lemma inverse_image: "from_chart ` C = D"
-  by (rule homeomorphism_image2[OF homeo])
-
-lemma chart_continuous:
-  "continuous_on D to_chart"
-  by (rule homeomorphism_cont1[OF homeo])
-
-lemma compact_relative_neighborhood:
-  assumes p: "p \<in> D"
-  obtains V K where
-    "openin (top_of_set M) V"
-    "p \<in> V"
-    "compact K"
-    "V \<subseteq> K"
-    "K \<subseteq> D"
-proof -
-  let ?x = "to_chart p"
-  have xC: "?x \<in> C"
-    using chart_image p by auto
-  obtain U where U: "open U"
-    "C = {0..} \<inter> U"
-    using open_C by (auto simp: openin_open)
-  have xU: "?x \<in> U" and xH: "?x \<in> {0..}"
-    using xC U by auto
-  obtain \<epsilon> :: real where \<epsilon>: "0 < \<epsilon>"
-    "cball ?x \<epsilon> \<subseteq> U"
-    using open_contains_cball[THEN iffD1, OF U(1)]
-      xU by blast
-  let ?Bc = "ball ?x \<epsilon> \<inter> {0..}"
-  let ?Kc = "cball ?x \<epsilon> \<inter> {0..}"
-  let ?V = "from_chart ` ?Bc"
-  let ?K = "from_chart ` ?Kc"
-  have ballU: "ball ?x \<epsilon> \<subseteq> U"
-    using \<epsilon>(2) by auto
-  have Bc: "?Bc = C \<inter> ball ?x \<epsilon>"
-    using ballU U(2) by auto
-  have Kc: "?Kc \<subseteq> C"
-    using \<epsilon>(2) U(2) by auto
-  have Bopen: "openin (top_of_set C) ?Bc"
-    using Bc
-    by (auto simp: openin_open intro!: exI[of _ "ball ?x \<epsilon>"])
-  have inv_homeo: "homeomorphism C D from_chart to_chart"
-    by (rule homeomorphism_symD[OF homeo])
-  have Vopen_D: "openin (top_of_set D) ?V"
-    by (rule homeomorphism_imp_open_map[OF inv_homeo Bopen])
-  have Vopen: "openin (top_of_set M) ?V"
-    by (rule openin_trans[OF Vopen_D open_D])
-  have xB: "?x \<in> ?Bc"
-    using \<epsilon>(1) xH by simp
-  have pV: "p \<in> ?V"
-    using to_from[OF p] xB by (metis imageI)
-  have compactKc: "compact ?Kc"
-    by (rule compact_Int_closed)
-       (simp_all add: closed_atLeast)
-  have cont_inv: "continuous_on C from_chart"
-    by (rule homeomorphism_cont2[OF homeo])
-  have cont_Kc: "continuous_on ?Kc from_chart"
-    by (rule continuous_on_subset[OF cont_inv Kc])
-  have compactK: "compact ?K"
-    by (rule compact_continuous_image[OF cont_Kc compactKc])
-  have VK: "?V \<subseteq> ?K" by auto
-  have KD: "?K \<subseteq> D"
-    using Kc inverse_image by auto
-  show ?thesis
-    by (rule that[OF Vopen pV compactK VK KD])
-qed
-
+lemmas domain_subset_carrier = openin_imp_subset[OF open_D]
+lemmas codomain_subset_halfline = openin_imp_subset[OF open_C]
+lemmas to_from = homeomorphism_apply1[OF homeo]
+lemmas from_to = homeomorphism_apply2[OF homeo]
+lemmas chart_image = homeomorphism_image1[OF homeo]
+lemmas inverse_image = homeomorphism_image2[OF homeo]
+lemmas chart_continuous = homeomorphism_cont1[OF homeo]
 
 end
 
@@ -234,8 +155,6 @@ lemma transition_overlap:
     and t: "t \<in> overlap i j"
   shows "transition i j t \<in> overlap j i"
 proof -
-  have tC: "t \<in> C i"
-    using t overlap_subset_codomain[OF i] by auto
   have p: "from_chart i t \<in> D i \<inter> D j"
     using t overlap_preimage[OF i]
       halfline_chart.inverse_image[OF chart[OF i]]
@@ -324,10 +243,7 @@ definition boundary_carrier where
 definition interior_carrier where
   "interior_carrier = M - boundary_carrier"
 
-lemma domain_subset_carrier:
-  assumes i: "i \<in> I"
-  shows "D i \<subseteq> M"
-  by (rule halfline_chart.domain_subset_carrier[OF chart[OF i]])
+lemmas domain_subset_carrier = halfline_chart.domain_subset_carrier[OF chart]
 
 lemma boundary_subset_carrier:
   "boundary_carrier \<subseteq> M"
@@ -467,51 +383,10 @@ lemma boundary_carrier_closed:
 
 lemma carrier_locally_compact:
   "locally_compact_space (top_of_set M)"
-proof (unfold locally_compact_space_def, intro ballI)
-  fix p
-  assume p: "p \<in> topspace (top_of_set M)"
-  obtain i where i: "i \<in> I" "p \<in> D i"
-    using p cover by auto
-  interpret c: halfline_chart M "D i" "C i"
-    "to_chart i" "from_chart i"
-    by (rule chart[OF i(1)])
-  obtain V K where V: "openin (top_of_set M) V"
-    "p \<in> V" "compact K" "V \<subseteq> K"
-    "K \<subseteq> D i"
-    by (rule c.compact_relative_neighborhood[OF i(2)])
-  have "compactin (top_of_set M) K"
-    using V(3,5) domain_subset_carrier[OF i(1)]
-    by (simp add: compactin_subtopology)
-  then show "\<exists>U K. openin (top_of_set M) U \<and>
-      compactin (top_of_set M) K \<and> p \<in> U \<and> U \<subseteq> K"
-    using V by blast
-qed
-
-lemma carrier_Hausdorff:
-  "Hausdorff_space (top_of_set M)"
-proof (unfold Hausdorff_space_def, intro allI impI)
-  fix p q
-  assume pq: "p \<in> topspace (top_of_set M) \<and> q \<in> topspace (top_of_set M) \<and> p \<noteq> q"
-  obtain U V where UV: "open U" "open V"
-    "p \<in> U" "q \<in> V" "U \<inter> V = {}"
-    using separation_t2[of p q] pq by blast
-  let ?P = "M \<inter> U"
-  let ?Q = "M \<inter> V"
-  have openP: "openin (top_of_set M) ?P"
-    unfolding openin_open
-    by (rule exI[where x=U]) (use UV(1) in simp)
-  have openQ: "openin (top_of_set M) ?Q"
-    unfolding openin_open
-    by (rule exI[where x=V]) (use UV(2) in simp)
-  have pP: "p \<in> ?P" using pq UV(3) by simp
-  have qQ: "q \<in> ?Q" using pq UV(4) by simp
-  have disjoint: "disjnt ?P ?Q"
-    using UV(5) unfolding disjnt_def by blast
-  show "\<exists>P Q. openin (top_of_set M) P \<and>
-      openin (top_of_set M) Q \<and> p \<in> P \<and> q \<in> Q \<and> disjnt P Q"
-    by (rule exI[where x="?P"], rule exI[where x="?Q"])
-       (intro conjI openP openQ pP qQ disjoint)
-qed
+  by (rule locally_compact_chart_cover[OF cover
+        halfline_chart.open_D[OF chart] halfline_chart.homeo[OF chart]])
+     (auto intro: locally_open_subset[OF closed_imp_locally_compact[OF closed_atLeast]
+        halfline_chart.open_C[OF chart]])
 
 lemma compact_boundary_finite:
   assumes compact: "compact K"
@@ -533,29 +408,6 @@ proof -
   show ?thesis
     using comp_discrete
     by (simp add: compactin_discrete_topology)
-qed
-
-lemma compact_chart_subcover:
-  assumes compact: "compact K"
-    and KM: "K \<subseteq> M"
-  obtains F where "finite F" "F \<subseteq> I"
-    "K \<subseteq> (\<Union>i\<in>F. D i)"
-proof -
-  have compactM: "compactin (top_of_set M) K"
-    using compact KM by (simp add: compactin_subtopology)
-  have open_cover: "\<And>U. U \<in> D ` I \<Longrightarrow> openin (top_of_set M) U"
-    using halfline_chart.open_D[OF chart] by auto
-  have coverK: "K \<subseteq> \<Union>(D ` I)"
-    using KM cover by auto
-  obtain T where T: "finite T" "T \<subseteq> D ` I"
-    "K \<subseteq> \<Union>T"
-    using compactinD[OF compactM open_cover coverK] by blast
-  obtain F where F: "F \<subseteq> I" "finite F"
-    "D ` F = T"
-    using finite_subset_image[OF T(1,2)] by blast
-  show thesis
-    by (rule that[OF F(2) F(1)])
-       (use F T in auto)
 qed
 
 definition selected_boundary where

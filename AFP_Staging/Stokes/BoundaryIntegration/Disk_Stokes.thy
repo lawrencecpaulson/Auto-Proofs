@@ -17,18 +17,8 @@ definition disk_integral_boundary_top :: "(bool \<Rightarrow> real ^ 1 \<Rightar
     positively_oriented_C2_halfspace_atlas.integral_boundary_top
       disk_carrier UNIV disk_domain (\<lambda>_. closed_halfspace) disk_to_chart disk_from_chart \<beta>"
 
-lemma disk_body_overlap_eq:
-  "disk_body_overlap i j = disk_overlap i j \<inter> open_halfspace"
-  by (simp add: disk_body_overlap_def disk_overlap_def
-    halfspace_atlas.body_overlap_def[OF disk_halfspace_atlas])
-
-lemma closed_unit_disk_boundary:
-  "halfspace_atlas.boundary_carrier disk_carrier UNIV
-    disk_domain disk_to_chart = sphere 0 1"
-  by (rule disk_boundary_carrier)
-
-text \<open>Stokes on the closed unit disk, represented by two
-  smooth Cayley halfspace charts.\<close>
+text \<open>The two smooth Cayley halfspace charts identify the boundary of the
+  closed unit disk with the unit circle, @{thm disk_boundary_carrier}.\<close>
 
 theorem closed_unit_disk_stokes:
   fixes A :: "bool \<Rightarrow> real \<times> (real ^ 1) \<Rightarrow> real \<times> (real ^ 1)"

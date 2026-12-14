@@ -192,8 +192,6 @@ qed
 interpretation product_coordinates: euclidean_coordinates product_to_cart cart_to_product
   by (rule euclidean_coordinates.intro) (simp_all add: product_to_cart_linear cart_to_product_linear product_to_cart_Basis)
 
-lemmas product_cart_det_linear = product_coordinates.coordinate_det
-
 lemma product_to_cart_normal_axis:
   "product_to_cart (1,0) = axis (Inl ()) 1"
   by (metis cart_to_product_axis_normal product_to_cart_to_product)

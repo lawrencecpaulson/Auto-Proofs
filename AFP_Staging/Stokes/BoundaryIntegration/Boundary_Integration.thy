@@ -8,38 +8,15 @@ context positively_oriented_C2_halfspace_atlas
 begin
 
 lemma compact_boundary_restriction:
-  assumes compact: "compact K"
-    and K_M: "K \<subseteq> M"
+  assumes "compact K" and "K \<subseteq> M"
   shows "compact (K \<inter> boundary_carrier)"
-proof -
-  obtain T where T: "closed T"
-    "boundary_carrier = M \<inter> T"
-    using boundary_carrier_closed
-    by (auto simp: closedin_closed)
-  have eq: "K \<inter> boundary_carrier = K \<inter> T"
-    using T(2) K_M by auto
-  show ?thesis
-    unfolding eq
-    by (rule compact_Int_closed[OF compact T(1)])
-qed
+  using compact_Int_closedin[OF _ boundary_carrier_closed, of K] assms
+  by (simp add: compactin_subtopology)
 
 lemma boundary_carrier_locally_compact:
   "locally_compact_space (top_of_set boundary_carrier)"
-proof (unfold locally_compact_space_def, intro ballI)
-  fix p
-  assume p: "p \<in> topspace (top_of_set boundary_carrier)"
-  obtain i V K where V: "openin (top_of_set boundary_carrier) V"
-    "p \<in> V" "compact K" "V \<subseteq> K"
-    "K \<subseteq> boundary_carrier \<inter> D i"
-    by (rule boundary_compact_relative_neighborhood)
-       (use p in auto)
-  have "compactin (top_of_set boundary_carrier) K"
-    using V(3,5)
-    by (simp add: compactin_subtopology)
-  then show "\<exists>U K. openin (top_of_set boundary_carrier) U \<and>
-      compactin (top_of_set boundary_carrier) K \<and> p \<in> U \<and> U \<subseteq> K"
-    using V by blast
-qed
+  using locally_compact_space_closed_subset[OF carrier_locally_compact boundary_carrier_closed]
+    boundary_subset_carrier by (simp add: subtopology_subtopology inf.absorb_iff2)
 
 definition boundary_top_coeff_compatible :: "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> bool"
   where "boundary_top_coeff_compatible \<alpha> \<longleftrightarrow> (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>y\<in>boundary_overlap i j.

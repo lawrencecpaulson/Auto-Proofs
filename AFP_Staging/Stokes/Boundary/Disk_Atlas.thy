@@ -2,9 +2,6 @@ theory Disk_Atlas
   imports Boundary_Charts
 begin
 
-lemma matrix_id' [simp]: "matrix_det (matrix (\<lambda>v. v)) = 1"
-  by (metis det_I eq_id_iff matrix_id_mat_1)
-
 text \<open>Two Cayley charts for the closed unit disk.  Both charts use the
   inward half-plane as coordinate model.  Their transition on the
   overlap is complex inversion.\<close>
@@ -307,7 +304,7 @@ interpretation disk: halfspace_atlas disk_carrier UNIV disk_domain
     "\<lambda>_. closed_halfspace" disk_to_chart disk_from_chart
   by (rule disk_halfspace_atlas)
 
-lemma disk_boundary_carrier:
+proposition disk_boundary_carrier:
   "disk.boundary_carrier = sphere 0 1"
 proof
   show "disk.boundary_carrier \<subseteq> sphere 0 1"
@@ -479,35 +476,6 @@ proof -
     using alg complex_halfspace_real_scale by presburger
   then show ?thesis
     using dF by simp
-qed
-
-lemma cart_map_of_product_has_derivative_scale:
-  fixes f :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
-  assumes f: "(f has_derivative (\<lambda>h. r *\<^sub>R h)) (at p)"
-  shows "(cart_map_of_product f has_derivative (\<lambda>h. r *\<^sub>R h)) (at (product_to_cart p))"
-proof -
-  let ?x = "product_to_cart p"
-  have dc: "(cart_to_product has_derivative cart_to_product) (at ?x)"
-    by (rule bounded_linear.has_derivative[OF cart_to_product_bounded_linear])
-      simp
-  have fp: "(f has_derivative (\<lambda>h. r *\<^sub>R h)) (at (cart_to_product ?x))"
-    using f by simp
-  have d1: "((\<lambda>v. f (cart_to_product v)) has_derivative
-      (\<lambda>h. r *\<^sub>R cart_to_product h)) (at ?x)"
-    using has_derivative_compose[OF dc fp]
-    by (simp add: o_def)
-  have dp: "(product_to_cart has_derivative product_to_cart) (at (f p))"
-    by (rule bounded_linear.has_derivative[OF product_to_cart_bounded_linear])
-      simp
-  have d2: "(cart_map_of_product f has_derivative
-      (\<lambda>h. product_to_cart (r *\<^sub>R cart_to_product h))) (at ?x)"
-    unfolding cart_map_of_product_def
-    using has_derivative_compose[OF d1] dp
-    by (simp add: o_def)
-  have eq: "(\<lambda>h. product_to_cart (r *\<^sub>R cart_to_product h)) = (\<lambda>h. r *\<^sub>R h)"
-    by (simp add: linear_scale[OF product_to_cart_linear])
-  show ?thesis
-    using d2 eq by metis
 qed
 
 lemma disk_transition_face_positive_jacobian:

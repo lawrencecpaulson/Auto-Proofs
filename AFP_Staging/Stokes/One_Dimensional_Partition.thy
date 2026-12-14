@@ -58,12 +58,6 @@ interpretation scalar_partition: scalar_partition_algebra chartwise_C1_scalar
     (auto intro: chartwise_C1_scalar_const chartwise_C1_scalar_sub
       chartwise_C1_scalar_mult)
 
-lemmas finite_C1_partition_from_cutoffs =
-  scalar_partition.finite_C1_partition_from_cutoffs
-
-lemmas finite_C1_chart_partition =
-  scalar_partition.finite_C1_chart_partition
-
 lemma chartwise_C1_scalar_of_local_cutoff:
   assumes i: "i \<in> I"
     and smooth: "Ck_on 1 g UNIV"
@@ -76,11 +70,6 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
   fix j x
   assume j: "j \<in> I" and x: "x \<in> C j"
   let ?p = "from_chart j x"
-  have pD: "?p \<in> D j"
-    using halfline_chart.inverse_image[OF chart[OF j]]
-      x by auto
-  have pM: "?p \<in> M"
-    using domain_subset_carrier[OF j] pD by auto
   show "\<exists>U F. Ck_on 1 F U \<and> x \<in> U \<and> (\<forall>y\<in>U \<inter> C j. F y = \<rho> (from_chart j y))"
   proof (cases "?p \<in> D i")
     case True
@@ -349,7 +338,7 @@ proof -
     and compactQ: "\<And>i. i \<in> F \<Longrightarrow> compactin (top_of_set M) (Q i)"
     and QD: "\<And>i. i \<in> F \<Longrightarrow> Q i \<subseteq> D i"
     using finite_compact_chart_refinement
-      [OF carrier_locally_compact carrier_Hausdorff
+      [OF carrier_locally_compact Hausdorff_space_top_of_set
         compactin coverK openD]
     by blast
   have cutoff: "\<exists>r L. continuous_on M r \<and>
@@ -384,7 +373,7 @@ proof -
     qed
   qed
   show ?thesis
-  proof (rule finite_C1_chart_partition[OF F(1) coverQ cutoff])
+  proof (rule scalar_partition.finite_C1_chart_partition[OF F(1) coverQ cutoff])
     fix \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     assume unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
       and cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on M (\<phi> i)"

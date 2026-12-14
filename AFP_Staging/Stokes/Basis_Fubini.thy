@@ -292,8 +292,6 @@ proof -
   proof -
     let ?v = "\<lambda>j. y \<bullet> j"
     let ?s = "y \<bullet> b"
-    have point: "?T (?v(b:=?s)) = y"
-      by (simp add: euclidean_representation)
     have D: "((\<lambda>u. F t (?T (?v(b:=u)))) has_vector_derivative g t y) (at ?s)"
       using deriv[of t ?v ?s] R rt
       by (simp add: euclidean_representation)
@@ -310,15 +308,10 @@ proof -
     let ?s = "y \<bullet> b"
     let ?line = "\<lambda>u. ?T (?v(b:=u))"
     let ?U = "?line -` (- cball 0 R)"
-    have update: "(?v(b:=?s)) = ?v" by auto
-    have point: "?line ?s = y"
-      by (simp add: update euclidean_representation)
-    have rep: "(\<Sum>j\<in>Basis. (if j = b then y \<bullet> b else y \<bullet> j) *\<^sub>R j) = y"
-      by (smt (verit) euclidean_representation sum.cong)
     have op: "open ?U"
       using b basis_slice_continuous open_vimage by blast
     have sin: "?s \<in> ?U"
-      using out rep by simp
+      using out by (simp only: vimage_eq Compl_iff; simp add: euclidean_representation)
     have zero: "\<And>u. u \<in> ?U \<Longrightarrow> F t (?line u) = 0"
       by (simp add: side t)
     have D: "((\<lambda>u. F t (?line u)) has_vector_derivative g t y) (at ?s)"

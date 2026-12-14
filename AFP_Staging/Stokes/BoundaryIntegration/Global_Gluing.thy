@@ -297,13 +297,9 @@ proof -
   qed
 qed
 
-lemma product_to_cart_scaleR [simp]:
-  "product_to_cart (c *\<^sub>R p) = c *\<^sub>R product_to_cart p"
-  by (rule linear_scale[OF product_to_cart_linear])
+lemmas product_to_cart_scaleR [simp] = linear_scale[OF product_to_cart_linear]
 
-lemma cart_to_product_scaleR [simp]:
-  "cart_to_product (c *\<^sub>R v) = c *\<^sub>R cart_to_product v"
-  by (rule linear_scale[OF cart_to_product_linear])
+lemmas cart_to_product_scaleR [simp] = linear_scale[OF cart_to_product_linear]
 
 lemma product_pull_near_top_weight:
   fixes f g A :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
@@ -352,8 +348,6 @@ lemma stokes_product_normal_derivative_continuous_on:
     and \<rho> :: "real \<times> 'a \<Rightarrow> real"
   assumes d\<rho>: "\<And>p. p \<in> C \<Longrightarrow> \<rho> differentiable (at p)"
     and dA: "\<And>p. p \<in> C \<Longrightarrow> A differentiable (at p)"
-    and cont_\<rho>: "continuous_on C \<rho>"
-    and cont_A: "continuous_on C A"
     and cont_D\<rho>: "continuous_on C (\<lambda>p. frechet_derivative \<rho> (at p) (1,0))"
     and cont_AP: "continuous_on C (case_prod (product_normal_derivative A))"
   shows "continuous_on C (case_prod (product_normal_derivative
@@ -362,7 +356,8 @@ proof -
   let ?R = "case_prod (product_normal_derivative A)"
   let ?D = "\<lambda>p. frechet_derivative \<rho> (at p) (1,0)"
   have cont: "continuous_on C (\<lambda>p. \<rho> p * ?R p + ?D p * fst (A p))"
-    by (intro continuous_intros cont_\<rho> cont_AP cont_D\<rho> cont_A)
+    by (intro continuous_intros cont_AP cont_D\<rho>
+        differentiable_imp_continuous_on[OF differentiable_at_imp_differentiable_on] d\<rho> dA)
   show ?thesis
   proof (rule continuous_on_eq[OF cont])
     fix p assume p: "p \<in> C"
@@ -380,8 +375,6 @@ lemma stokes_product_tangential_derivative_continuous_on:
     and \<rho> :: "real \<times> 'a \<Rightarrow> real"
   assumes d\<rho>: "\<And>p. p \<in> C \<Longrightarrow> \<rho> differentiable (at p)"
     and dA: "\<And>p. p \<in> C \<Longrightarrow> A differentiable (at p)"
-    and cont_\<rho>: "continuous_on C \<rho>"
-    and cont_A: "continuous_on C A"
     and cont_D\<rho>: "continuous_on C (\<lambda>p. frechet_derivative \<rho> (at p) (0,b))"
     and cont_AQ: "continuous_on C
       (case_prod (product_tangential_derivative A b))"
@@ -391,7 +384,8 @@ proof -
   let ?R = "case_prod (product_tangential_derivative A b)"
   let ?D = "\<lambda>p. frechet_derivative \<rho> (at p) (0,b)"
   have cont: "continuous_on C (\<lambda>p. \<rho> p * ?R p - ?D p * (snd (A p) \<bullet> b))"
-    by (intro continuous_intros cont_\<rho> cont_AQ cont_D\<rho> cont_A)
+    by (intro continuous_intros cont_AQ cont_D\<rho>
+        differentiable_imp_continuous_on[OF differentiable_at_imp_differentiable_on] d\<rho> dA)
   show ?thesis
   proof (rule continuous_on_eq[OF cont])
     fix p assume p: "p \<in> C"
@@ -403,13 +397,6 @@ proof -
            stokes_product_tangential_derivative_scale)
   qed
 qed
-
-lemma stokes_differentiable_continuous_on:
-  assumes diff: "\<And>x. x \<in> C \<Longrightarrow> f differentiable (at x)"
-  shows "continuous_on C f"
-  unfolding continuous_on_eq_continuous_within
-  by (auto intro: differentiable_imp_continuous_within
-    differentiable_at_withinI diff)
 
 context smooth_oriented_C2_halfspace_atlas
 begin
@@ -503,12 +490,8 @@ lemma chartwise_C1_scalar_interior:
   shows "Ck_on 1 (\<lambda>x. \<rho> (from_chart j x)) (C j \<inter> open_halfspace)"
 proof -
   let ?S = "C j \<inter> open_halfspace"
-  have same: "body_overlap j j = ?S"
-    using halfspace_chart.inverse_image[OF chart[OF j]]
-    by (auto simp: body_overlap_def coordinate_overlap_def)
   have openS: "open ?S"
-    using body_overlap_open[OF j j]
-    by (simp add: same)
+    by (rule open_Int_open_halfspace[OF halfspace_chart.open_C[OF chart[OF j]]])
   show ?thesis
   proof (rule Ck_onI[OF openS])
     fix x assume x: "x \<in> ?S"
@@ -577,16 +560,12 @@ proof -
   let ?r = "stokes_reflect_extension (\<lambda>z. \<rho> (from_chart j z))"
   have dr: "?r differentiable (at x)" if "x \<in> C j" for x
     by (rule chartwise_C1_reflected_pointwise(1) [OF C1 j that])
-  have cr: "continuous_on (C j) ?r"
-    by (rule stokes_differentiable_continuous_on[OF dr])
-  have cA: "continuous_on (C j) (A j)"
-    by (rule stokes_differentiable_continuous_on[OF dA])
   have cDr: "continuous_on (C j) (\<lambda>x. frechet_derivative ?r (at x) (1,0))"
     by (rule chartwise_C1_reflected_derivative_continuous[OF C1 j])
   show ?thesis
     unfolding reflected_weight_near_top_def
     by (rule stokes_product_normal_derivative_continuous_on
-      [OF dr dA cr cA cDr cont_AP])
+      [OF dr dA cDr cont_AP])
 qed
 
 lemma reflected_weight_near_top_tangential_continuous:
@@ -602,34 +581,12 @@ proof -
   let ?r = "stokes_reflect_extension (\<lambda>z. \<rho> (from_chart j z))"
   have dr: "?r differentiable (at x)" if "x \<in> C j" for x
     by (rule chartwise_C1_reflected_pointwise(1) [OF C1 j that])
-  have cr: "continuous_on (C j) ?r"
-    by (rule stokes_differentiable_continuous_on[OF dr])
-  have cA: "continuous_on (C j) (A j)"
-    by (rule stokes_differentiable_continuous_on[OF dA])
   have cDr: "continuous_on (C j) (\<lambda>x. frechet_derivative ?r (at x) (0,b))"
     by (rule chartwise_C1_reflected_derivative_continuous[OF C1 j])
   show ?thesis
     unfolding reflected_weight_near_top_def
     by (rule stokes_product_tangential_derivative_continuous_on
-      [OF dr dA cr cA cDr cont_AQ])
-qed
-
-lemma weight_near_top_differentiable_interior:
-  fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes C1: "chartwise_C1_scalar \<rho>"
-    and j: "j \<in> I"
-    and x: "x \<in> C j \<inter> open_halfspace"
-    and dA: "A j differentiable (at x)"
-  shows "weight_near_top \<rho> A j differentiable (at x)"
-proof -
-  have C1coord: "Ck_on 1 (\<lambda>z. \<rho> (from_chart j z)) (C j \<inter> open_halfspace)"
-    by (rule chartwise_C1_scalar_interior[OF C1 j])
-  have d\<rho>: "(\<lambda>z. \<rho> (from_chart j z)) differentiable (at x)"
-    using Ck_onD[OF C1coord x]
-    by (simp add: Ck_at.simps)
-  show ?thesis
-    unfolding weight_near_top_def
-    by (intro differentiable_scaleR d\<rho> dA)
+      [OF dr dA cDr cont_AQ])
 qed
 
 lemma weight_near_top_support:
@@ -703,8 +660,7 @@ qed
 
 lemma near_top_partition_sum:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes finite: "finite F"
-    and support: "near_top_form_support A \<subseteq> K"
+  assumes support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and j: "j \<in> I" and x: "x \<in> C j"
   shows "A j x = (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j x)"
@@ -740,72 +696,6 @@ proof -
       by (simp add: unity[OF pK])
     finally show ?thesis by simp
   qed
-qed
-
-lemma exterior_top_partition_sum_interior:
-  fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes finite: "finite F"
-    and support: "near_top_form_support A \<subseteq> K"
-    and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
-    and C1: "\<And>i. i \<in> F \<Longrightarrow> chartwise_C1_scalar (\<phi> i)"
-    and j: "j \<in> I"
-    and x: "x \<in> C j \<inter> open_halfspace"
-    and dA: "\<And>z. z \<in> C j \<inter> open_halfspace \<Longrightarrow> A j differentiable (at z)"
-  shows "product_exterior_top (A j) x =
-    (\<Sum>i\<in>F. product_exterior_top (weight_near_top (\<phi> i) A j) x)"
-proof -
-  let ?S = "C j \<inter> open_halfspace"
-  let ?B = "\<lambda>i. weight_near_top (\<phi> i) A j"
-  have same: "body_overlap j j = ?S"
-    using halfspace_chart.inverse_image[OF chart[OF j]]
-    by (auto simp: body_overlap_def coordinate_overlap_def)
-  have openS: "open ?S"
-    using body_overlap_open[OF j j]
-    by (simp add: same)
-  have eq: "A j z = (\<Sum>i\<in>F. ?B i z)" if "z \<in> ?S" for z
-    by (rule near_top_partition_sum
-      [OF finite support unity j]) (use that in auto)
-  have derivative_eq:
-      "frechet_derivative (A j) (at x) =
-        frechet_derivative (\<lambda>z. \<Sum>i\<in>F. ?B i z) (at x)"
-    by (rule frechet_derivative_transform_within_open[OF openS x eq])
-  have dB: "?B i differentiable (at x)" if ii: "i \<in> F" for i
-    using weight_near_top_differentiable_interior
-      [where \<rho>="\<phi> i" and A=A and j=j and x=x,
-        OF C1[OF ii] j x dA[OF x]]
-    by simp
-  show ?thesis
-    using product_exterior_top_sum[OF finite dB]
-    by (simp add: product_exterior_top_def derivative_eq)
-qed
-
-lemma boundary_coeff_weight_near_top:
-  "product_boundary_coeff (weight_near_top \<rho> A j) y =
-    \<rho> (from_chart j (0,y)) * product_boundary_coeff (A j) y"
-  by (simp add: product_boundary_coeff_def
-    product_normal_coeff_def weight_near_top_def)
-
-lemma boundary_coeff_partition_sum:
-  fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes finite: "finite F"
-    and support: "near_top_form_support A \<subseteq> K"
-    and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
-    and j: "j \<in> I"
-    and y: "y \<in> halfspace_face (C j)"
-  shows "product_boundary_coeff (A j) y =
-    (\<Sum>i\<in>F. product_boundary_coeff (weight_near_top (\<phi> i) A j) y)"
-proof -
-  have xC: "(0,y) \<in> C j"
-    using y by (simp add: halfspace_face_def)
-  have form: "A j (0,y) = (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j (0,y))"
-    by (rule near_top_partition_sum[OF finite support unity j xC])
-  have fst_sum: "fst (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j (0,y)) =
-      (\<Sum>i\<in>F. fst (weight_near_top (\<phi> i) A j (0,y)))"
-    using finite
-    by (induction F rule: finite_induct) auto
-  show ?thesis
-    using form fst_sum
-    by (simp add: product_boundary_coeff_def product_normal_coeff_def sum_negf)
 qed
 
 lemma weight_near_top_compact_chart_support:
@@ -1105,8 +995,7 @@ qed
 lemma near_top_partition_sum_extensions:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes finite: "finite F"
-    and support: "near_top_form_support A \<subseteq> K"
+  assumes support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and eqB: "\<And>i j x. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j x =
         weight_near_top (\<phi> i) A j x"
@@ -1114,7 +1003,7 @@ lemma near_top_partition_sum_extensions:
   shows "A j x = (\<Sum>i\<in>F. B i j x)"
 proof -
   have raw: "A j x = (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j x)"
-    by (rule near_top_partition_sum[OF finite support unity j x])
+    by (rule near_top_partition_sum[OF support unity j x])
   show ?thesis
     unfolding raw
     by (rule sum.cong[OF refl])
@@ -1136,14 +1025,10 @@ lemma exterior_top_partition_sum_extensions:
   shows "product_exterior_top (A j) x = (\<Sum>i\<in>F. product_exterior_top (B i j) x)"
 proof -
   let ?S = "C j \<inter> open_halfspace"
-  have same: "body_overlap j j = ?S"
-    using halfspace_chart.inverse_image[OF chart[OF j]]
-    by (auto simp: body_overlap_def coordinate_overlap_def)
   have openS: "open ?S"
-    using body_overlap_open[OF j j]
-    by (simp add: same)
+    by (rule open_Int_open_halfspace[OF halfspace_chart.open_C[OF chart[OF j]]])
   have eq: "A j z = (\<Sum>i\<in>F. B i j z)" if "z \<in> ?S" for z
-    by (rule near_top_partition_sum_extensions[OF finite support unity eqB j])
+    by (rule near_top_partition_sum_extensions[OF support unity eqB j])
        (use that in auto)
   have derivative_eq:
       "frechet_derivative (A j) (at x) =
@@ -1161,8 +1046,7 @@ qed
 lemma boundary_coeff_partition_sum_extensions:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes finite: "finite F"
-    and support: "near_top_form_support A \<subseteq> K"
+  assumes support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and eqB: "\<And>i j x. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j x =
         weight_near_top (\<phi> i) A j x"
@@ -1175,13 +1059,9 @@ proof -
     using y by (simp add: halfspace_face_def)
   have form: "A j (0,y) = (\<Sum>i\<in>F. B i j (0,y))"
     by (rule near_top_partition_sum_extensions
-      [OF finite support unity eqB j xC])
-  have fst_sum: "fst (\<Sum>i\<in>F. B i j (0,y)) = (\<Sum>i\<in>F. fst (B i j (0,y)))"
-    using finite
-    by (induction F rule: finite_induct) auto
+      [OF support unity eqB j xC])
   show ?thesis
-    using form fst_sum
-    by (simp add: product_boundary_coeff_def product_normal_coeff_def sum_negf)
+    by (simp only: product_boundary_coeff_def product_normal_coeff_def form fst_sum sum_negf)
 qed
 
 lemma extended_weight_pull_compatible:
@@ -1467,7 +1347,7 @@ proof -
   have sumB: "?\<beta> j y = (\<Sum>i\<in>F. ?\<beta>_i i j y)"
     if j: "j \<in> I" and y: "y \<in> halfspace_face (C j)" for j y
     by (rule boundary_coeff_partition_sum_extensions
-      [OF finite support unity eqB j y])
+      [OF support unity eqB j y])
   have local_stokes:
       "integral_body_top (?\<alpha>_i i) = integral_boundary_top (?\<beta>_i i)"
     if ii: "i \<in> F" for i

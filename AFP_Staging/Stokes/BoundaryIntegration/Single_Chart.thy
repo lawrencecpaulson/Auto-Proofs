@@ -2,42 +2,8 @@ theory Single_Chart
   imports Body_Local_Integration
 begin
 
-lemma stokes_lborel_empty:
-  "(LINT x : {} | lborel. (f x::real)) = 0"
-  by (simp add: set_lebesgue_integral_def)
-
 context positively_oriented_C2_halfspace_atlas
 begin
-
-lemma product_exterior_top_zero_off_compact_interior:
-  fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
-  assumes i: "i \<in> I"
-    and compact: "compact K"
-    and zero: "\<And>p. p \<in> C i \<Longrightarrow> p \<notin> K \<Longrightarrow> A p = 0"
-    and x: "x \<in> C i \<inter> open_halfspace"
-    and out: "x \<notin> K"
-  shows "product_exterior_top A x = 0"
-proof -
-  have overlap_eq: "coordinate_overlap i i = C i"
-    using halfspace_chart.inverse_image[OF chart[OF i]]
-    by (auto simp: coordinate_overlap_def)
-  have open_int: "open (C i \<inter> open_halfspace)"
-    using body_overlap_open[OF i i]
-    by (simp only: body_overlap_def overlap_eq)
-  have "closed K"
-    by (rule compact_imp_closed[OF compact])
-  let ?W = "(C i \<inter> open_halfspace) - K"
-  have openW: "open ?W"
-    by (rule open_Diff[OF open_int \<open>closed K\<close>])
-  have xW: "x \<in> ?W"
-    using x out by auto
-  have zeroW: "\<And>p. p \<in> ?W \<Longrightarrow> A p = 0"
-    using zero by auto
-  have deriv: "frechet_derivative A (at x) = frechet_derivative (\<lambda>p. 0) (at x)"
-    by (rule frechet_derivative_transform_within_open[OF openW xW zeroW])
-  show ?thesis
-    by (simp add: product_exterior_top_def deriv)
-qed
 
 theorem Stokes_boundary_chart_form_C1:
   fixes A :: "real \<times> 'e::euclidean_space \<Rightarrow> real \<times> 'e"
@@ -442,7 +408,7 @@ proof -
       [OF i dA compact_P K_P_chart zero_P cont_P
         compact_Q K_Q_chart zero_Q cont_Q])
   show ?thesis
-    using S by (simp only: no_face stokes_lborel_empty)
+    using S unfolding no_face by (simp add: set_lebesgue_integral_def)
 qed
 
 corollary Stokes_interior_chart_integral_top_C1:

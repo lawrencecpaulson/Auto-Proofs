@@ -170,23 +170,6 @@ proof -
   qed
 qed
 
-lemma compact_partition_decomposition:
-  fixes f :: "'a \<Rightarrow> real"
-  assumes unity: "\<And>x. x \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i x) = 1"
-    and support: "support_on carrier f \<subseteq> K"
-    and x: "x \<in> carrier"
-  shows "f x = (\<Sum>i\<in>F. \<phi> i x * f x)"
-proof (cases "x \<in> K")
-  case True
-  then show ?thesis
-    using unity[OF True]
-    by (simp add: sum_distrib_right[symmetric])
-next
-  case False
-  with support x show ?thesis
-    by (auto simp: support_on_def)
-qed
-
 end
 
 theorem oriented_atlas_overlap_integral:

@@ -358,7 +358,7 @@ text \<open>
   proved below.  Their zero divergence remains a separate obligation.
 \<close>
 
-theorem exterior_top_pull_near_top_if_cofactor_closed:
+lemma exterior_top_pull_near_top_if_cofactor_closed:
   fixes f g A :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
   assumes df: "f differentiable (at x)"
     and dA: "A differentiable (at (f x))"
@@ -864,7 +864,7 @@ theorem piola_matrix_field_closed:
     (rule matrix_inverse_field_derivative
       [OF openU xU inverse left_inverse dF dG])
 
-theorem cofactor_column_closed_if_mixed:
+lemma cofactor_column_closed_if_mixed:
   fixes f g :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
   assumes openU: "open U" and xU: "x \<in> U"
     and df: "f differentiable (at x)"
@@ -1182,7 +1182,7 @@ proof -
     by (rule pull_near_top_differentiable[OF df dA dJf dJg])
 qed
 
-theorem exterior_top_pull_near_top_if_piola:
+lemma exterior_top_pull_near_top_if_piola:
   fixes f g A :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
   assumes "f differentiable (at x)"
     and "A differentiable (at (f x))"
@@ -1286,17 +1286,6 @@ proof -
     by (rule ext) (simp add: matrix_vector_mult_diff_distrib)
   show ?thesis unfolding eq
     by (rule jacobian_affine_map)
-qed
-
-lemma cofactor_column_affine_closed:
-  fixes F G :: "real ^ 'n::finite ^ 'n"
-  shows "exterior_top (cofactor_column (\<lambda>y. F *v y + c)
-      (\<lambda>y. G *v (y - c)) j) x = 0"
-proof -
-  have eq: "cofactor_column (\<lambda>y. F *v y + c) (\<lambda>y. G *v (y - c)) j =
-      (\<lambda>y. Determinants.det F *\<^sub>R (G *v axis j 1))"
-    by (rule ext) (simp add: cofactor_column_def)
-  show ?thesis unfolding eq by simp
 qed
 
 lemma pull_top_affine_eq_pull_top:
