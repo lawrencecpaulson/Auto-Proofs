@@ -497,9 +497,9 @@ lemma oriented_transition_integral:
     and compatible: "\<And>t. t \<in> overlap i j \<Longrightarrow> \<alpha> t =
         eucl.det (transition_deriv i j t) * \<beta> (transition i j t)"
   shows "\<epsilon> i * integral (overlap i j) \<alpha> = \<epsilon> j * integral (overlap j i) \<beta>"
+    (is "?lhs = _")
 proof -
-  have "\<epsilon> i * integral (overlap i j) \<alpha> =
-      \<epsilon> j * integral (transition i j ` overlap i j) \<beta>"
+  have "?lhs = \<epsilon> j * integral (transition i j ` overlap i j) \<beta>"
     by (rule oriented_real_integral_change_of_variables[where g="transition i j"
         and g'="transition_deriv i j" and S="overlap i j" and \<alpha>=\<alpha>
         and \<beta>=\<beta> and \<epsilon>_i="\<epsilon> i" and \<epsilon>_j="\<epsilon> j", OF overlap_measurable[OF i j]
@@ -511,28 +511,25 @@ proof -
     using transition_image[OF i j] by simp
 qed
 
+definition has_boundary_orientation where
+  "has_boundary_orientation p s \<longleftrightarrow>
+    (\<exists>i\<in>I. p \<in> D i \<and> to_chart i p = 0 \<and> s = - \<epsilon> i)"
+
 definition boundary_orientation where
-  "boundary_orientation p =
-    (SOME s. \<exists>i\<in>I. p \<in> D i \<and> to_chart i p = 0 \<and> s = - \<epsilon> i)"
+  "boundary_orientation p = (SOME s. has_boundary_orientation p s)"
+
+lemma boundary_orientation_spec:
+  assumes "p \<in> boundary_carrier"
+  shows "has_boundary_orientation p (boundary_orientation p)"
+  unfolding boundary_orientation_def
+  by (rule someI_ex) (use assms in \<open>auto simp: has_boundary_orientation_def boundary_carrier_def\<close>)
 
 lemma boundary_orientation_chart:
   assumes p: "p \<in> boundary_carrier"
     and i: "i \<in> I" "p \<in> D i"
   shows "boundary_orientation p = - \<epsilon> i"
-proof -
-  have "to_chart i p = 0"
-    using boundary_chart_classify[OF i] p by auto
-  with i have witness: "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> - \<epsilon> i = - \<epsilon> k"
-    by blast
-  have unique: "s = - \<epsilon> i"
-    if "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> s = - \<epsilon> k" for s
-    using that boundary_chart_sign[OF \<open>i \<in> I\<close> _ p \<open>p \<in> D i\<close>] by auto
-  show ?thesis
-    unfolding boundary_orientation_def
-    by (rule someI2
-      [where P="\<lambda>s. \<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> s = - \<epsilon> k" and a="- \<epsilon> i",
-        OF witness unique])
-qed
+  using boundary_orientation_spec[OF p] boundary_chart_sign[OF \<open>i \<in> I\<close> _ p \<open>p \<in> D i\<close>]
+  unfolding has_boundary_orientation_def by auto
 
 theorem oriented_one_dimensional_finite_atlas_stokes:
   fixes \<omega> :: "'a \<Rightarrow> real"
@@ -554,7 +551,7 @@ theorem oriented_one_dimensional_finite_atlas_stokes:
         \<phi> i (from_chart i 0) * \<omega> (from_chart i 0)"
   shows "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
     finite_boundary_zero_integral (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * \<omega> p)"
+      (\<lambda>p. boundary_orientation p * \<omega> p)" (is "?lhs = ?rhs")
 proof -
   let ?B = "selected_boundary F"
   have "finite ?B"
@@ -597,10 +594,10 @@ proof -
     then show ?thesis
       using partition[OF \<open>p \<in> K\<close>] by simp
   qed
-  have "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+  have "?lhs =
       finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p)"
   proof -
-    have "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+    have "?lhs =
       finite_boundary_zero_integral ?B (\<lambda>p. - (- boundary_orientation p) * \<omega> p)"
     proof (rule Stokes_one_dimensional_finite_atlas_gluing[where F=F and B="?B"
         and C=C and K=L and G=G and g=g and \<epsilon>=\<epsilon> and \<phi>=\<phi> and \<omega>=\<omega>
@@ -654,8 +651,7 @@ proof -
       by simp
   qed
   moreover have "finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p) =
-    finite_boundary_zero_integral (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * \<omega> p)"
+    ?rhs"
   proof -
     have sum_eq:
       "(\<Sum>p\<in>?B. boundary_orientation p * \<omega> p) =

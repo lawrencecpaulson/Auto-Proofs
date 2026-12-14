@@ -209,7 +209,7 @@ lemma cart_form_of_product_frechet_derivative:
 
 lemma sum_UNIV_unit_plus:
   fixes h :: "(unit + 'n::finite) \<Rightarrow> real"
-  shows "(\<Sum>i\<in>UNIV. h i) = h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
+  shows "(\<Sum>i\<in>UNIV. h i) = h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))" (is "_ = ?rhs")
 proof -
   have decomp: "(UNIV::(unit + 'n) set) = {Inl ()} \<union> Inr ` (UNIV::'n set)"
   proof (rule set_eqI)
@@ -225,7 +225,7 @@ proof -
     by auto
   have "(\<Sum>i\<in>UNIV. h i) = h (Inl ()) + (\<Sum>i\<in>Inr ` (UNIV::'n set). h i)"
     by (simp add: decomp sum.insert[OF fin nin])
-  also have "\<dots> = h (Inl ()) + (\<Sum>j\<in>UNIV. h (Inr j))"
+  also have "\<dots> = ?rhs"
     by (simp add: sum.reindex[OF inj])
   finally show ?thesis .
 qed
@@ -241,19 +241,19 @@ theorem exterior_top_cart_form_of_product:
   fixes A :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
   assumes "A differentiable (at p)"
   shows "exterior_top (cart_form_of_product A) (product_to_cart p) =
-    product_exterior_top A p"
+    product_exterior_top A p" (is "?lhs = ?rhs")
 proof -
   let ?D = "frechet_derivative A (at p)"
   have D: "frechet_derivative (cart_form_of_product A)
       (at (product_to_cart p)) = product_to_cart \<circ> ?D \<circ> cart_to_product"
     by (rule cart_form_of_product_frechet_derivative[OF assms])
-  have "exterior_top (cart_form_of_product A) (product_to_cart p) =
+  have "?lhs =
       (\<Sum>i\<in>UNIV. (product_to_cart \<circ> ?D \<circ> cart_to_product) (axis i 1) $ i)"
     by (simp add: exterior_top_coordinate D)
   also have "\<dots> =
       fst (?D (1,0)) + (\<Sum>j\<in>UNIV. snd (?D (0,Rep_basis j)) \<bullet> Rep_basis j)"
     by (simp add: sum_UNIV_unit_plus)
-  also have "\<dots> = product_exterior_top A p"
+  also have "\<dots> = ?rhs"
     by (simp add: product_exterior_top_cartesian)
   finally show ?thesis .
 qed
@@ -326,12 +326,12 @@ lemma exterior_top_product_form_of_cart:
       real ^ (unit + 'e basis)"
   assumes "B differentiable (at (product_to_cart p))"
   shows "product_exterior_top (product_form_of_cart B) p =
-    exterior_top B (product_to_cart p)"
+    exterior_top B (product_to_cart p)" (is "?lhs = _")
 proof -
   have "product_form_of_cart B differentiable (at p)"
     by (rule product_form_of_cart_differentiable[OF assms])
   then have "exterior_top (cart_form_of_product (product_form_of_cart B))
-      (product_to_cart p) = product_exterior_top (product_form_of_cart B) p"
+      (product_to_cart p) = ?lhs"
     by (rule exterior_top_cart_form_of_product)
   then show ?thesis by simp
 qed
@@ -468,7 +468,7 @@ theorem product_exterior_top_pull_near_top_C2:
         v"
     and dA: "A differentiable (at (f p))"
   shows "product_exterior_top (product_pull_near_top f g A) p =
-    product_pull_top f (product_exterior_top A) p"
+    product_pull_top f (product_exterior_top A) p" (is "?lhs = ?rhs")
 proof -
   let ?F = "cart_map_of_product f"
   let ?G = "cart_map_of_product g"
@@ -478,8 +478,7 @@ proof -
     using cart_form_of_product_differentiable[OF dA] by simp
   have dPB: "pull_near_top ?F ?G ?B differentiable (at ?v)"
     by (rule pull_near_top_differentiable_C2[OF C2f pU C2g image[OF pU] dB])
-  have lhs: "product_exterior_top (product_pull_near_top f g A) p =
-      exterior_top (pull_near_top ?F ?G ?B) ?v"
+  have lhs: "?lhs = exterior_top (pull_near_top ?F ?G ?B) ?v"
     unfolding product_pull_near_top_def
     by (rule exterior_top_product_form_of_cart[OF dPB])
   have nat: "exterior_top (pull_near_top ?F ?G ?B) ?v =
@@ -489,8 +488,7 @@ proof -
     by (rule C2_on_imp_differentiable[OF C2f pU])
   then have df: "f differentiable (at p)"
     by (simp only: cart_map_of_product_differentiable_iff)
-  have "pull_top ?F (exterior_top ?B) ?v =
-      product_pull_top f (product_exterior_top A) p"
+  have "pull_top ?F (exterior_top ?B) ?v = ?rhs"
     by (subst pull_top_cartesian[OF dF])
        (simp add: product_cart_jacobian_det[OF df] pull_top_def
       exterior_top_cart_form_of_product[OF dA])

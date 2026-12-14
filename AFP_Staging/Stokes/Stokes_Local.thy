@@ -38,7 +38,7 @@ lemma normal_slice_FTC_integral:
     and cont: "\<And>y. y \<in> C \<Longrightarrow> continuous_on {a..b} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({a..b} \<times> C) (case_prod f)"
   shows "(LINT p : {a..b} \<times> C | lborel. case_prod f p) =
-    (LINT y : C | lborel. F b y - F a y)"
+    (LINT y : C | lborel. F b y - F a y)" (is "?lhs = ?rhs")
 proof -
   let ?h = "\<lambda>(t,y). indicator ({a..b} \<times> C) (t,y) *\<^sub>R f t y"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
@@ -58,11 +58,10 @@ proof -
       finally show ?thesis using True by simp
     qed (simp add: indicator_def)
   qed
-  have "(LINT p : {a..b} \<times> C | lborel. case_prod f p) =
-      (\<integral>y. \<integral>t. ?h (t,y) \<partial>lborel \<partial>lborel)"
+  have "?lhs = (\<integral>y. \<integral>t. ?h (t,y) \<partial>lborel \<partial>lborel)"
     using lborel_pair.integral_snd[OF intp]
     by (simp add: set_lebesgue_integral_def lborel_prod split_def)
-  also have "\<dots> = (LINT y : C | lborel. F b y - F a y)"
+  also have "\<dots> = ?rhs"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong) (use inner in auto)
   finally show ?thesis .
@@ -82,7 +81,7 @@ lemma second_slice_FTC_integral:
     and cont: "\<And>x. x \<in> C \<Longrightarrow> continuous_on {a..b} (f x)"
     and int: "set_integrable lborel (C \<times> {a..b}) (case_prod f)"
   shows "(LINT p : C \<times> {a..b} | lborel. case_prod f p) =
-    (LINT x : C | lborel. F x b - F x a)"
+    (LINT x : C | lborel. F x b - F x a)" (is "?lhs = ?rhs")
 proof -
   let ?h = "\<lambda>(x,t). indicator (C \<times> {a..b}) (x,t) *\<^sub>R f x t"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
@@ -104,11 +103,10 @@ proof -
       finally show ?thesis using True by simp
     qed (simp add: indicator_def)
   qed
-  have "(LINT p : C \<times> {a..b} | lborel. case_prod f p) =
-      (\<integral>x. \<integral>t. ?h (x,t) \<partial>lborel \<partial>lborel)"
+  have "?lhs = (\<integral>x. \<integral>t. ?h (x,t) \<partial>lborel \<partial>lborel)"
     using lborel_pair.integral_fst[OF intp]
     by (simp add: set_lebesgue_integral_def lborel_prod split_def)
-  also have "\<dots> = (LINT x : C | lborel. F x b - F x a)"
+  also have "\<dots> = ?rhs"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong) (use inner in auto)
   finally show ?thesis .
@@ -154,10 +152,9 @@ theorem Stokes_box_2D:
   shows "(LINT p : {a..b} \<times> {c..d} | lborel.
       case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
     (LINT y : {c..d} | lborel. P b y - P a y) -
-    (LINT t : {a..b} | lborel. Q t d - Q t c)"
+    (LINT t : {a..b} | lborel. Q t d - Q t c)" (is "?lhs = _")
 proof -
-  have "(LINT p : {a..b} \<times> {c..d} | lborel.
-      case_prod (\<lambda>t y. P_t t y - Q_y t y) p) =
+  have "?lhs =
     (LINT p : {a..b} \<times> {c..d} | lborel. case_prod P_t p) -
     (LINT p : {a..b} \<times> {c..d} | lborel. case_prod Q_y p)"
     using int_P int_Q
@@ -211,9 +208,9 @@ theorem Green_rectangle_four_edges:
       case_prod (\<lambda>x y. Q_x x y - P_y x y) p) =
     (LINT x : {a..b} | lborel. P x c) + (LINT y : {c..d} | lborel. Q b y) -
     (LINT x : {a..b} | lborel. P x d) - (LINT y : {c..d} | lborel. Q a y)"
+    (is "?lhs = _")
 proof -
-  have "(LINT p : {a..b} \<times> {c..d} | lborel.
-      case_prod (\<lambda>x y. Q_x x y - P_y x y) p) =
+  have "?lhs =
     (LINT y : {c..d} | lborel. Q b y - Q a y) - (LINT x : {a..b} | lborel. P x d - P x c)"
     by (rule Stokes_box_2D[OF \<open>a \<le> b\<close> \<open>c \<le> d\<close> deriv_Q cont_Q_x int_Q_x
       deriv_P cont_P_y int_P_y])
@@ -260,6 +257,7 @@ theorem Green_rectangle_four_edges_C1:
       frechet_derivative P (at p) (0,1)) =
     (LINT x : {a..b} | lborel. P (x,c)) + (LINT y : {c..d} | lborel. Q (b,y)) -
     (LINT x : {a..b} | lborel. P (x,d)) - (LINT y : {c..d} | lborel. Q (a,y))"
+    (is "_ = ?rhs")
 proof -
   let ?R = "{a..b} \<times> {c..d}"
   obtain U where "?R \<subseteq> U"
@@ -299,8 +297,7 @@ proof -
   have yline: "((\<lambda>s. (x,s)) has_vector_derivative (0,1)) (at y)" for x y :: real
     by (intro derivative_eq_intros) simp_all
   have "(LINT p : ?R | lborel. case_prod (\<lambda>x y. ?D Q (1,0) (x,y) - ?D P (0,1) (x,y)) p) =
-        (LINT x : {a..b} | lborel. P (x,c)) + (LINT y : {c..d} | lborel. Q (b,y)) -
-        (LINT x : {a..b} | lborel. P (x,d)) - (LINT y : {c..d} | lborel. Q (a,y))"
+        ?rhs"
     apply (rule Green_rectangle_four_edges[OF \<open>a \<le> b\<close> \<open>c \<le> d\<close>, where P="\<lambda>x y. P (x,y)" and Q="\<lambda>x y. Q (x,y)"
         and P_y="\<lambda>x y. ?D P (0,1) (x,y)" and Q_x="\<lambda>x y. ?D Q (1,0) (x,y)"])
     subgoal by (rule along[OF QC1 _ xline], simp)
@@ -389,16 +386,15 @@ lemma normal_halfspace_FTC:
     and end_zero: "\<And>y. y \<in> C \<Longrightarrow> F R y = 0"
     and tail_zero: "\<And>t y. R < t \<Longrightarrow> y \<in> C \<Longrightarrow> f t y = 0"
   shows "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
-    - (LINT y : C | lborel. F 0 y)"
+    - (LINT y : C | lborel. F 0 y)" (is "?lhs = ?rhs")
 proof -
-  have "(LINT p : {0..} \<times> C | lborel. case_prod f p) =
-      (LINT p : {0..R} \<times> C | lborel. case_prod f p)"
+  have "?lhs = (LINT p : {0..R} \<times> C | lborel. case_prod f p)"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong)
        (auto simp: indicator_def tail_zero split: prod.splits if_splits)
   also have "\<dots> = (LINT y : C | lborel. F R y - F 0 y)"
     by (rule normal_slice_FTC_integral[OF \<open>0 \<le> R\<close> deriv cont int])
-  also have "\<dots> = - (LINT y : C | lborel. F 0 y)"
+  also have "\<dots> = ?rhs"
     unfolding set_lebesgue_integral_def
     by (subst Bochner_Integration.integral_minus[symmetric])
       (rule Bochner_Integration.integral_cong;
@@ -441,10 +437,9 @@ lemma halfline_FTC_compact:
     and cont: "continuous_on {0..R} f"
     and "F R = 0"
     and tail_zero: "\<And>t. R < t \<Longrightarrow> f t = 0"
-  shows "(LINT t : {0..} | lborel. f t) = - F 0"
+  shows "(LINT t : {0..} | lborel. f t) = - F 0" (is "?lhs = _")
 proof -
-  have "(LINT t : {0..} | lborel. f t) =
-      (LINT t : {0..R} | lborel. f t)"
+  have "?lhs = (LINT t : {0..R} | lborel. f t)"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong)
        (auto simp: indicator_def tail_zero split: if_splits)
@@ -579,7 +574,7 @@ theorem normal_halfspace_FTC_compact_support:
     and cont: "\<And>y. continuous_on {0..} (\<lambda>t. f t y)"
     and int: "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
-    - (\<integral>y. F 0 y \<partial>lborel)"
+    - (\<integral>y. F 0 y \<partial>lborel)" (is "?lhs = _")
 proof -
   obtain R where "0 < R" and upper: "\<And>t y. R \<le> t \<Longrightarrow> F t y = 0"
     using compact_halfspace_support_bound[OF support] by metis 
@@ -598,13 +593,31 @@ proof -
       by (rule vector_derivative_zero_on_real_tail[OF D that])
          (use upper in auto)
   qed    
-  have "(LINT p : {0..} \<times> UNIV | lborel. case_prod f p) =
-      - (LINT y : UNIV | lborel. F 0 y)"
+  have "?lhs = - (LINT y : UNIV | lborel. F 0 y)"
     using upper
     by (intro normal_halfspace_FTC[OF less_imp_le[OF \<open>0 < R\<close>]
               deriv_box cont_box int_box] tail_zero) auto
   then show ?thesis by (simp add: set_lebesgue_integral_def)
 qed
+
+lemma integral_restrict_support:
+  fixes f :: "'a::euclidean_space \<Rightarrow> 'b::banach"
+  assumes "S \<subseteq> T"
+    and zero: "\<And>x. x \<in> T \<Longrightarrow> x \<notin> S \<Longrightarrow> f x = 0"
+  shows "integral T f = integral S f"
+proof -
+  have "integral T f = integral T (\<lambda>x. if x \<in> S then f x else 0)"
+    by (rule integral_cong) (use zero in auto)
+  also have "\<dots> = integral S f"
+    using \<open>S \<subseteq> T\<close> by (simp add: integral_restrict_Int inf.absorb1)
+  finally show ?thesis .
+qed
+
+lemma set_integrable_lborel_imp_lebesgue:
+  fixes f :: "'a::euclidean_space \<Rightarrow> 'b::{banach,second_countable_topology}"
+  assumes "set_integrable lborel S f"
+  shows "set_integrable lebesgue S f"
+  using assms by (meson integrable_completion borel_measurable_integrable set_integrable_def)
 
 lemma set_lebesgue_integral_restrict_support:
   fixes f :: "'a \<Rightarrow> real"
@@ -683,14 +696,7 @@ theorem normal_halfspace_FTC_C1:
     - (\<integral>y. F 0 y \<partial>lborel)"
 proof -
   have slice: "continuous_on {0..} (\<lambda>t. f t y)" for y
-  proof -
-    have pair_cont: "continuous_on {0..} (\<lambda>t. (t,y))"
-      by (intro continuous_intros)
-    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> ({0..}::real set) \<times> (UNIV::'a set)"
-      by auto
-    show "continuous_on {0..} (\<lambda>t. f t y)" 
-      using continuous_on_compose2[OF cont pair_cont image] by auto
-  qed
+    by (rule continuous_on_compose_Pair[OF cont]) (auto intro: continuous_intros)
   have "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
     by (rule normal_halfspace_derivative_integrable[OF assms])
   with support deriv slice show ?thesis
@@ -833,23 +839,9 @@ theorem Stokes_halfspace_2D_C1:
       case_prod (\<lambda>t y. P_t t y - Q_y t y) p) = - (\<integral>y. P 0 y \<partial>lborel)"
 proof -
   have slice_P: "continuous_on {0..} (\<lambda>t. P_t t y)" for y
-  proof -
-    have pair_cont: "continuous_on {0..} (\<lambda>t. (t,y))"
-      by (intro continuous_intros)
-    have image: "(\<lambda>t. (t,y)) ` {0..} \<subseteq> {0..} \<times> UNIV"
-      by auto
-    show ?thesis
-      using continuous_on_compose2[OF cont_P pair_cont image] by simp
-  qed
+    by (rule continuous_on_compose_Pair[OF cont_P]) (auto intro: continuous_intros)
   have slice_Q: "continuous_on UNIV (Q_y t)" if "0 \<le> t" for t
-  proof -
-    have pair_cont: "continuous_on UNIV (\<lambda>y. (t,y))"
-      by (intro continuous_intros)
-    have image: "(\<lambda>y. (t,y)) ` UNIV \<subseteq> {0..} \<times> UNIV"
-      using that by auto
-   show ?thesis
-     using continuous_on_compose2[OF cont_Q pair_cont image] by simp
-  qed
+    by (rule continuous_on_compose_Pair[OF cont_Q]) (use that in \<open>auto intro: continuous_intros\<close>)
   have int_P: "set_integrable lborel ({0..} \<times> UNIV) (case_prod P_t)"
     by (rule normal_halfspace_derivative_integrable
         [OF support_P deriv_P cont_P])

@@ -28,7 +28,7 @@ lemma det_normal_tangential_block:
   fixes F :: "real ^ (unit + 'n::finite) ^ (unit + 'n)"
   assumes "\<And>j. F $ Inl () $ Inr j = 0"
   shows "Determinants.det F =
-    F $ Inl () $ Inl () * Determinants.det (tangential_block F)"
+    F $ Inl () $ Inl () * Determinants.det (tangential_block F)" (is "?lhs = ?rhs")
 proof -
   let ?U = "UNIV :: 'n set"
   let ?B = "range (Inr :: 'n \<Rightarrow> unit + 'n)"
@@ -64,7 +64,7 @@ proof -
   have sum_restrict: "sum ?term ?PB = sum ?term ?PAll"
     by (rule sum.mono_neutral_cong_left[
       OF finite_permutations[OF finite] \<open>?PB \<subseteq> ?PAll\<close> zero_out]) auto
-  have det_restrict: "Determinants.det F = sum ?term ?PB"
+  have det_restrict: "?lhs = sum ?term ?PB"
     unfolding Determinants.det_def using sum_restrict by (rule sym)
   have "bij_betw (Inr :: 'n \<Rightarrow> unit + 'n) ?U ?B"
     by (rule bij_betw_imageI) auto
@@ -105,7 +105,7 @@ proof -
   also have "\<dots> = F $ Inl () $ Inl () * sum (\<lambda>p. sign p *
         (\<Prod>i\<in>UNIV. tangential_block F $ i $ p i)) ?PU"
     by (simp add: sum_distrib_left term_lift)
-  also have "\<dots> = F $ Inl () $ Inl () * Determinants.det (tangential_block F)"
+  also have "\<dots> = ?rhs"
     by (simp only: Determinants.det_def)
   finally show ?thesis
     using det_restrict by simp
@@ -263,9 +263,9 @@ theorem product_boundary_coeff_pull_tangential:
     and inverse: "jacobian G (at z) ** jacobian F (at x) = mat 1"
   shows "product_boundary_coeff (product_pull_near_top f g A) y =
     Determinants.det (tangential_block
-      (jacobian F (at x))) * product_boundary_coeff A (snd (f p))"
+      (jacobian F (at x))) * product_boundary_coeff A (snd (f p))" (is "?lhs = _")
 proof -
-  have cofactor: "product_boundary_coeff (product_pull_near_top f g A) y =
+  have cofactor: "?lhs =
       product_boundary_pull_cofactor f g (product_boundary_coeff A) y"
     using product_boundary_coeff_pull_cofactor [OF \<open>open Z\<close> _ _ _ faceG]
     using dg \<open>f p \<in> Z\<close> faceF p_def by force
@@ -320,8 +320,9 @@ theorem product_boundary_coeff_pull_face:
   shows "product_boundary_coeff (product_pull_near_top f g A) y =
     Determinants.det (jacobian
       (eucl_to_vec \<circ> (\<lambda>u. snd (f (0,u))) \<circ> eucl_of_vec) (at (eucl_to_vec y))) *product_boundary_coeff A (snd (f (0,y)))"
+    (is "?lhs = _")
 proof -
-  have "product_boundary_coeff (product_pull_near_top f g A) y =
+  have "?lhs =
     Determinants.det (tangential_block
       (jacobian F (at x))) * product_boundary_coeff A (snd (f p))"
     by (rule product_boundary_coeff_pull_tangential

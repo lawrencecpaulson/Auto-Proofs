@@ -253,7 +253,7 @@ lemma pull_near_top_compose_at:
 lemma pull_near_top_cofactor_sum:
   fixes f g A :: "real ^ 'n::finite \<Rightarrow> real ^ 'n"
   shows "pull_near_top f g A x =
-    (\<Sum>j\<in>UNIV. A (f x) $ j *\<^sub>R cofactor_column f g j x)"
+    (\<Sum>j\<in>UNIV. A (f x) $ j *\<^sub>R cofactor_column f g j x)" (is "?lhs = ?rhs")
 proof -
   let ?F = "jacobian f (at x)"
   let ?G = "jacobian g (at (f x))"
@@ -264,13 +264,12 @@ proof -
     "(\<Sum>j\<in>UNIV. ?G *v (A (f x) $ j *\<^sub>R (axis j 1 :: real ^ 'n))) =
       ?G *v (\<Sum>j\<in>UNIV. A (f x) $ j *\<^sub>R axis j 1)"
     by (rule linear_sum[OF matrix_vector_mul_linear, symmetric])
-  have "(\<Sum>j\<in>UNIV. A (f x) $ j *\<^sub>R cofactor_column f g j x) =
-      ?r *\<^sub>R (\<Sum>j\<in>UNIV. ?G *v (A (f x) $ j *\<^sub>R axis j 1))"
+  have "?rhs = ?r *\<^sub>R (\<Sum>j\<in>UNIV. ?G *v (A (f x) $ j *\<^sub>R axis j 1))"
     by (simp add: cofactor_column_def
       scaleR_scaleR matrix_vector_mult_scaleR scaleR_sum_right mult.commute)
   also have "\<dots> = ?r *\<^sub>R (?G *v A (f x))"
     by (simp add: distribute expansion)
-  also have "\<dots> = pull_near_top f g A x"
+  also have "\<dots> = ?lhs"
     by (simp add: pull_near_top_def)
   finally show ?thesis by simp
 qed
@@ -280,15 +279,14 @@ lemma pullback_component_derivative:
   assumes "f differentiable (at x)"
     and "A differentiable (at (f x))"
   shows "frechet_derivative (\<lambda>y. A (f y) $ j) (at x) (axis i 1) =
-    (jacobian A (at (f x)) ** jacobian f (at x)) $ j $ i"
+    (jacobian A (at (f x)) ** jacobian f (at x)) $ j $ i" (is "?lhs = ?rhs")
 proof -
   have d: "(A \<circ> f) differentiable (at x)"
     by (rule differentiable_chain_at[OF assms])
-  have "frechet_derivative (\<lambda>y. A (f y) $ j) (at x) (axis i 1) =
-      jacobian (A \<circ> f) (at x) $ j $ i"
+  have "?lhs = jacobian (A \<circ> f) (at x) $ j $ i"
     using jacobian_component[OF d, of j i]
     by (simp add: comp_def)
-  also have "\<dots> = (jacobian A (at (f x)) ** jacobian f (at x)) $ j $ i"
+  also have "\<dots> = ?rhs"
     by (simp add: jacobian_compose_at[OF assms])
   finally show ?thesis .
 qed
@@ -313,9 +311,9 @@ lemma trace_cofactor_columns:
   fixes F G M :: "real ^ 'n::finite ^ 'n"
   assumes "F ** G = mat 1"
   shows "(\<Sum>j\<in>UNIV. \<Sum>i\<in>UNIV. (M ** F) $ j $ i * (G *v axis j 1) $ i) = trace M"
+    (is "?lhs = _")
 proof -
-  have "(\<Sum>j\<in>UNIV. \<Sum>i\<in>UNIV. (M ** F) $ j $ i * (G *v axis j 1) $ i) =
-      trace ((M ** F) ** G)"
+  have "?lhs = trace ((M ** F) ** G)"
     by (simp add: trace_def matrix_matrix_mult_def
       matrix_vector_mult_basis column_def)
   also have "\<dots> = trace M"
@@ -329,6 +327,7 @@ lemma piola_coordinate_cancellation:
   assumes "\<And>i a b. H i $ a $ b = H b $ a $ i"
   shows "(\<Sum>i\<in>UNIV. \<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H i $ a $ b * G $ i $ j) =
     (\<Sum>i\<in>UNIV. \<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ i $ a * H i $ a $ b * G $ b $ j)"
+    (is "?lhs = ?rhs")
 proof -
   have each: "(\<Sum>i\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H i $ a $ b * G $ i $ j) =
       (\<Sum>i\<in>UNIV. \<Sum>b\<in>UNIV. G $ i $ a * H i $ a $ b * G $ b $ j)" for a
@@ -340,14 +339,12 @@ proof -
       by (simp add: assms)
     finally show ?thesis .
   qed
-  have "(\<Sum>i\<in>UNIV. \<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H i $ a $ b * G $ i $ j) =
-      (\<Sum>a\<in>UNIV. \<Sum>i\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H i $ a $ b * G $ i $ j)"
+  have "?lhs = (\<Sum>a\<in>UNIV. \<Sum>i\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H i $ a $ b * G $ i $ j)"
     by (rule sum.swap)
   also have "\<dots> =
       (\<Sum>a\<in>UNIV. \<Sum>i\<in>UNIV. \<Sum>b\<in>UNIV. G $ i $ a * H i $ a $ b * G $ b $ j)"
     by (simp only: each)
-  also have "\<dots> =
-      (\<Sum>i\<in>UNIV. \<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ i $ a * H i $ a $ b * G $ b $ j)"
+  also have "\<dots> = ?rhs"
     by (rule sum.swap[symmetric])
   finally show ?thesis .
 qed
@@ -366,6 +363,7 @@ lemma exterior_top_pull_near_top_if_cofactor_closed:
     and dcolumn: "\<And>j. cofactor_column f g j differentiable (at x)"
     and closed_column: "\<And>j. exterior_top (cofactor_column f g j) x = 0"
   shows "exterior_top (pull_near_top f g A) x = pull_top f (exterior_top A) x"
+    (is "?lhs = ?rhs")
 proof -
   let ?F = "jacobian f (at x)"
   let ?G = "jacobian g (at (f x))"
@@ -380,7 +378,7 @@ proof -
   have fun_eq: "pull_near_top f g A = (\<lambda>y. \<Sum>j\<in>UNIV. ?\<rho> j y *\<^sub>R ?C j y)"
     by (rule ext) (rule pull_near_top_cofactor_sum)
   have sum:
-    "exterior_top (pull_near_top f g A) x =
+    "?lhs =
       (\<Sum>j\<in>UNIV. exterior_top (\<lambda>y. ?\<rho> j y *\<^sub>R ?C j y) x)"
     unfolding fun_eq
     by (rule exterior_top_sum) (auto intro: dterm)
@@ -389,15 +387,14 @@ proof -
     using exterior_top_scale[OF d\<rho>[of j] dcolumn[of j]]
       closed_column[of j]
     by (simp add: pullback_component_derivative[OF df dA])
-  have "exterior_top (pull_near_top f g A) x =
-      (\<Sum>j\<in>UNIV. \<Sum>i\<in>UNIV. (?M ** ?F) $ j $ i * ?C j x $ i)"
+  have "?lhs = (\<Sum>j\<in>UNIV. \<Sum>i\<in>UNIV. (?M ** ?F) $ j $ i * ?C j x $ i)"
     by (simp add: sum each)
   also have "\<dots> =
       ?r * (\<Sum>j\<in>UNIV. \<Sum>i\<in>UNIV. (?M ** ?F) $ j $ i * (?G *v axis j 1) $ i)"
     by (simp add: cofactor_column_def sum_distrib_left algebra_simps)
   also have "\<dots> = ?r * trace ?M"
     by (simp add: trace_cofactor_columns[OF inverse])
-  also have "\<dots> = pull_top f (exterior_top A) x"
+  also have "\<dots> = ?rhs"
     by (simp add: pull_top_cartesian[OF df] exterior_top_def jacobian_def)
   finally show ?thesis .
 qed
@@ -786,14 +783,13 @@ lemma matrix_vector_mul_minus_stokes:
 lemma piola_trace_component:
   fixes G H :: "real ^ 'n::finite ^ 'n"
   shows "trace (G ** H) * (G *v axis j 1) $ i =
-    (\<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H $ a $ b * G $ i $ j)"
+    (\<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H $ a $ b * G $ i $ j)" (is "?lhs = ?rhs")
 proof -
-  have "trace (G ** H) * (G *v axis j 1) $ i =
-      (\<Sum>b\<in>UNIV. \<Sum>a\<in>UNIV. G $ b $ a * H $ a $ b * G $ i $ j)"
+  have "?lhs = (\<Sum>b\<in>UNIV. \<Sum>a\<in>UNIV. G $ b $ a * H $ a $ b * G $ i $ j)"
     by (simp add: trace_def matrix_matrix_mult_def
       matrix_vector_mult_basis column_def
       sum_distrib_left sum_distrib_right algebra_simps)
-  also have "\<dots> = (\<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G $ b $ a * H $ a $ b * G $ i $ j)"
+  also have "\<dots> = ?rhs"
     by (rule sum.swap)
   finally show ?thesis .
 qed
@@ -815,6 +811,7 @@ lemma piola_matrix_field_closed_from_inverse_derivative:
     and inverse_dG: "\<And>i. frechet_derivative G (at x) (axis i 1) =
         - (G x ** (frechet_derivative F (at x) (axis i 1) ** G x))"
   shows "exterior_top (\<lambda>y. Determinants.det (F y) *\<^sub>R (G y *v axis j 1)) x = 0"
+    (is "?lhs = _")
 proof -
   let ?H = "\<lambda>i. frechet_derivative F (at x) (axis i 1)"
   let ?r = "Determinants.det (F x)"
@@ -842,7 +839,7 @@ proof -
       G x $ b $ a * ?H i $ a $ b * G x $ i $ j) =
     (\<Sum>i\<in>UNIV. \<Sum>a\<in>UNIV. \<Sum>b\<in>UNIV. G x $ i $ a * ?H i $ a $ b * G x $ b $ j)"
     by (rule piola_coordinate_cancellation[OF mixed])
-  have "exterior_top (\<lambda>y. Determinants.det (F y) *\<^sub>R (G y *v axis j 1)) x =
+  have "?lhs =
     ?r * exterior_top ?V x +
       (\<Sum>i\<in>UNIV. frechet_derivative ?\<rho> (at x) (axis i 1) * ?V x $ i)"
     by (rule exterior_top_scale[OF d\<rho> dV])
@@ -923,7 +920,7 @@ qed
 lemma scalar_partial_eq_grad:
   fixes f :: "real ^ 'n::finite \<Rightarrow> real"
   assumes "f differentiable (at x)"
-  shows "frechet_derivative f (at x) (axis i 1) = \<nabla> f x $ i"
+  shows "frechet_derivative f (at x) (axis i 1) = \<nabla> f x $ i" (is "?lhs = _")
 proof -
   obtain g where "GDERIV f x :> g"
     using Fr_diff_imp_gradient_exists[OF assms] by blast
@@ -931,7 +928,7 @@ proof -
     by (rule grad_fun_satisfies_GDERIV)
   have Df: "(f has_derivative frechet_derivative f (at x)) (at x)"
     using assms by (simp add: frechet_derivative_works)
-  have "frechet_derivative f (at x) (axis i 1) = axis i 1 \<bullet> \<nabla> f x"
+  have "?lhs = axis i 1 \<bullet> \<nabla> f x"
     by (rule frechet_eq_inner_gradient[OF Df grad])
   then show ?thesis
     by (simp add: cart_eq_inner_axis inner_commute)
@@ -1337,6 +1334,7 @@ lemma matrix_linear_pullback:
     and D :: "real ^ 'n \<Rightarrow> real ^ 'n"
   assumes "linear D"
   shows "matrix (\<lambda>h. r *\<^sub>R (G *v D (F *v h))) = mat r ** G ** matrix D ** F"
+    (is "?lhs = ?rhs")
 proof -
   let ?g = "\<lambda>v. G *v v"
   let ?f = "\<lambda>h. F *v h"
@@ -1344,13 +1342,13 @@ proof -
   have "linear ?g" by simp
   have "linear ?f" by simp
   have "linear ?s" by simp
-  have "matrix (\<lambda>h. r *\<^sub>R (G *v D (F *v h))) = matrix (?s \<circ> (?g \<circ> (D \<circ> ?f)))"
+  have "?lhs = matrix (?s \<circ> (?g \<circ> (D \<circ> ?f)))"
     by (simp add: comp_def)
   also have "\<dots> = matrix ?s ** matrix ?g ** matrix D ** matrix ?f"
     by (simp add: matrix_compose[OF \<open>linear ?f\<close> assms]
       matrix_compose[OF _ \<open>linear ?g\<close>] matrix_compose[OF _ \<open>linear ?s\<close>]
       linear_compose \<open>linear ?f\<close> \<open>linear ?g\<close> assms matrix_mul_assoc)
-  also have "\<dots> = mat r ** G ** matrix D ** F"
+  also have "\<dots> = ?rhs"
     by (simp add: matrix_scaleR)
   finally show ?thesis .
 qed
@@ -1360,14 +1358,13 @@ theorem exterior_top_pull_near_top_affine:
   assumes inverse: "F ** G = mat 1"
     and dA: "A differentiable (at (F *v x + c))"
   shows "exterior_top (pull_near_top_affine F G c A) x =
-    pull_top_affine F c (exterior_top A) x"
+    pull_top_affine F c (exterior_top A) x" (is "?lhs = ?rhs")
 proof -
   let ?D = "frechet_derivative A (at (F *v x + c))"
   let ?M = "matrix ?D"
   have "linear ?D"
     using dA by (rule linear_frechet_derivative)
-  have "exterior_top (pull_near_top_affine F G c A) x =
-      trace (mat (Determinants.det F) ** G ** ?M ** F)"
+  have "?lhs = trace (mat (Determinants.det F) ** G ** ?M ** F)"
     unfolding exterior_top_def
     by (simp add: pull_near_top_affine_frechet_derivative[OF dA]
       matrix_linear_pullback[OF \<open>linear ?D\<close>])
@@ -1382,7 +1379,7 @@ proof -
       by (simp add: trace_matrix_conjugate[OF inverse])
     finally show ?thesis .
   qed
-  also have "\<dots> = pull_top_affine F c (exterior_top A) x"
+  also have "\<dots> = ?rhs"
     by (simp add: pull_top_affine_def exterior_top_def)
   finally show ?thesis .
 qed

@@ -148,6 +148,7 @@ lemma stokes_reflect_extension_halfspace_derivative:
     and df: "f differentiable (at x)"
   shows "stokes_reflect_extension f differentiable (at x) \<and> frechet_derivative
       (stokes_reflect_extension f) (at x) = frechet_derivative f (at x)"
+    (is "?diff \<and> ?deriv")
 proof (cases "fst x = 0")
   case True
   show ?thesis
@@ -163,12 +164,11 @@ next
   have eq: "stokes_reflect_extension f z = f z" if "z \<in> open_halfspace" for z
     using that
     by (simp add: stokes_reflect_extension_def open_halfspace_def)
-  have "stokes_reflect_extension f differentiable (at x)"
+  have ?diff
     by (rule differentiable_transform_within_open
       [OF df open_open_halfspace xopen])
        (use eq in auto)
-  moreover have "frechet_derivative (stokes_reflect_extension f) (at x) =
-      frechet_derivative f (at x)"
+  moreover have ?deriv
     by (rule frechet_derivative_transform_within_open
       [OF open_open_halfspace xopen])
        (use eq in auto)
@@ -184,6 +184,7 @@ lemma stokes_reflect_extension_local_C1:
     and agree: "\<And>z. z \<in> U \<inter> C \<Longrightarrow> f z = G z"
   shows "stokes_reflect_extension f differentiable (at x) \<and> frechet_derivative
       (stokes_reflect_extension f) (at x) = frechet_derivative G (at x)"
+    (is "?diff \<and> ?deriv")
 proof -
   obtain W where "open W"
     and C: "C = closed_halfspace \<inter> W"
@@ -215,11 +216,10 @@ proof -
         using agree[of z] that
         by (simp add: stokes_reflect_extension_def open_halfspace_def)
     qed
-    have "stokes_reflect_extension f differentiable (at x)"
+    have ?diff
       by (rule differentiable_transform_within_open[OF dG \<open>open ?V\<close> \<open>x \<in> ?V\<close>])
          (use eqV in auto)
-    moreover have "frechet_derivative (stokes_reflect_extension f) (at x) =
-        frechet_derivative G (at x)"
+    moreover have ?deriv
       by (rule frechet_derivative_transform_within_open[OF \<open>open ?V\<close> \<open>x \<in> ?V\<close>])
          (use eqV in auto)
     ultimately show ?thesis by simp
@@ -280,11 +280,8 @@ proof -
         using False
         by (simp add: stokes_reflect_extension_def)
     qed
-    have extG: "stokes_reflect_extension G differentiable (at x) \<and>
-      frechet_derivative (stokes_reflect_extension G) (at x) =
-        frechet_derivative G (at x)"
-      by (rule stokes_reflect_extension_halfspace_derivative[OF xH dG])
-    have "stokes_reflect_extension f differentiable (at x)"
+    note extG = stokes_reflect_extension_halfspace_derivative[OF xH dG]
+    have ?diff
       by (rule differentiable_transform_within_open
         [OF conjunct1[OF extG] \<open>open ?V\<close> \<open>x \<in> ?V\<close>])
          (use eqV in auto)
@@ -410,24 +407,19 @@ lemma chartwise_C1_reflected_pointwise:
     and "stokes_reflect_extension (\<lambda>z. \<rho> (from_chart j z)) x =
         \<rho> (from_chart j x)"
 proof -
-  have "\<exists>U G. Ck_on 1 G U \<and> x \<in> U \<and> (\<forall>z\<in>U \<inter> C j. G z = \<rho> (from_chart j z))"
-    using assms
-    by (simp add: chartwise_C1_scalar_def)
-  then obtain U G where smooth: "Ck_on 1 G U"
+  obtain U G where smooth: "Ck_on 1 G U"
     and "x \<in> U"
     and agree: "\<forall>z\<in>U \<inter> C j. G z = \<rho> (from_chart j z)"
-    by blast
+    using assms unfolding chartwise_C1_scalar_def by blast
   have openC: "openin (top_of_set closed_halfspace) (C j)"
     by (rule halfspace_chart.open_C[OF chart[OF \<open>j \<in> I\<close>]])
-  have "stokes_reflect_extension
+  show "stokes_reflect_extension
       (\<lambda>z. \<rho> (from_chart j z)) differentiable (at x)"
     using stokes_reflect_extension_local_C1
       [OF openC \<open>x \<in> C j\<close> smooth \<open>x \<in> U\<close>, of
         "\<lambda>z. \<rho> (from_chart j z)"]
       agree
     by auto
-  then show "stokes_reflect_extension (\<lambda>z. \<rho> (from_chart j z)) differentiable (at x)"
-    .
   have "x \<in> closed_halfspace"
     using openC \<open>x \<in> C j\<close> by (auto simp: openin_open)
   then show "stokes_reflect_extension (\<lambda>z. \<rho> (from_chart j z)) x =
@@ -442,12 +434,10 @@ lemma chartwise_C1_reflected_derivative_continuous:
         (\<lambda>z. \<rho> (from_chart j z))) (at x) v)"
 proof (simp add: continuous_on_eq_continuous_within, intro ballI)
   fix x assume "x \<in> C j"
-  with assms have "\<exists>U G. Ck_on 1 G U \<and> x \<in> U \<and> (\<forall>z\<in>U \<inter> C j. G z = \<rho> (from_chart j z))"
-    by (simp add: chartwise_C1_scalar_def)
-  then obtain U G where smooth: "Ck_on 1 G U"
+  obtain U G where smooth: "Ck_on 1 G U"
     and "x \<in> U"
     and agree: "\<forall>z\<in>U \<inter> C j. G z = \<rho> (from_chart j z)"
-    by blast
+    using assms \<open>x \<in> C j\<close> unfolding chartwise_C1_scalar_def by blast
   have openC: "openin (top_of_set closed_halfspace) (C j)"
     by (rule halfspace_chart.open_C[OF chart[OF \<open>j \<in> I\<close>]])
   have "open U"
@@ -493,13 +483,10 @@ proof -
   show ?thesis
   proof (rule Ck_onI[OF \<open>open ?S\<close>])
     fix x assume "x \<in> ?S"
-    with assms have "\<exists>U G. Ck_on 1 G U \<and> x \<in> U \<and>
-        (\<forall>y\<in>U \<inter> C j. G y = \<rho> (from_chart j y))"
-      by (simp add: chartwise_C1_scalar_def)
-    then obtain U G where G: "Ck_on 1 G U"
+    obtain U G where G: "Ck_on 1 G U"
       and "x \<in> U"
       and eq: "\<forall>y\<in>U \<inter> C j. G y = \<rho> (from_chart j y)"
-      by blast
+      using assms \<open>x \<in> ?S\<close> unfolding chartwise_C1_scalar_def by blast
     let ?W = "U \<inter> ?S"
     have "open ?W"
       using Ck_on_open[OF G] \<open>open ?S\<close> by auto
@@ -634,7 +621,7 @@ lemma weight_near_top_pull_compatible:
     and x: "x \<in> body_overlap j k"
   shows "weight_near_top \<rho> A j x =
     product_pull_near_top (coordinate_transition j k)
-      (coordinate_transition k j) (weight_near_top \<rho> A k) x"
+      (coordinate_transition k j) (weight_near_top \<rho> A k) x" (is "_ = ?rhs")
 proof -
   have pD: "from_chart j x \<in> D k"
     using x
@@ -645,8 +632,7 @@ proof -
   have family_eq: "weight_near_top \<rho> A k = (\<lambda>z. (\<rho> \<circ> from_chart k) z *\<^sub>R A k z)"
     by (rule ext) (simp add: weight_near_top_def)
   have weighted:
-      "product_pull_near_top (coordinate_transition j k)
-        (coordinate_transition k j) (weight_near_top \<rho> A k) x =
+      "?rhs =
       \<rho> (from_chart j x) *\<^sub>R product_pull_near_top
           (coordinate_transition j k) (coordinate_transition k j) (A k) x"
     by (simp add: family_eq product_pull_near_top_weight from_eq)
@@ -659,7 +645,7 @@ lemma near_top_partition_sum:
   assumes support: "near_top_form_support A \<subseteq> K"
     and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and j: "j \<in> I" and "x \<in> C j"
-  shows "A j x = (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j x)"
+  shows "A j x = (\<Sum>i\<in>F. weight_near_top (\<phi> i) A j x)" (is "_ = ?rhs")
 proof -
   let ?p = "from_chart j x"
   have "?p \<in> D j"
@@ -686,7 +672,7 @@ proof -
       using \<open>?p \<in> M\<close> witness by simp
     with support have "?p \<in> K"
       by auto
-    have "(\<Sum>i\<in>F. weight_near_top (\<phi> i) A j x) = (\<Sum>i\<in>F. \<phi> i ?p) *\<^sub>R A j x"
+    have "?rhs = (\<Sum>i\<in>F. \<phi> i ?p) *\<^sub>R A j x"
       by (simp add: weight_near_top_def scaleR_left.sum)
     also have "\<dots> = A j x"
       by (simp add: unity[OF \<open>?p \<in> K\<close>])
@@ -880,44 +866,23 @@ lemma integral_body_top_cong_interior:
     and eq: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<inter> open_halfspace \<Longrightarrow> \<alpha> j x = \<beta> j x"
   shows "integral_body_top \<alpha> = integral_body_top \<beta>"
 proof -
-  have "\<exists>\<phi> F. admissible_body_partition \<alpha> \<phi> F \<and> (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1)"
-    by (rule body_partition_exists[OF compact \<open>K \<subseteq> M\<close> support_a])
-  then obtain \<phi> F where part_a: "admissible_body_partition \<alpha> \<phi> F"
+  obtain \<phi> F where part_a: "admissible_body_partition \<alpha> \<phi> F"
     and unity: "\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1"
-    by blast
+    using body_partition_exists[OF compact \<open>K \<subseteq> M\<close> support_a] by blast
   have part_b: "admissible_body_partition \<beta> \<phi> F"
     using part_a unity support_b
     by (auto simp: admissible_body_partition_def)
-  have int_a: "integral_body_top \<alpha> = body_chart_partition_integral \<alpha> \<phi> F"
-    by (rule integral_body_top_eq_partition
-      [OF compat_a compact support_a cont_a part_a])
-  have int_b: "integral_body_top \<beta> = body_chart_partition_integral \<beta> \<phi> F"
-    by (rule integral_body_top_eq_partition
-      [OF compat_b compact support_b cont_b part_b])
-  have local_eq: "integral (C i) (weight_body_coeff (\<phi> i) \<alpha> i) =
-      integral (C i) (weight_body_coeff (\<phi> i) \<beta> i)"
-    if "i \<in> F" for i
-  proof -
-    have "i \<in> I"
-      using part_a that
-      by (auto simp: admissible_body_partition_def)
-    then have left: "integral (C i) (weight_body_coeff (\<phi> i) \<alpha> i) =
-        integral (C i \<inter> open_halfspace) (weight_body_coeff (\<phi> i) \<alpha> i)"
-      by (rule body_chart_integral_eq_interior)
-    have right: "integral (C i) (weight_body_coeff (\<phi> i) \<beta> i) =
-        integral (C i \<inter> open_halfspace) (weight_body_coeff (\<phi> i) \<beta> i)"
-      by (rule body_chart_integral_eq_interior[OF \<open>i \<in> I\<close>])
-    show ?thesis
-      unfolding left right
-      by (rule integral_cong)
-         (use eq[OF \<open>i \<in> I\<close>] in
-           \<open>auto simp: weight_body_coeff_def\<close>)
+  show ?thesis
+  proof (simp only: integral_body_top_eq_partition[OF compat_a compact support_a cont_a part_a]
+      integral_body_top_eq_partition[OF compat_b compact support_b cont_b part_b]
+      body_chart_partition_integral_def, rule sum.cong[OF refl])
+    fix i assume "i \<in> F"
+    then have "i \<in> I" using part_a by (auto simp: admissible_body_partition_def)
+    show "integral (C i) (weight_body_coeff (\<phi> i) \<alpha> i) =
+        integral (C i) (weight_body_coeff (\<phi> i) \<beta> i)"
+      by (subst (1 2) body_chart_integral_eq_interior[OF \<open>i \<in> I\<close>], rule integral_cong)
+         (use eq[OF \<open>i \<in> I\<close>] in \<open>auto simp: weight_body_coeff_def\<close>)
   qed
-  have "body_chart_partition_integral \<alpha> \<phi> F =
-      body_chart_partition_integral \<beta> \<phi> F"
-    unfolding body_chart_partition_integral_def
-    by (rule sum.cong[OF refl]) (use local_eq in auto)
-  with int_a int_b show ?thesis by simp
 qed
 
 lemma integral_boundary_top_cong_face:
@@ -932,41 +897,22 @@ lemma integral_boundary_top_cong_face:
     and eq: "\<And>j y. j \<in> I \<Longrightarrow> y \<in> halfspace_face (C j) \<Longrightarrow> \<alpha> j y = \<beta> j y"
   shows "integral_boundary_top \<alpha> = integral_boundary_top \<beta>"
 proof -
-  have "\<exists>\<phi> F. admissible_boundary_partition \<alpha> \<phi> F \<and>
-      (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1)"
-    by (rule boundary_partition_exists[OF compact KB support_a])
-  then obtain \<phi> F where part_a: "admissible_boundary_partition \<alpha> \<phi> F"
+  obtain \<phi> F where part_a: "admissible_boundary_partition \<alpha> \<phi> F"
     and unity: "\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1"
-    by blast
+    using boundary_partition_exists[OF compact KB support_a] by blast
   have part_b: "admissible_boundary_partition \<beta> \<phi> F"
     using part_a unity support_b
     by (auto simp: admissible_boundary_partition_def)
-  have int_a: "integral_boundary_top \<alpha> =
-      boundary_chart_partition_integral \<alpha> \<phi> F"
-    by (rule integral_boundary_top_eq_partition
-      [OF compat_a compact support_a cont_a part_a])
-  have int_b: "integral_boundary_top \<beta> =
-      boundary_chart_partition_integral \<beta> \<phi> F"
-    by (rule integral_boundary_top_eq_partition
-      [OF compat_b compact support_b cont_b part_b])
-  have local_eq: "integral (halfspace_face (C i))
-      (weight_boundary_coeff (\<phi> i) \<alpha> i) =
-    integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<beta> i)"
-    if "i \<in> F" for i
-  proof -
-    have "i \<in> I"
-      using part_a that
-      by (auto simp: admissible_boundary_partition_def)
-    show ?thesis
-      by (rule integral_cong)
-         (use eq[OF \<open>i \<in> I\<close>] in
-           \<open>auto simp: weight_boundary_coeff_def\<close>)
+  show ?thesis
+  proof (simp only: integral_boundary_top_eq_partition[OF compat_a compact support_a cont_a part_a]
+      integral_boundary_top_eq_partition[OF compat_b compact support_b cont_b part_b]
+      boundary_chart_partition_integral_def, rule sum.cong[OF refl])
+    fix i assume "i \<in> F"
+    then have "i \<in> I" using part_a by (auto simp: admissible_boundary_partition_def)
+    show "integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<alpha> i) =
+        integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<beta> i)"
+      by (rule integral_cong) (use eq[OF \<open>i \<in> I\<close>] in \<open>auto simp: weight_boundary_coeff_def\<close>)
   qed
-  have "boundary_chart_partition_integral \<alpha> \<phi> F =
-      boundary_chart_partition_integral \<beta> \<phi> F"
-    unfolding boundary_chart_partition_integral_def
-    by (rule sum.cong[OF refl]) (use local_eq in auto)
-  with int_a int_b show ?thesis by simp
 qed
 
 lemma near_top_partition_sum_extensions:
@@ -1339,14 +1285,10 @@ proof -
   let ?\<alpha> = "\<lambda>j x. product_exterior_top (A j) x"
   have "body_form_support ?\<alpha> \<subseteq> K"
     by (rule exterior_top_support_subset[OF compact support]) simp
-  with compact \<open>K \<subseteq> M\<close>
-  have "\<exists>\<phi> F. admissible_body_partition ?\<alpha> \<phi> F \<and> (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1) \<and>
-      (\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)) \<and> (\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1)"
-    by (rule body_C1_partition_exists)
   then obtain \<phi> F where partition: "admissible_body_partition ?\<alpha> \<phi> F"
     and unity: "\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1"
     and C1: "\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)"
-    by blast
+    using body_C1_partition_exists[OF compact \<open>K \<subseteq> M\<close>] by blast
   have "finite F"
     and "F \<subseteq> I"
     and local: "\<And>i. i \<in> F \<Longrightarrow> \<exists>L. closed L \<and> {p\<in>M. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i"

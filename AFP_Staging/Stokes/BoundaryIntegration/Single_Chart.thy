@@ -22,6 +22,7 @@ theorem Stokes_boundary_chart_form_C1:
         continuous_on (C i) (case_prod (product_tangential_derivative A b))"
   shows "(LINT p : C i | lborel. product_exterior_top A p) =
     (LINT y : halfspace_face (C i) | lborel. product_boundary_coeff A y)"
+    (is "?lhs = _")
 proof -
   have "openin (top_of_set closed_halfspace) (C i)"
     by (rule halfspace_chart.open_C[OF chart[OF \<open>i \<in> I\<close>]])
@@ -41,7 +42,7 @@ proof -
        (use dA \<open>compact K_P\<close> \<open>K_P \<subseteq> C i\<close> zero_P cont_P
           compact_Q K_Q_chart zero_Q cont_Q in
         \<open>auto simp: V[symmetric]\<close>)
-  then have "(LINT p : C i | lborel. product_exterior_top A p) =
+  then have "?lhs =
       (LINT y : {y. (0,y) \<in> U} | lborel. product_boundary_coeff A y)"
     by (simp only: V[symmetric])
   then show ?thesis by (simp add: face)
@@ -138,20 +139,19 @@ lemma integral_body_single_top_exterior_chart:
     and body_cont: "continuous_on (C i) (body i)"
     and body_coeff: "\<And>p. p \<in> C i \<Longrightarrow> body i p = product_exterior_top A p"
   shows "integral_body_single_top body =
-    (LINT p : C i | lborel. product_exterior_top A p)"
+    (LINT p : C i | lborel. product_exterior_top A p)" (is "?lhs = ?rhs")
 proof -
   have "i \<in> I"
     using body_chart by (auto simp: admissible_body_single_chart_def)
   have body_int: "body i absolutely_integrable_on C i"
     using body_chart
     by (auto simp: admissible_body_single_chart_def)
-  have "integral_body_single_top body = integral (C i) (body i)"
+  have "?lhs = integral (C i) (body i)"
     by (rule integral_body_single_top_local_chart
       [OF body_chart body_compatible positive smooth])
   moreover have "(LINT p : C i | lborel. body i p) = integral (C i) (body i)"
     by (rule body_chart_lborel_eq_integral[OF \<open>i \<in> I\<close> body_int body_cont])
-  moreover have "(LINT p : C i | lborel. body i p) =
-      (LINT p : C i | lborel. product_exterior_top A p)"
+  moreover have "(LINT p : C i | lborel. body i p) = ?rhs"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong[OF refl])
        (use body_coeff in
@@ -188,9 +188,9 @@ theorem Stokes_boundary_chart_integral_top_C1:
         product_boundary_coeff A y"
     and partition: "admissible_boundary_partition \<alpha> \<phi> F"
   shows "(LINT p : C i | lborel. product_exterior_top A p) =
-    integral_boundary_top \<alpha>"
+    integral_boundary_top \<alpha>" (is "?lhs = ?rhs")
 proof -
-  have local_stokes: "(LINT p : C i | lborel. product_exterior_top A p) =
+  have local_stokes: "?lhs =
       (LINT y : halfspace_face (C i) | lborel. product_boundary_coeff A y)"
     by (rule Stokes_boundary_chart_form_C1
       [OF i dA compact_P K_P_chart zero_P cont_P
@@ -230,7 +230,7 @@ proof -
     then show ?thesis
       using set_borel_integral_eq_integral[OF int_i] by simp
   qed
-  moreover have "integral_boundary_top \<alpha> = integral (halfspace_face (C i)) (\<alpha> i)"
+  moreover have "?rhs = integral (halfspace_face (C i)) (\<alpha> i)"
     by (rule integral_boundary_top_local_chart
       [OF i compatible \<open>compact K\<close> Kchart support coeff_cont partition])
   ultimately show ?thesis
@@ -244,9 +244,9 @@ theorem Stokes_boundary_chart_single_top_C1:
     and coeff_i: "\<And>y. y \<in> halfspace_face (C i) \<Longrightarrow> edge i y =
         product_boundary_coeff A y"
   shows "(LINT p : C i | lborel. product_exterior_top A p) =
-    integral_boundary_single_top edge"
+    integral_boundary_single_top edge" (is "?lhs = ?rhs")
 proof -
-  have "(LINT p : C i | lborel. product_exterior_top A p) =
+  have "?lhs =
       (LINT y : halfspace_face (C i) | lborel. product_boundary_coeff A y)"
     by (rule Stokes_boundary_chart_form_C1
       [OF i dA compact_P K_P_chart zero_P cont_P
@@ -261,8 +261,7 @@ proof -
       integral (halfspace_face (C i)) (edge i)"
     by (rule boundary_single_chart_lborel_eq_integral
       [OF edge_chart compatible coeff_cont[OF i]])
-  moreover have "integral_boundary_single_top edge =
-      integral (halfspace_face (C i)) (edge i)"
+  moreover have "?rhs = integral (halfspace_face (C i)) (edge i)"
     by (rule integral_boundary_single_top_local_chart
       [OF edge_chart compatible coeff_cont])
   ultimately show ?thesis
@@ -284,13 +283,12 @@ theorem Stokes_single_boundary_chart_local_integrals_C1:
     and edge_coeff: "\<And>y. y \<in> halfspace_face (C i) \<Longrightarrow> edge i y =
         product_boundary_coeff A y"
   shows "integral_body_single_top body = integral_boundary_single_top edge"
+    (is "?lhs = ?rhs")
 proof -
-  have "integral_body_single_top body =
-      (LINT p : C i | lborel. product_exterior_top A p)"
+  have "?lhs = (LINT p : C i | lborel. product_exterior_top A p)"
     by (rule integral_body_single_top_exterior_chart
       [OF body_chart body_compatible positive smooth body_cont body_coeff])
-  moreover have "(LINT p : C i | lborel. product_exterior_top A p) =
-      integral_boundary_single_top edge"
+  moreover have "(LINT p : C i | lborel. product_exterior_top A p) = ?rhs"
     by (rule Stokes_boundary_chart_single_top_C1
       [OF edge_chart edge_compatible edge_cont edge_coeff])
   ultimately show ?thesis
@@ -315,13 +313,12 @@ theorem Stokes_single_boundary_chart_integrals_C1:
         product_boundary_coeff A y"
     and partition: "admissible_boundary_partition edge \<phi> F"
   shows "integral_body_single_top body = integral_boundary_top edge"
+    (is "?lhs = ?rhs")
 proof -
-  have "integral_body_single_top body =
-      (LINT p : C i | lborel. product_exterior_top A p)"
+  have "?lhs = (LINT p : C i | lborel. product_exterior_top A p)"
     by (rule integral_body_single_top_exterior_chart
       [OF body_chart body_compatible positive smooth body_cont body_coeff])
-  moreover have "(LINT p : C i | lborel. product_exterior_top A p) =
-      integral_boundary_top edge"
+  moreover have "(LINT p : C i | lborel. product_exterior_top A p) = ?rhs"
     by (rule Stokes_boundary_chart_integral_top_C1
       [OF edge_compatible \<open>compact K_edge\<close> K_edge_chart
           support_edge edge_cont edge_coeff partition])
@@ -398,9 +395,9 @@ context
 begin
 
 corollary Stokes_interior_chart_form_C1:
-  shows "(LINT p : C i | lborel. product_exterior_top A p) = 0"
+  shows "(LINT p : C i | lborel. product_exterior_top A p) = 0" (is "?lhs = _")
 proof -
-  have "(LINT p : C i | lborel. product_exterior_top A p) =
+  have "?lhs =
       (LINT y : halfspace_face (C i) | lborel. product_boundary_coeff A y)"
     by (rule Stokes_boundary_chart_form_C1
       [OF i dA compact_P K_P_chart zero_P cont_P
@@ -411,9 +408,9 @@ qed
 
 corollary Stokes_interior_chart_integral_top_C1:
   shows "(LINT p : C i | lborel. product_exterior_top A p) =
-    integral_boundary_top (\<lambda>j y. 0)"
+    integral_boundary_top (\<lambda>j y. 0)" (is "?lhs = _")
 proof -
-  have "(LINT p : C i | lborel. product_exterior_top A p) = 0"
+  have "?lhs = 0"
     by (rule Stokes_interior_chart_form_C1)
   with integral_boundary_top_zero_coeff show ?thesis
     by (simp only: integral_boundary_top_zero_coeff)
@@ -429,9 +426,9 @@ theorem Stokes_single_interior_chart_integrals_C1:
     and "continuous_on (C i) (body i)"
     and "\<And>p. p \<in> C i \<Longrightarrow> body i p = product_exterior_top A p"
   shows "integral_body_single_top body = integral_boundary_single_top (\<lambda>j y. 0)"
+    (is "?lhs = _")
 proof -
-  have "integral_body_single_top body =
-      (LINT p : C i | lborel. product_exterior_top A p)"
+  have "?lhs = (LINT p : C i | lborel. product_exterior_top A p)"
     by (rule integral_body_single_top_exterior_chart
       [OF assms])
   moreover have "(LINT p : C i | lborel. product_exterior_top A p) =
@@ -580,7 +577,7 @@ corollary Stokes_chart_supported_form_boundary_top_C1:
     and "\<And>b. b \<in> Basis \<Longrightarrow>
         continuous_on (C i) (case_prod (product_tangential_derivative (A i) b))"
   shows "integral_body_single_top (\<lambda>j x. product_exterior_top (A j) x) =
-    integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)"
+    integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)" (is "?lhs = _")
 proof -
   let ?edge = "\<lambda>j y. product_boundary_coeff (A j) y"
   have "K \<subseteq> M"
@@ -600,8 +597,7 @@ proof -
   with edge_chart edge_compatible have edge_eq: "integral_boundary_single_top ?edge =
       integral_boundary_top ?edge"
     by (rule integral_boundary_single_top_eq_top_chart)
-  have "integral_body_single_top (\<lambda>j x. product_exterior_top (A j) x) =
-      integral_boundary_single_top ?edge"
+  have "?lhs = integral_boundary_single_top ?edge"
     by (rule Stokes_chart_supported_form_C1[OF assms])
   with edge_eq show ?thesis by simp
 qed

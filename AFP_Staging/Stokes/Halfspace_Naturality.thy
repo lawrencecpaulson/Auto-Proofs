@@ -230,7 +230,7 @@ theorem product_exterior_top_pull_near_top_C2_halfspace:
     and inverse: "\<And>q. q \<in> W \<Longrightarrow> 0 \<le> fst q \<Longrightarrow> g (f q) = q"
     and dA: "A differentiable (at (f p))"
   shows "product_exterior_top (product_pull_near_top f g A) p =
-    product_pull_top f (product_exterior_top A) p"
+    product_pull_top f (product_exterior_top A) p" (is "?lhs = ?rhs")
 proof -
   let ?U = "cart_to_product -` W"
   let ?V = "cart_to_product -` Z"
@@ -265,8 +265,7 @@ proof -
     using cart_form_of_product_differentiable[OF dA] by simp
   have dPB: "pull_near_top ?F ?G ?B differentiable (at ?v)"
     by (rule pull_near_top_differentiable_C2[OF C2F vU C2G image'[OF vU vH] dB])
-  have lhs: "product_exterior_top (product_pull_near_top f g A) p =
-      exterior_top (pull_near_top ?F ?G ?B) ?v"
+  have lhs: "?lhs = exterior_top (pull_near_top ?F ?G ?B) ?v"
     unfolding product_pull_near_top_def
     by (rule exterior_top_product_form_of_cart[OF dPB])
   have nat: "exterior_top (pull_near_top ?F ?G ?B) ?v =
@@ -276,8 +275,7 @@ proof -
   have dF: "?F differentiable (at ?v)"
     by (rule C2_on_imp_differentiable[OF C2F vU])
   have df: "f differentiable (at p)" by (rule C2_on_imp_differentiable[OF C2f \<open>p \<in> W\<close>])
-  have "pull_top ?F (exterior_top ?B) ?v =
-      product_pull_top f (product_exterior_top A) p"
+  have "pull_top ?F (exterior_top ?B) ?v = ?rhs"
     by (subst pull_top_cartesian[OF dF])
        (simp add: product_cart_jacobian_det[OF df] pull_top_def
       exterior_top_cart_form_of_product[OF dA])
@@ -487,6 +485,7 @@ theorem product_boundary_coeff_pull_cofactor:
     and faceG: "\<And>q. q \<in> Z \<Longrightarrow> fst q = 0 \<Longrightarrow> fst (g q) = 0"
   shows "product_boundary_coeff (product_pull_near_top f g A) y =
     product_boundary_pull_cofactor f g (product_boundary_coeff A) y"
+    (is "?lhs = ?rhs")
 proof -
   let ?p = "(0,y)"
   let ?x = "product_to_cart ?p"
@@ -544,11 +543,11 @@ proof -
     then show ?thesis
       by (simp add: product_normal_coeff_def)
   qed
-  have "product_boundary_coeff (product_pull_near_top f g A) y =
+  have "?lhs =
       - (Determinants.det (jacobian ?F (at ?x)) *
         (jacobian ?G (at ?z) *v axis (Inl ()) 1) $ Inl () * fst (A (f ?p)))"
     using trace by (simp add: product_boundary_coeff_def)
-  moreover have "product_boundary_pull_cofactor f g (product_boundary_coeff A) y =
+  moreover have "?rhs =
       - (Determinants.det (jacobian ?F (at ?x)) *
         (jacobian ?G (at ?z) *v axis (Inl ()) 1) $ Inl () * fst (A (f ?p)))"
     by (simp add: product_boundary_pull_cofactor_def

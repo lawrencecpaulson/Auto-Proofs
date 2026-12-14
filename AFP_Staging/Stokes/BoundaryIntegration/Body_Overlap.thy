@@ -156,11 +156,8 @@ proof -
     by (auto simp: body_overlap_def coordinate_overlap_def)
   have "integral (C i) \<alpha> = integral ?E \<alpha>"
     by (rule body_chart_integral_eq_interior[OF \<open>i \<in> I\<close>])
-  also have "\<dots> = integral ?E (\<lambda>x. if x \<in> ?S then \<alpha> x else 0)"
-    by (rule integral_cong) (use zero in auto)
   also have "\<dots> = integral ?S \<alpha>"
-    using \<open>?S \<subseteq> ?E\<close>
-    by (simp add: integral_restrict_Int inf.absorb1)
+    by (rule integral_restrict_support[OF \<open>?S \<subseteq> ?E\<close> zero])
   finally show ?thesis .
 qed
 

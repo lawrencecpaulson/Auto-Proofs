@@ -283,27 +283,21 @@ theorem euclidean_smooth_compact_cutoff:
     "\<And>x. 0 \<le> f x"
     "\<And>x. f x \<le> 1"
 proof -
-  let ?R = "\<lambda>p. SOME R. 0 < R \<and> cball p R \<subseteq> W"
-  have radius: "0 < ?R p \<and> cball p (?R p) \<subseteq> W" if "p \<in> K" for p
-  proof -
-    have "\<exists>R. 0 < R \<and> cball p R \<subseteq> W"
-      using \<open>open W\<close> \<open>K \<subseteq> W\<close> that
-      by (auto simp: open_contains_cball)
-    then show ?thesis by (rule someI_ex)
-  qed
-  let ?V = "\<lambda>p. ball p (?R p / 2)"
-  let ?L = "\<lambda>p. cball p (?R p)"
+  obtain R where radius: "\<And>p. p \<in> K \<Longrightarrow> 0 < R p \<and> cball p (R p) \<subseteq> W"
+    using \<open>open W\<close> \<open>K \<subseteq> W\<close> by (metis open_contains_cball subsetD)
+  let ?V = "\<lambda>p. ball p (R p / 2)"
+  let ?L = "\<lambda>p. cball p (R p)"
   have cover: "K \<subseteq> (\<Union>p\<in>K. ?V p)"
     using radius by auto
   obtain P where "P \<subseteq> K" "finite P"
     and cover_P: "K \<subseteq> (\<Union>p\<in>P. ?V p)"
     by (rule compactE_image[OF \<open>compact K\<close>])
        (use cover in auto)
-  let ?B = "\<lambda>p x. stokes_ball_cutoff p (?R p / 2) (?R p) x"
+  let ?B = "\<lambda>p x. stokes_ball_cutoff p (R p / 2) (R p) x"
   let ?S = "\<lambda>x. \<Sum>p\<in>P. ?B p x"
   let ?f = "\<lambda>x. stokes_smooth_step (?S x)"
   let ?T = "\<Union>p\<in>P. ?L p"
-  have r0: "0 \<le> ?R p / 2" and rR: "?R p / 2 < ?R p" if "p \<in> P" for p
+  have r0: "0 \<le> R p / 2" and rR: "R p / 2 < R p" if "p \<in> P" for p
     using radius[of p] \<open>P \<subseteq> K\<close> that by auto
   have B_smooth: "Ck_on k (?B p) UNIV" if "p \<in> P" for p
     by (rule stokes_ball_cutoff_Ck_on[OF r0[OF that] rR[OF that]])
@@ -345,26 +339,13 @@ proof -
   proof
     fix x
     assume x: "x \<in> {x. ?f x \<noteq> 0}"
-    have "0 < ?S x"
-    proof (rule ccontr)
-      assume "\<not> 0 < ?S x"
-      then have "?S x \<le> 0" by simp
-      then have "?f x = 0"
-        by (rule stokes_smooth_step_zero)
-      then show False using x by simp
-    qed
-    have "\<exists>p\<in>P. ?B p x \<noteq> 0"
-    proof (rule ccontr)
-      assume "\<not> (\<exists>p\<in>P. ?B p x \<noteq> 0)"
-      then have "(\<Sum>p\<in>P. ?B p x) = 0"
-        by (intro sum.neutral) auto
-      then show False using \<open>0 < ?S x\<close> by simp
-    qed
+    have "?S x \<noteq> 0"
+      using x stokes_smooth_step_zero[of 0] by auto
     then obtain p where p: "p \<in> P" "?B p x \<noteq> 0"
-      by auto
-    have "x \<in> ball p (?R p)"
+      by (rule sum.not_neutral_contains_not_neutral)
+    have "x \<in> ball p (R p)"
       using p r0[OF \<open>p \<in> P\<close>] rR[OF \<open>p \<in> P\<close>]
-        stokes_ball_cutoff_zero[of "?R p / 2" "?R p" x p]
+        stokes_ball_cutoff_zero[of "R p / 2" "R p" x p]
       by blast
     then have "x \<in> ?L p" by auto
     then show "x \<in> ?T"
@@ -398,18 +379,12 @@ lemma chartwise_C1_scalar_on_binary:
 proof (unfold chartwise_C1_scalar_on_def, intro ballI)
   fix j x
   assume "j \<in> I" and "x \<in> C j"
-  have "\<exists>U F. Ck_on 1 F U \<and> x \<in> U \<and> (\<forall>y\<in>U \<inter> C j. F y = a (from_chart j y))"
-    using a \<open>j \<in> I\<close> \<open>x \<in> C j\<close>
-    by (auto simp: chartwise_C1_scalar_on_def)
-  then obtain U F where smooth_F: "Ck_on 1 F U" and "x \<in> U"
+  obtain U F where smooth_F: "Ck_on 1 F U" and "x \<in> U"
     and F_eq: "\<forall>y\<in>U \<inter> C j. F y = a (from_chart j y)"
-    by blast
-  have "\<exists>V G. Ck_on 1 G V \<and> x \<in> V \<and> (\<forall>y\<in>V \<inter> C j. G y = b (from_chart j y))"
-    using b \<open>j \<in> I\<close> \<open>x \<in> C j\<close>
-    by (auto simp: chartwise_C1_scalar_on_def)
-  then obtain V G where smooth_G: "Ck_on 1 G V" and "x \<in> V"
+    using a \<open>j \<in> I\<close> \<open>x \<in> C j\<close> unfolding chartwise_C1_scalar_on_def by blast
+  obtain V G where smooth_G: "Ck_on 1 G V" and "x \<in> V"
     and G_eq: "\<forall>y\<in>V \<inter> C j. G y = b (from_chart j y)"
-    by blast
+    using b \<open>j \<in> I\<close> \<open>x \<in> C j\<close> unfolding chartwise_C1_scalar_on_def by blast
   let ?W = "U \<inter> V"
   have "open ?W"
     by (rule open_Int)
@@ -429,6 +404,11 @@ proof (unfold chartwise_C1_scalar_on_def, intro ballI)
     by (rule exI[where x="?W"], rule exI[where x="\<lambda>y. h (F y) (G y)"])
        (use hW \<open>x \<in> U\<close> \<open>x \<in> V\<close> eq in auto)
 qed
+
+lemma bchoice_pair:
+  assumes "\<And>i. i \<in> I \<Longrightarrow> \<exists>x y. P i x y"
+  obtains f g where "\<And>i. i \<in> I \<Longrightarrow> P i (f i) (g i)"
+  using assms by metis
 
 locale scalar_partition_algebra =
   fixes smooth :: "('a::topological_space \<Rightarrow> real) \<Rightarrow> bool"
@@ -559,6 +539,7 @@ lemma finite_C1_chart_partition:
     and cutoff: "\<And>i. i \<in> F \<Longrightarrow> \<exists>r L. continuous_on X r \<and>
         smooth r \<and> closed L \<and> {p\<in>X. r p \<noteq> (0::real)} \<subseteq> L \<and>
         L \<subseteq> E i \<and> (\<forall>p\<in>Q i. r p = 1) \<and> (\<forall>p. 0 \<le> r p \<and> r p \<le> 1)"
+      (is "\<And>i. _ \<Longrightarrow> \<exists>r L. ?cutoff i r L")
   obtains \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real" where
     "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     "\<And>i. i \<in> F \<Longrightarrow> continuous_on X (\<phi> i)"
@@ -566,52 +547,42 @@ lemma finite_C1_chart_partition:
     "\<And>i. i \<in> F \<Longrightarrow> \<exists>L. closed L \<and> {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> E i"
     "\<And>i p. i \<in> F \<Longrightarrow> 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
 proof -
-  let ?P = "\<lambda>i z. continuous_on X (fst z) \<and>
-    smooth (fst z) \<and> closed (snd z) \<and> {p\<in>X. fst z p \<noteq> (0::real)} \<subseteq> snd z \<and>
-    snd z \<subseteq> E i \<and> (\<forall>p\<in>Q i. fst z p = 1) \<and> (\<forall>p. 0 \<le> fst z p \<and> fst z p \<le> 1)"
-  let ?h = "\<lambda>i. SOME z. ?P i z"
-  let ?r = "\<lambda>i. fst (?h i)"
-  let ?L = "\<lambda>i. snd (?h i)"
-  have data: "?P i (?h i)" if "i \<in> F" for i
-  proof -
-    have "\<exists>z. ?P i z"
-      using cutoff[OF that] by auto
-    then show ?thesis by (rule someI_ex)
-  qed
-  have C1r: "smooth (?r i)" if "i \<in> F" for i
+  obtain r L where data: "\<And>i. i \<in> F \<Longrightarrow> ?cutoff i (r i) (L i)"
+    by (erule bchoice_pair[rotated]) (fact cutoff)
+  have C1r: "smooth (r i)" if "i \<in> F" for i
     using data[OF that] by simp
-  have contr: "continuous_on X (?r i)" if "i \<in> F" for i
+  have contr: "continuous_on X (r i)" if "i \<in> F" for i
     using data[OF that] by simp
-  have boundsr: "0 \<le> ?r i p \<and> ?r i p \<le> 1" if "i \<in> F" for i p
+  have boundsr: "0 \<le> r i p \<and> r i p \<le> 1" if "i \<in> F" for i p
     using data[OF that] by simp
   obtain \<phi> where
       \<phi>_smooth: "\<forall>i\<in>F. smooth (\<phi> i)"
     and \<phi>_cont: "\<forall>i\<in>F. continuous_on X (\<phi> i)"
-    and \<phi>_support: "\<forall>i\<in>F. \<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> ?r i p \<noteq> 0"
+    and \<phi>_support: "\<forall>i\<in>F. \<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> r i p \<noteq> 0"
     and \<phi>_bounds: "\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
-    and \<phi>_sum: "\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - ?r i p))"
+    and \<phi>_sum: "\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - r i p))"
     by (rule exE[OF finite_C1_partition_from_cutoffs
-      [where F=F and r="?r" and X=X, OF \<open>finite F\<close> C1r boundsr contr]])
+      [where F=F and r=r and X=X, OF \<open>finite F\<close> C1r boundsr contr]])
        auto
   have unity: "(\<Sum>i\<in>F. \<phi> i p) = 1" if "p \<in> K" for p
   proof -
     obtain i where "i \<in> F" "p \<in> Q i"
       using cover \<open>p \<in> K\<close> by auto
-    have "?r i p = 1"
+    have "r i p = 1"
       using data[OF \<open>i \<in> F\<close>] \<open>p \<in> Q i\<close> by auto
-    have "(\<Prod>j\<in>F. (1 - ?r j p)) = 0"
+    have "(\<Prod>j\<in>F. (1 - r j p)) = 0"
       by (rule prod_zero[OF \<open>finite F\<close>])
-         (use \<open>i \<in> F\<close> \<open>?r i p = 1\<close> in auto)
+         (use \<open>i \<in> F\<close> \<open>r i p = 1\<close> in auto)
     with \<phi>_sum show ?thesis by auto
   qed
   have local: "\<exists>L. closed L \<and> {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> E i"
     if "i \<in> F" for i
   proof -
-    have "\<phi> i p \<noteq> 0 \<Longrightarrow> ?r i p \<noteq> 0" for p
+    have "\<phi> i p \<noteq> 0 \<Longrightarrow> r i p \<noteq> 0" for p
       using \<phi>_support that by auto
-    moreover have "{p\<in>X. ?r i p \<noteq> 0} \<subseteq> ?L i"
+    moreover have "{p\<in>X. r i p \<noteq> 0} \<subseteq> L i"
       using data[OF that] by simp
-    ultimately have "{p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> ?L i"
+    ultimately have "{p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L i"
       by auto
     then show ?thesis
       using data[OF that] by blast

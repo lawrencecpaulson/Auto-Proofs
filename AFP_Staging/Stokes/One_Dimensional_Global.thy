@@ -4,6 +4,13 @@ begin
 
 subsection \<open>Regularity at the boundary\<close>
 
+lemma halfline_openin_at_within:
+  fixes S :: "real set"
+  assumes openS: "openin (top_of_set {0..}) S"
+    and "t \<in> S"
+  shows "at t within S = at t within {0..}"
+  using assms by (auto simp: openin_open intro!: at_within_nhd)
+
 lemma halfline_has_vector_derivative_of_local_C1:
   fixes H F :: "real \<Rightarrow> real"
   assumes openC: "openin (top_of_set {0::real..}) C"
@@ -14,54 +21,18 @@ lemma halfline_has_vector_derivative_of_local_C1:
   shows "(H has_vector_derivative
     vector_derivative F (at t)) (at t within {0..})"
 proof -
-  obtain W where "open W"
-    and chart_domain: "C = {0::real..} \<inter> W"
-    using openC by (auto simp: openin_open)
-  have tH: "t \<in> {0::real..}"
-    and "t \<in> W"
-    using \<open>t \<in> C\<close> \<open>open W\<close> chart_domain by auto
-  have "open U"
-    by (rule Ck_on_open[OF smooth])
-  have diffF: "F differentiable (at t)"
-    using Ck_onD[OF smooth \<open>t \<in> U\<close>]
-    by (simp add: Ck_at.simps)
-  have derF: "(F has_vector_derivative
-      vector_derivative F (at t)) (at t within {0..})"
-    by (rule has_vector_derivative_at_within)
-       (use diffF in \<open>simp add: vector_derivative_works\<close>)
-  have openV: "open (U \<inter> W)"
-    using \<open>open U\<close> \<open>open W\<close> by auto
-  have "t \<in> U \<inter> W"
-    using \<open>t \<in> U\<close> \<open>t \<in> W\<close> by auto
-  then obtain d :: real where "0 < d"
-    and ball_subset: "ball t d \<subseteq> U \<inter> W"
-    using open_contains_ball[THEN iffD1, OF openV] by blast
+  let ?V = "U \<inter> C"
+  have rel: "openin (top_of_set {0..}) ?V"
+    using openC Ck_on_open[OF smooth] by (metis openin_Int_open Int_commute)
+  have tV: "t \<in> ?V" using \<open>t \<in> U\<close> \<open>t \<in> C\<close> by simp
+  have der: "(F has_vector_derivative vector_derivative F (at t)) (at t)"
+    using Ck_onD[OF smooth \<open>t \<in> U\<close>] by (simp add: Ck_at.simps vector_derivative_works)
   show ?thesis
-  proof (rule has_vector_derivative_transform_within[OF derF \<open>0 < d\<close> tH])
-    fix s
-    assume sH: "s \<in> {0..}"
-      and "dist s t < d"
-    have "s \<in> U \<inter> C"
-      using ball_subset sH \<open>dist s t < d\<close> chart_domain
-      by (auto simp: dist_commute)
-    then show "F s = H s"
-      by (simp add: agree)
-  qed
+    unfolding halfline_openin_at_within[OF rel tV, symmetric]
+    by (rule has_vector_derivative_transform[OF tV agree has_vector_derivative_at_within[OF der]])
 qed
 
-lemma halfline_at_within_nontrivial:
-  assumes "0 \<le> t"
-  shows "at t within {0::real..} \<noteq> bot"
-proof -
-  have limpt: "t islimpt {t..t+1}"
-    by (simp add: islimpt_Icc)
-  have "{t..t+1} \<subseteq> {0::real..}"
-    using assms by auto
-  then have "t islimpt {0::real..}"
-    by (rule islimpt_subset[OF limpt])
-  then show ?thesis
-    by (simp add: trivial_limit_within)
-qed
+lemmas halfline_at_within_nontrivial = Chart_Local.halfline_at_within_nontrivial
 
 lemma halfline_vector_derivative_of_local_C1:
   fixes H F :: "real \<Rightarrow> real"
@@ -154,24 +125,8 @@ lemma chartwise_C1_halfline_derivative_data:
     and "i \<in> I"
   shows "\<exists>g. (\<forall>t\<in>C i. ((\<lambda>s. f (from_chart i s))
         has_vector_derivative g t) (at t within {0..})) \<and> continuous_on (C i) g"
-proof (rule halfline_C1_derivative_data
-    [OF halfline_chart.open_C[OF chart[OF \<open>i \<in> I\<close>]]])
-  fix t assume "t \<in> C i"
-  have "\<forall>t\<in>C i. \<exists>U F. Ck_on 1 F U \<and> t \<in> U \<and>
-      (\<forall>s\<in>U \<inter> C i. F s = f (from_chart i s))"
-    using assms
-    unfolding chartwise_C1_scalar_def
-    by blast
-  with \<open>t \<in> C i\<close> have "\<exists>U F. Ck_on 1 F U \<and> t \<in> U \<and>
-      (\<forall>s\<in>U \<inter> C i. F s = f (from_chart i s))"
-    by blast
-  then obtain U F where UF: "Ck_on 1 F U" "t \<in> U"
-    "\<forall>s\<in>U \<inter> C i. F s = f (from_chart i s)"
-    by blast
-  show "\<exists>U F. Ck_on 1 F U \<and> t \<in> U \<and> (\<forall>s\<in>U \<inter> C i. f (from_chart i s) = F s)"
-    by (rule exI[where x=U], rule exI[where x=F])
-       (use UF in auto)
-qed
+  by (rule halfline_C1_derivative_data[OF halfline_chart.open_C[OF chart[OF \<open>i \<in> I\<close>]]])
+     (use assms in \<open>fastforce simp: chartwise_C1_scalar_def\<close>)
 
 lemma localized_chart_derivative_data:
   fixes \<omega> \<phi> :: "'a \<Rightarrow> real"
@@ -436,32 +391,27 @@ proof (rule compact_support_one_dimensional_stokes
   show ?thesis using data by blast
 qed
 
+definition has_exact_body_integral where
+  "has_exact_body_integral K \<omega> v \<longleftrightarrow>
+    (\<exists>F \<phi> Q g. exact_chart_data K \<omega> F \<phi> Q g \<and> v = exact_chart_value F g)"
+
 definition exact_body_integral where
-  "exact_body_integral K \<omega> = (SOME v. \<exists>F \<phi> Q g. exact_chart_data K \<omega> F \<phi> Q g \<and>
-    v = exact_chart_value F g)"
+  "exact_body_integral K \<omega> = (SOME v. has_exact_body_integral K \<omega> v)"
+
+lemma exact_body_integral_spec:
+  assumes "exact_chart_data K \<omega> F \<phi> Q g"
+  shows "has_exact_body_integral K \<omega> (exact_body_integral K \<omega>)"
+  unfolding exact_body_integral_def
+  by (rule someI_ex) (use assms in \<open>auto simp: has_exact_body_integral_def\<close>)
 
 lemma exact_body_integral_chart_value:
   fixes \<omega> :: "'a \<Rightarrow> real"
   assumes support: "\<And>p. p \<in> M \<Longrightarrow> p \<notin> K \<Longrightarrow> \<omega> p = 0"
     and data: "exact_chart_data K \<omega> F \<phi> Q g"
   shows "exact_body_integral K \<omega> = exact_chart_value F g"
-proof -
-  let ?P = "\<lambda>v. \<exists>F \<phi> Q g. exact_chart_data K \<omega> F \<phi> Q g \<and> v =
-      exact_chart_value F g"
-  have ex: "\<exists>v. ?P v"
-    using data by blast
-  have "?P (exact_body_integral K \<omega>)"
-    unfolding exact_body_integral_def
-    by (rule someI_ex[OF ex])
-  then obtain H \<psi> R h where other_data: "exact_chart_data K \<omega> H \<psi> R h"
-      and other_value: "exact_body_integral K \<omega> = exact_chart_value H h"
-    by blast
-  show ?thesis
-    using other_value
-      exact_chart_value_independent
-        [OF support other_data data]
-    by simp
-qed
+  using exact_body_integral_spec[OF data]
+    exact_chart_value_independent[OF support _ data]
+  unfolding has_exact_body_integral_def by metis
 
 theorem exact_body_integral_stokes:
   fixes \<omega> :: "'a \<Rightarrow> real"

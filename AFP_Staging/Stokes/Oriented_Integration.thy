@@ -47,14 +47,14 @@ lemma integral_finite_partition:
   assumes "finite I"
     and partition: "\<And>x. x \<in> S \<Longrightarrow> (\<Sum>i\<in>I. \<rho> i x) = 1"
     and integrable: "\<And>i. i \<in> I \<Longrightarrow> (\<lambda>x. \<rho> i x * T x) integrable_on S"
-  shows "integral S T = (\<Sum>i\<in>I. integral S (\<lambda>x. \<rho> i x * T x))"
+  shows "integral S T = (\<Sum>i\<in>I. integral S (\<lambda>x. \<rho> i x * T x))" (is "_ = ?rhs")
 proof -
   have eq: "T x = (\<Sum>i\<in>I. \<rho> i x * T x)" if "x \<in> S" for x
     using partition[OF that]
     by (simp add: sum_distrib_right[symmetric])
   have "integral S T = integral S (\<lambda>x. \<Sum>i\<in>I. \<rho> i x * T x)"
     by (rule integral_cong) (use eq in auto)
-  also have "\<dots> = (\<Sum>i\<in>I. integral S (\<lambda>x. \<rho> i x * T x))"
+  also have "\<dots> = ?rhs"
     by (rule integral_sum[OF \<open>finite I\<close> integrable])
   finally show ?thesis .
 qed
@@ -68,6 +68,7 @@ lemma integral_common_refinement:
     and \<tau>: "\<And>x. x \<in> S \<Longrightarrow> (\<Sum>j\<in>J. \<tau> j x) = 1"
     and integrable: "\<And>i j. i \<in> I \<Longrightarrow> j \<in> J \<Longrightarrow> (\<lambda>x. \<rho> i x * \<tau> j x * T x) integrable_on S"
   shows "integral S T = (\<Sum>i\<in>I. \<Sum>j\<in>J. integral S (\<lambda>x. \<rho> i x * \<tau> j x * T x))"
+    (is "_ = ?rhs")
 proof -
   have partition: "(\<Sum>ij\<in>I \<times> J. \<rho> (fst ij) x * \<tau> (snd ij) x) = 1"
     if "x \<in> S" for x
@@ -84,7 +85,7 @@ proof -
   have "integral S T = (\<Sum>ij\<in>I \<times> J. integral S (\<lambda>x. (\<rho> (fst ij) x * \<tau> (snd ij) x) * T x))"
     by (rule integral_finite_partition[OF finite_cartesian_product[OF \<open>finite I\<close> \<open>finite J\<close>]
         partition int])
-  also have "\<dots> = (\<Sum>i\<in>I. \<Sum>j\<in>J. integral S (\<lambda>x. \<rho> i x * \<tau> j x * T x))"
+  also have "\<dots> = ?rhs"
     by (simp add: case_prod_beta' sum.cartesian_product)
   finally show ?thesis .
 qed
@@ -96,32 +97,7 @@ lemma absolutely_integrable_compact_support:
     and "K \<subseteq> S"
     and zero: "\<And>x. x \<in> S \<Longrightarrow> x \<notin> K \<Longrightarrow> f x = 0"
   shows "f absolutely_integrable_on S"
-proof -
-  have "bounded (f ` K)"
-    using compact compact_continuous_image compact_imp_bounded continuous by blast
-  then obtain B where B: "0 < B" "\<And>x. x \<in> K \<Longrightarrow> norm (f x) \<le> B"
-    unfolding bounded_pos by auto
-  have "K \<in> sets borel"
-    using compact by (auto intro: borel_closed compact_imp_closed)
-  have "K \<in> lmeasurable"
-    by (rule lmeasurable_compact[OF compact])
-  have "(\<lambda>x. indicator K x *\<^sub>R f x) \<in> borel_measurable borel"
-    by (rule borel_measurable_continuous_on_indicator[OF \<open>K \<in> sets borel\<close> continuous])
-  then have fm_lebesgue: "(\<lambda>x. indicator K x *\<^sub>R f x) \<in> borel_measurable lebesgue"
-    by (simp add: measurable_completion)
-  have intK: "f absolutely_integrable_on K"
-  proof (rule set_integrable_bound)
-    show "(\<lambda>_. B) absolutely_integrable_on K"
-      using \<open>K \<in> lmeasurable\<close> by simp
-    show "set_borel_measurable lebesgue K f"
-      using fm_lebesgue by (simp add: set_borel_measurable_def)
-    show "AE x in lebesgue. x \<in> K \<longrightarrow> norm (f x) \<le> norm ((\<lambda>_. B) x)"
-      using B by (auto intro: always_eventually)
-  qed
-  have eq: "(\<lambda>x. indicator S x *\<^sub>R f x) = (\<lambda>x. indicator K x *\<^sub>R f x)"
-    using \<open>K \<subseteq> S\<close> zero by (metis indicator_scaleR_eq_if subsetD)
-  show ?thesis
-    using intK unfolding set_integrable_def eq by simp
-qed
+  using set_integrable_continuous_compact_support[OF compact \<open>K \<subseteq> S\<close> continuous zero]
+  by (rule set_integrable_lborel_imp_lebesgue)
 
 end

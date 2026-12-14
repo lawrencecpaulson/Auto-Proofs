@@ -52,7 +52,7 @@ theorem Stokes_one_dimensional_chart_C1:
     and deriv: "\<And>t. t \<in> C \<Longrightarrow> (F has_vector_derivative g t) (at t within {0..})"
     and cont: "continuous_on C g"
   shows "(LINT t : C | lborel. g t) =
-    finite_boundary_zero_integral ({0::real} \<inter> C) (\<lambda>_. - F 0)"
+    finite_boundary_zero_integral ({0::real} \<inter> C) (\<lambda>_. - F 0)" (is "?lhs = ?rhs")
 proof -
   obtain U where openU: "open U"
     and C: "C = {0..} \<inter> U"
@@ -103,10 +103,10 @@ proof -
   qed
   with dE cont_dE have FTC: "(LINT t : {0..} | lborel. ?dE t) = - ?E 0"
     by (rule halfline_FTC_compact_support_within)
-  have integral: "(LINT t : {0..} | lborel. ?dE t) = (LINT t : C | lborel. g t)"
+  have integral: "(LINT t : {0..} | lborel. ?dE t) = ?lhs"
     using set_integral_zero_extension[where H="{0..}" and U=U and f=g and M=lborel]
     by (simp add: C)
-  have "finite_boundary_zero_integral ({0::real} \<inter> C) (\<lambda>_. - F 0) = - ?E 0"
+  have "?rhs = - ?E 0"
     by (auto simp: finite_boundary_zero_integral_def C)
   with FTC integral show ?thesis
     by simp
@@ -172,7 +172,7 @@ theorem Stokes_one_dimensional_finite_atlas_gluing:
     and unity: "\<And>p. p \<in> B \<Longrightarrow> \<omega> p \<noteq> 0 \<Longrightarrow>
         (\<Sum>i\<in>F. if face i \<and> point i = p then \<phi> i p else 0) = 1"
   shows "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
-    finite_boundary_zero_integral B (\<lambda>p. - \<sigma> p * \<omega> p)"
+    finite_boundary_zero_integral B (\<lambda>p. - \<sigma> p * \<omega> p)" (is "?lhs = _")
 proof -
   have "(LINT t : C i | lborel. g i t) = (if face i then - G i 0 else 0)"
     if "i \<in> F" for i
@@ -186,7 +186,7 @@ proof -
       using face[OF that]
       by (auto simp: finite_boundary_zero_integral_def)
   qed
-  with boundary_value have "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+  with boundary_value have "?lhs =
       (\<Sum>i\<in>F. if face i then - \<epsilon> i * \<phi> i (point i) * \<omega> (point i) else 0)"
       by (intro sum.cong[OF refl]) (auto simp: algebra_simps)
   then show ?thesis

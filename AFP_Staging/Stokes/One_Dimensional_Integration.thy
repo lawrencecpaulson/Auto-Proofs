@@ -2,18 +2,15 @@ theory One_Dimensional_Integration
   imports One_Dimensional_Global
 begin
 
-lemma halfline_openin_at_within:
-  fixes S :: "real set"
-  assumes openS: "openin (top_of_set {0..}) S"
-    and "t \<in> S"
-  shows "at t within S = at t within {0..}"
-proof -
-  obtain W where W: "open W" "S = {0..} \<inter> W"
-    using openS by (auto simp: openin_open)
-  show ?thesis
-    by (rule at_within_nhd[where S=W])
-      (use W \<open>t \<in> S\<close> in auto)
-qed
+lemmas halfline_openin_at_within = One_Dimensional_Global.halfline_openin_at_within
+
+lemma halfline_has_vector_derivative_const_on:
+  assumes rel: "openin (top_of_set {0::real..}) U" and "t \<in> U"
+    and const: "\<And>s. s \<in> U \<Longrightarrow> f s = c"
+  shows "(f has_vector_derivative 0) (at t within {0..})"
+  unfolding halfline_openin_at_within[OF rel \<open>t \<in> U\<close>, symmetric]
+  by (rule has_vector_derivative_transform[where f="\<lambda>_. c"])
+     (use assms in \<open>auto intro: has_vector_derivative_const\<close>)
 
 lemma real_absolutely_integrable_compact_support:
   fixes f :: "real \<Rightarrow> real"
@@ -22,41 +19,8 @@ lemma real_absolutely_integrable_compact_support:
     and "Q \<subseteq> S"
     and zero: "\<And>x. x \<in> S \<Longrightarrow> x \<notin> Q \<Longrightarrow> f x = 0"
   shows "f absolutely_integrable_on S"
-proof -
-  have "bounded (f ` Q)"
-    by (rule compact_imp_bounded)
-      (rule compact_continuous_image[OF continuous compact])
-  then obtain B where B: "0 < B"
-    "\<And>x. x \<in> Q \<Longrightarrow> norm (f x) \<le> B"
-    unfolding bounded_pos by auto
-  have "Q \<in> sets borel"
-    using compact by (auto intro: borel_closed compact_imp_closed)
-  have "Q \<in> lmeasurable"
-    by (rule lmeasurable_compact[OF compact])
-  have "(\<lambda>x. indicator Q x *\<^sub>R f x) \<in> borel_measurable borel"
-    by (rule borel_measurable_continuous_on_indicator[OF \<open>Q \<in> sets borel\<close> continuous])
-  then have fm_lebesgue: "(\<lambda>x. indicator Q x *\<^sub>R f x) \<in> borel_measurable lebesgue"
-    by (simp add: measurable_completion)
-  have intQ: "f absolutely_integrable_on Q"
-  proof (rule set_integrable_bound[where f="\<lambda>_. B" and M=lebesgue and A=Q])
-    show "(\<lambda>_. B) absolutely_integrable_on Q"
-      using \<open>Q \<in> lmeasurable\<close> by simp
-    show "set_borel_measurable lebesgue Q f"
-      using fm_lebesgue
-      by (simp add: set_borel_measurable_def)
-    show "AE x in lebesgue. x \<in> Q \<longrightarrow> norm (f x) \<le> norm ((\<lambda>_. B) x)"
-      using B by (auto intro: always_eventually)
-  qed
-  have eq: "(\<lambda>x. indicator S x *\<^sub>R f x) = (\<lambda>x. indicator Q x *\<^sub>R f x)"
-  proof (rule ext)
-    fix x
-    show "indicator S x *\<^sub>R f x = indicator Q x *\<^sub>R f x"
-      using \<open>Q \<subseteq> S\<close> zero[of x]
-      by (cases "x \<in> Q"; cases "x \<in> S") auto
-  qed
-  show ?thesis
-    using intQ unfolding set_integrable_def eq by simp
-qed
+  using set_integrable_continuous_compact_support[OF compact \<open>Q \<subseteq> S\<close> continuous zero]
+  by (rule set_integrable_lborel_imp_lebesgue)
 
 lemma real_lborel_integrable_compact_support:
   fixes f :: "real \<Rightarrow> real"
@@ -65,31 +29,7 @@ lemma real_lborel_integrable_compact_support:
     and "Q \<subseteq> S"
     and zero: "\<And>x. x \<in> S \<Longrightarrow> x \<notin> Q \<Longrightarrow> f x = 0"
   shows "set_integrable lborel S f"
-proof -
-  have abs: "f absolutely_integrable_on S"
-    by (rule real_absolutely_integrable_compact_support
-      [OF assms])
-  have "Q \<in> sets borel"
-    using \<open>compact Q\<close> by (auto intro: borel_closed compact_imp_closed)
-  have measurableQ: "(\<lambda>x. indicator Q x *\<^sub>R f x) \<in> borel_measurable borel"
-    by (rule borel_measurable_continuous_on_indicator[OF \<open>Q \<in> sets borel\<close> continuous])
-  have eq: "(\<lambda>x. indicator S x *\<^sub>R f x) = (\<lambda>x. indicator Q x *\<^sub>R f x)"
-  proof (rule ext)
-    fix x
-    show "indicator S x *\<^sub>R f x = indicator Q x *\<^sub>R f x"
-      using \<open>Q \<subseteq> S\<close> zero[of x]
-      by (cases "x \<in> Q"; cases "x \<in> S") auto
-  qed
-  have "(\<lambda>x. indicator S x *\<^sub>R f x) \<in> borel_measurable lborel"
-  proof -
-    have "(\<lambda>x. indicator Q x *\<^sub>R f x) \<in> borel_measurable lborel"
-      using measurableQ by (simp add: sets_lborel)
-    then show ?thesis
-      by (simp only: eq)
-  qed
-  with abs show ?thesis
-    by (simp add: set_integrable_def integrable_completion)
-qed
+  by (rule set_integrable_continuous_compact_support[OF \<open>compact Q\<close> \<open>Q \<subseteq> S\<close> continuous zero])
 
 lemma halfline_derivative_zero_outside_compact:
   fixes F g :: "real \<Rightarrow> real"
@@ -291,64 +231,21 @@ lemma exact_one_form_closed_support:
     and out: "from_chart i t \<notin> K"
   shows "exact_one_form \<omega> i t = 0"
 proof -
-  have "open (- K)"
-    by (rule open_Compl[OF \<open>closed K\<close>])
-  have from_cont: "continuous_on (C i) (from_chart i)"
+  let ?U = "C i \<inter> from_chart i -` (-K)"
+  have cont: "continuous_on (C i) (from_chart i)"
     by (rule homeomorphism_cont2[OF halfline_chart.homeo[OF chart[OF i]]])
-  have "\<exists>W. open W \<and> t \<in> W \<and> (\<forall>s\<in>C i. s \<in> W \<longrightarrow> from_chart i s \<in> - K)"
-    using continuous_on_topological[THEN iffD1,
-      OF from_cont] tC \<open>open (- K)\<close> out
-    by blast
-  then obtain W where "open W" "t \<in> W"
-    and outside_K: "\<And>s. s \<in> C i \<Longrightarrow> s \<in> W \<Longrightarrow> from_chart i s \<notin> K"
-    by auto
-  obtain U where "open U"
-    and chart_domain: "C i = {0..} \<inter> U"
-    using halfline_chart.open_C[OF chart[OF i]]
-    by (auto simp: openin_open)
-  have "t \<in> U"
-    using chart_domain tC by auto
-  have openV: "open (U \<inter> W)"
-    using \<open>open U\<close> \<open>open W\<close> by auto
-  have "t \<in> U \<inter> W"
-    using \<open>t \<in> U\<close> \<open>t \<in> W\<close> by auto
-  then obtain d :: real where "0 < d"
-    and ball_subset: "ball t d \<subseteq> U \<inter> W"
-    using open_contains_ball[THEN iffD1, OF openV] by blast
-  have tH: "t \<in> {0::real..}"
-    using tC chart_domain by auto
-  have zero_near: "\<omega> (from_chart i s) = 0"
-    if sH: "s \<in> {0::real..}" and "dist s t < d" for s
-  proof -
-    have "s \<in> U \<inter> W"
-      using ball_subset \<open>dist s t < d\<close> by (auto simp: dist_commute)
-    with sH chart_domain have "s \<in> C i"
-      by auto
-    then have pM: "from_chart i s \<in> M"
-      using halfline_chart.inverse_image[OF chart[OF i]]
-        domain_subset_carrier[OF i] by auto
-    have "from_chart i s \<notin> K"
-      by (rule outside_K[OF \<open>s \<in> C i\<close>])
-        (use \<open>s \<in> U \<inter> W\<close> in auto)
-    with pM show ?thesis
-      by (rule support)
-  qed
-  have der0: "((\<lambda>s. \<omega> (from_chart i s)) has_vector_derivative
-      0) (at t within {0..})"
-  proof (rule has_vector_derivative_transform_within[OF _ \<open>0 < d\<close> tH])
-    show "((\<lambda>_. 0::real) has_vector_derivative 0) (at t within {0..})"
-      by (auto simp: has_vector_derivative_def intro!: derivative_intros)
-    show "\<And>s. s \<in> {0::real..} \<Longrightarrow> dist s t < d \<Longrightarrow> (0::real) = \<omega> (from_chart i s)"
-      using zero_near by auto
-  qed
-  have der: "((\<lambda>s. \<omega> (from_chart i s)) has_vector_derivative
-      exact_one_form \<omega> i t) (at t within {0..})"
-    by (rule chartwise_C1_exact_derivative[OF smooth i tC])
-  have nontrivial: "at t within {0::real..} \<noteq> bot"
-    by (rule halfline_at_within_nontrivial)
-      (use tH in auto)
+  have "openin (top_of_set (C i)) ?U"
+    using cont \<open>closed K\<close> by (auto simp: continuous_openin_preimage_eq intro: open_Compl)
+  then have rel: "openin (top_of_set {0..}) ?U"
+    by (rule openin_trans[OF _ halfline_chart.open_C[OF chart[OF i]]])
+  have zero: "((\<lambda>s. \<omega> (from_chart i s)) has_vector_derivative 0) (at t within {0..})"
+    by (rule halfline_has_vector_derivative_const_on[OF rel, where c=0])
+       (use tC out support halfline_chart.inverse_image[OF chart[OF i]]
+          domain_subset_carrier[OF i] in auto)
+  have "0 \<le> t" using tC halfline_chart.codomain_subset_halfline[OF chart[OF i]] by auto
   show ?thesis
-    by (rule vector_derivative_unique_within[OF nontrivial der der0])
+    by (rule vector_derivative_unique_within[OF halfline_at_within_nontrivial[OF \<open>0 \<le> t\<close>]
+          chartwise_C1_exact_derivative[OF smooth i tC] zero])
 qed
 
 lemma exact_one_form_compact_support:
@@ -407,65 +304,26 @@ next
   let ?f = "\<lambda>s. \<Sum>i\<in>F. \<phi> i (from_chart j s)"
   have wcont: "continuous_on (C j) ?w"
     by (rule chartwise_C1_pullback_continuous[OF smooth j])
-  have "open (- {0::real})"
-    by (rule open_Compl) simp
-  moreover have "?w t \<in> - {0::real}"
-    using False by simp
-  ultimately have "\<exists>W. open W \<and> t \<in> W \<and> (\<forall>s\<in>C j. s \<in> W \<longrightarrow> ?w s \<in> - {0::real})"
-    using continuous_on_topological[THEN iffD1,
-      OF wcont] t
-    by blast
-  then obtain W where "open W" "t \<in> W"
-    and nonzero_on_W: "\<And>s. s \<in> C j \<Longrightarrow> s \<in> W \<Longrightarrow> ?w s \<noteq> 0"
-    by auto
-  obtain U where "open U"
-    and chart_domain: "C j = {0..} \<inter> U"
-    using halfline_chart.open_C[OF chart[OF j]]
-    by (auto simp: openin_open)
-  have "t \<in> U"
-    using t chart_domain by auto
-  have openV: "open (U \<inter> W)"
-    using \<open>open U\<close> \<open>open W\<close> by auto
-  have "t \<in> U \<inter> W"
-    using \<open>t \<in> U\<close> \<open>t \<in> W\<close> by auto
-  then obtain d :: real where "0 < d"
-    and ball_subset: "ball t d \<subseteq> U \<inter> W"
-    using open_contains_ball[THEN iffD1, OF openV] by blast
-  have tH: "t \<in> {0::real..}"
-    using t chart_domain by auto
-  have one_near: "?f s = 1"
-    if sH: "s \<in> {0::real..}" and "dist s t < d" for s
-  proof -
-    have "s \<in> U \<inter> W"
-      using ball_subset \<open>dist s t < d\<close> by (auto simp: dist_commute)
-    with sH chart_domain have "s \<in> C j"
-      by auto
-    then have pM: "from_chart j s \<in> M"
-      using halfline_chart.inverse_image[OF chart[OF j]]
-        domain_subset_carrier[OF j] by auto
-    have "from_chart j s \<in> K"
-      using support[OF pM] nonzero_on_W[OF \<open>s \<in> C j\<close>] \<open>s \<in> U \<inter> W\<close> by auto
-    then show ?thesis
-      by (rule unity)
-  qed
-  have der_sum: "(?f has_vector_derivative
-      (\<Sum>i\<in>F. exact_one_form (\<phi> i) j t)) (at t within {0..})"
-  proof (rule has_vector_derivative_sum)
-    fix i assume "i \<in> F"
-    show "((\<lambda>s. \<phi> i (from_chart j s)) has_vector_derivative
-        exact_one_form (\<phi> i) j t) (at t within {0..})"
-      by (rule chartwise_C1_exact_derivative[OF \<phi>_C1[OF \<open>i \<in> F\<close>] j t])
+  let ?U = "C j \<inter> ?w -` (-{0})"
+  have "openin (top_of_set (C j)) ?U"
+    using wcont by (auto simp: continuous_openin_preimage_eq intro: open_Compl)
+  then have rel: "openin (top_of_set {0..}) ?U"
+    by (rule openin_trans[OF _ halfline_chart.open_C[OF chart[OF j]]])
+  have one: "?f s = 1" if "s \<in> ?U" for s
+  proof (rule unity)
+    have "from_chart j s \<in> M"
+      using that halfline_chart.inverse_image[OF chart[OF j]] domain_subset_carrier[OF j] by auto
+    with support that show "from_chart j s \<in> K" by force
   qed
   have der0: "(?f has_vector_derivative 0) (at t within {0..})"
-  proof (rule has_vector_derivative_transform_within[OF _ \<open>0 < d\<close> tH])
-    show "((\<lambda>_. 1::real) has_vector_derivative 0) (at t within {0..})"
-      by (auto simp: has_vector_derivative_def intro!: derivative_intros)
-    show "\<And>s. s \<in> {0::real..} \<Longrightarrow> dist s t < d \<Longrightarrow> (1::real) = ?f s"
-      using one_near by auto
-  qed
+    by (rule halfline_has_vector_derivative_const_on[OF rel _ one]) (use t False in simp)
+  have der_sum: "(?f has_vector_derivative (\<Sum>i\<in>F. exact_one_form (\<phi> i) j t))
+      (at t within {0..})"
+    by (rule has_vector_derivative_sum)
+       (use \<phi>_C1 j t in \<open>auto intro: chartwise_C1_exact_derivative\<close>)
   have nontrivial: "at t within {0::real..} \<noteq> bot"
     by (rule halfline_at_within_nontrivial)
-      (use tH in auto)
+       (use t halfline_chart.codomain_subset_halfline[OF chart[OF j]] in auto)
   have zero: "(\<Sum>i\<in>F. exact_one_form (\<phi> i) j t) = 0"
     by (rule vector_derivative_unique_within[OF nontrivial der_sum der0])
   show ?thesis
@@ -513,7 +371,7 @@ lemma one_form_chart_refinement:
         \<psi> j (from_chart i t) * A i t) absolutely_integrable_on C i"
   shows "integral (C i) (\<lambda>t. \<phi> i (from_chart i t) * A i t) =
     (\<Sum>j\<in>H. integral (overlap i j)
-      (\<lambda>t. \<phi> i (from_chart i t) * \<psi> j (from_chart i t) * A i t))"
+      (\<lambda>t. \<phi> i (from_chart i t) * \<psi> j (from_chart i t) * A i t))" (is "?lhs = _")
 proof -
   let ?f = "\<lambda>j t. \<phi> i (from_chart i t) * \<psi> j (from_chart i t) * A i t"
   have pointwise: "\<phi> i (from_chart i t) * A i t = (\<Sum>j\<in>H. ?f j t)"
@@ -539,11 +397,9 @@ proof -
   have int: "?f j integrable_on C i" if "j \<in> H" for j
     using integrable[OF that]
     by (simp add: absolutely_integrable_on_def)
-  have split: "integral (C i) (\<lambda>t. \<phi> i (from_chart i t) * A i t) =
-      (\<Sum>j\<in>H. integral (C i) (?f j))"
+  have split: "?lhs = (\<Sum>j\<in>H. integral (C i) (?f j))"
   proof -
-    have "integral (C i) (\<lambda>t. \<phi> i (from_chart i t) * A i t) =
-        integral (C i) (\<lambda>t. \<Sum>j\<in>H. ?f j t)"
+    have "?lhs = integral (C i) (\<lambda>t. \<Sum>j\<in>H. ?f j t)"
       by (rule integral_cong) (use pointwise in auto)
     also have "\<dots> = (\<Sum>j\<in>H. integral (C i) (?f j))"
       by (rule integral_sum[OF \<open>finite H\<close> int])
@@ -562,18 +418,7 @@ proof -
       show ?thesis
         using \<psi>_outside[OF \<open>j \<in> H\<close> pM pnotD] by simp
     qed
-    have "integral (C i) (?f j) =
-        integral (C i) (\<lambda>t. if t \<in> overlap i j then ?f j t else 0)"
-      by (rule integral_cong) (use eq in auto)
-    also have "\<dots> = integral (overlap i j \<inter> C i) (?f j)"
-      by (rule integral_restrict_Int)
-    also have "\<dots> = integral (overlap i j) (?f j)"
-    proof -
-      have "overlap i j \<inter> C i = overlap i j"
-        using overlap_subset_codomain[OF i] by auto
-      then show ?thesis by simp
-    qed
-    finally show ?thesis .
+    show ?thesis by (rule integral_restrict_support[OF overlap_subset_codomain[OF i] eq])
   qed
   show ?thesis
     using split
@@ -830,7 +675,7 @@ theorem one_form_chart_value_independent:
         \<phi> i (from_chart j t) * A j t) absolutely_integrable_on C j"
     and overlapH: "\<And>i j. i \<in> F \<Longrightarrow> j \<in> H \<Longrightarrow> (\<lambda>t. \<psi> j (from_chart j t) *
         \<phi> i (from_chart j t) * A j t) absolutely_integrable_on overlap j i"
-  shows "one_form_chart_value F \<phi> A = one_form_chart_value H \<psi> A"
+  shows "one_form_chart_value F \<phi> A = one_form_chart_value H \<psi> A" (is "?lhs = ?rhs")
 proof -
   have refineF:
     "integral (C i) (\<lambda>t. \<phi> i (from_chart i t) * A i t) =
@@ -854,7 +699,7 @@ proof -
     by (rule one_form_cross_change)
       (use that FI HI compatible overlapH[OF that]
         in auto)
-  have "one_form_chart_value F \<phi> A = (\<Sum>i\<in>F. \<Sum>j\<in>H. \<epsilon> i * integral (overlap i j)
+  have "?lhs = (\<Sum>i\<in>F. \<Sum>j\<in>H. \<epsilon> i * integral (overlap i j)
         (\<lambda>t. \<phi> i (from_chart i t) * \<psi> j (from_chart i t) * A i t))"
     unfolding one_form_chart_value_def
     by (rule sum.cong[OF refl])
@@ -866,7 +711,7 @@ proof -
         (\<lambda>t. \<psi> j (from_chart j t) * \<phi> i (from_chart j t) * A j t))"
     by (rule sum.cong[OF refl], rule sum.cong[OF refl])
       (use cross in auto)
-  also have "\<dots> = one_form_chart_value H \<psi> A"
+  also have "\<dots> = ?rhs"
     unfolding one_form_chart_value_def
     by (rule sum.cong[OF refl])
       (use refineH in \<open>simp add: sum_distrib_left\<close>)
@@ -1174,32 +1019,27 @@ proof -
   qed
 qed
 
+definition has_one_form_body_integral where
+  "has_one_form_body_integral K A v \<longleftrightarrow>
+    (\<exists>F \<phi>. one_form_partition K F \<phi> \<and> v = one_form_chart_value F \<phi> A)"
+
 definition one_form_body_integral :: "'a set \<Rightarrow> ('i \<Rightarrow> real \<Rightarrow> real) \<Rightarrow> real" where
-  "one_form_body_integral K A =
-    (SOME v. \<exists>F \<phi>. one_form_partition K F \<phi> \<and> v = one_form_chart_value F \<phi> A)"
+  "one_form_body_integral K A = (SOME v. has_one_form_body_integral K A v)"
+
+lemma one_form_body_integral_spec:
+  assumes "one_form_partition K F \<phi>"
+  shows "has_one_form_body_integral K A (one_form_body_integral K A)"
+  unfolding one_form_body_integral_def
+  by (rule someI_ex) (use assms in \<open>auto simp: has_one_form_body_integral_def\<close>)
 
 lemma one_form_body_integral_chart_value:
   assumes "compact K"
     and regular: "one_form_regular K A"
     and part: "one_form_partition K F \<phi>"
   shows "one_form_body_integral K A = one_form_chart_value F \<phi> A"
-proof -
-  let ?P = "\<lambda>v. \<exists>H \<psi>. one_form_partition K H \<psi> \<and> v = one_form_chart_value H \<psi> A"
-  have witness: "?P (one_form_chart_value F \<phi> A)"
-    using part by blast
-  have "?P (one_form_body_integral K A)"
-    unfolding one_form_body_integral_def
-    by (rule someI[where x="one_form_chart_value F \<phi> A"])
-      (rule witness)
-  then obtain H \<psi> where partition_H: "one_form_partition K H \<psi>"
-    and value_H: "one_form_body_integral K A = one_form_chart_value H \<psi> A"
-    by blast
-  show ?thesis
-    using value_H
-      one_form_chart_value_independent_regular
-        [OF \<open>compact K\<close> regular partition_H part]
-    by simp
-qed
+  using one_form_body_integral_spec[OF part]
+    one_form_chart_value_independent_regular[OF \<open>compact K\<close> regular _ part]
+  unfolding has_one_form_body_integral_def by metis
 
 lemma one_form_local_cancellation:
   fixes B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<Rightarrow> real"
@@ -1220,7 +1060,7 @@ lemma one_form_local_cancellation:
         (\<lambda>t. \<psi> j (from_chart j t) * B i j t) absolutely_integrable_on C j"
     and intO: "\<And>i j. i \<in> F \<Longrightarrow> j \<in> H \<Longrightarrow>
       (\<lambda>t. \<psi> j (from_chart j t) * B i j t) absolutely_integrable_on overlap j i"
-  shows "(\<Sum>i\<in>F. \<epsilon> i * integral (C i) (B i i)) = 0"
+  shows "(\<Sum>i\<in>F. \<epsilon> i * integral (C i) (B i i)) = 0" (is "?lhs = _")
 proof -
   have refine:
     "integral (C i) (B i i) =
@@ -1268,15 +1108,8 @@ proof -
       using HI \<open>j \<in> H\<close> by auto
     have eq: "?f t = 0" if "t \<in> C j" "t \<notin> overlap j i" for t
       using local_zero[OF \<open>i \<in> F\<close> \<open>j \<in> H\<close> that] by simp
-    have "integral (C j) ?f =
-        integral (C j) (\<lambda>t. if t \<in> overlap j i then ?f t else 0)"
-      by (rule integral_cong) (use eq in auto)
-    also have "\<dots> = integral (overlap j i \<inter> C j) ?f"
-      by (rule integral_restrict_Int)
-    also have "\<dots> = integral (overlap j i) ?f"
-      using overlap_subset_codomain[OF \<open>j \<in> I\<close>]
-      by (simp add: Int_absorb2)
-    finally show ?thesis by simp
+    show ?thesis
+      by (rule integral_restrict_support[OF overlap_subset_codomain[OF \<open>j \<in> I\<close>] eq, symmetric])
   qed
   have inner_zero:
     "(\<Sum>i\<in>F. integral (C j) (\<lambda>t. \<psi> j (from_chart j t) * B i j t)) = 0"
@@ -1302,7 +1135,7 @@ proof -
     qed
     finally show ?thesis .
   qed
-  have "(\<Sum>i\<in>F. \<epsilon> i * integral (C i) (B i i)) = (\<Sum>i\<in>F. \<Sum>j\<in>H.
+  have "?lhs = (\<Sum>i\<in>F. \<Sum>j\<in>H.
       \<epsilon> i * integral (overlap i j) (\<lambda>t. \<psi> j (from_chart i t) * B i i t))"
     by (rule sum.cong[OF refl])
       (use refine in \<open>simp add: sum_distrib_left\<close>)
@@ -1476,6 +1309,7 @@ lemma exact_chart_data_one_form_bridge:
     and part: "one_form_partition K F \<phi>"
     and \<phi>_smooth: "\<And>i. i \<in> F \<Longrightarrow> chartwise_C1_scalar (\<phi> i)"
   shows "exact_chart_value F g = one_form_chart_value F \<phi> (exact_one_form \<omega>)"
+    (is "?lhs = ?rhs")
 proof -
   have "F \<subseteq> I"
     and \<phi>_cont: "\<And>i. i \<in> F \<Longrightarrow> continuous_on M (\<phi> i)"
@@ -1536,7 +1370,7 @@ proof -
     "(\<Sum>i\<in>F. \<epsilon> i * integral (C i) (scalar_derivative_form \<omega> (\<phi> i) i)) = 0"
     by (rule scalar_derivative_form_partition_cancel
       [OF compact support smooth part \<phi>_smooth part])
-  have "exact_chart_value F g = (\<Sum>i\<in>F. \<epsilon> i * integral (C i) (g i))"
+  have "?lhs = (\<Sum>i\<in>F. \<epsilon> i * integral (C i) (g i))"
     unfolding exact_chart_value_def
     by (rule sum.cong[OF refl])
       (use exact_chart_data_lebesgue_eq_integral
@@ -1545,7 +1379,7 @@ proof -
       (\<Sum>i\<in>F. \<epsilon> i * integral (C i) (scalar_derivative_form \<omega> (\<phi> i) i))"
     using g_integral
     by (simp add: one_form_chart_value_def sum.distrib algebra_simps)
-  also have "\<dots> = one_form_chart_value F \<phi> (exact_one_form \<omega>)"
+  also have "\<dots> = ?rhs"
     by (simp add: cancel)
   finally show ?thesis .
 qed
@@ -1558,14 +1392,13 @@ theorem one_form_body_integral_stokes:
     and smooth: "chartwise_C1_scalar \<omega>"
   shows "one_form_body_integral K (exact_one_form \<omega>) =
     finite_boundary_zero_integral (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * \<omega> p)"
+      (\<lambda>p. boundary_orientation p * \<omega> p)" (is "?lhs = ?rhs")
 proof (rule compact_support_one_dimensional_stokes
     [OF assms])
   fix F \<phi> Q g
   assume partition: "chartwise_C1_partition K \<phi> F"
     and data: "exact_chart_data K \<omega> F \<phi> Q g"
-    and stokes: "exact_chart_value F g = finite_boundary_zero_integral
-        (K \<inter> boundary_carrier) (\<lambda>p. boundary_orientation p * \<omega> p)"
+    and stokes: "exact_chart_value F g = ?rhs"
   have part: "one_form_partition K F \<phi>"
     using partition by (auto simp: chartwise_C1_partition_def one_form_partition_def)
   have \<phi>_C1: "\<And>i. i \<in> F \<Longrightarrow> chartwise_C1_scalar (\<phi> i)"
@@ -1576,12 +1409,9 @@ proof (rule compact_support_one_dimensional_stokes
       one_form_chart_value F \<phi> (exact_one_form \<omega>)"
     by (rule exact_chart_data_one_form_bridge
       [OF compact support smooth data part \<phi>_C1])
-  moreover have "one_form_body_integral K (exact_one_form \<omega>) =
-      one_form_chart_value F \<phi> (exact_one_form \<omega>)"
+  moreover have "?lhs = one_form_chart_value F \<phi> (exact_one_form \<omega>)"
     by (rule one_form_body_integral_chart_value[OF compact regular part])
-  ultimately show "one_form_body_integral K (exact_one_form \<omega>) =
-    finite_boundary_zero_integral (K \<inter> boundary_carrier)
-      (\<lambda>p. boundary_orientation p * \<omega> p)"
+  ultimately show "?lhs = ?rhs"
     using stokes by simp
 qed
 

@@ -153,7 +153,7 @@ lemma lborel_halfspace_integral_fst:
   fixes g :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
   assumes "set_integrable lborel ({0..} \<times> UNIV) (case_prod g)"
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) =
-    (LINT t : {0..} | lborel. \<integral>y. g t y \<partial>lborel)"
+    (LINT t : {0..} | lborel. \<integral>y. g t y \<partial>lborel)" (is "?lhs = ?rhs")
 proof -
   let ?h = "\<lambda>(t,y). indicator ({0..} \<times> UNIV) (t,y) *\<^sub>R g t y"
   have intp: "integrable (lborel \<Otimes>\<^sub>M lborel) ?h"
@@ -162,11 +162,10 @@ proof -
   have inner: "(\<integral>y. ?h (t,y) \<partial>lborel) =
       indicator {0..} t *\<^sub>R (\<integral>y. g t y \<partial>lborel)" for t
     by (cases "t \<in> {0..}") (simp_all add: indicator_def)
-  have "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) =
-      (\<integral>t. \<integral>y. ?h (t,y) \<partial>lborel \<partial>lborel)"
+  have "?lhs = (\<integral>t. \<integral>y. ?h (t,y) \<partial>lborel \<partial>lborel)"
     using lborel_pair.integral_fst[OF intp]
     by (simp add: set_lebesgue_integral_def lborel_prod split_def)
-  also have "\<dots> = (LINT t : {0..} | lborel. \<integral>y. g t y \<partial>lborel)"
+  also have "\<dots> = ?rhs"
     unfolding set_lebesgue_integral_def
     by (rule Bochner_Integration.integral_cong) (use inner in auto)
   finally show ?thesis .
@@ -227,6 +226,28 @@ proof -
   then show ?thesis by (simp add: set_integrable_def)
 qed
 
+lemma set_integrable_halfspace_continuous_compact_support:
+  fixes f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
+  assumes support: "compact (closure
+    {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod f p \<noteq> 0})"
+    and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
+  shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
+proof -
+  let ?H = "{0..} \<times> UNIV :: (real \<times> 'a) set"
+  let ?S = "{p::real \<times> 'a. 0 \<le> fst p \<and> case_prod f p \<noteq> 0}"
+  let ?D = "closure ?S"
+  have "closed ?H"
+    by (intro closed_Times) auto
+  have "?D \<subseteq> ?H"
+    by (rule closure_minimal) (use \<open>closed ?H\<close> in auto)
+  with cont have contD: "continuous_on ?D (case_prod f)"
+    by (rule continuous_on_subset)
+  have "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod f p = 0"
+        using closure_subset[of ?S] subsetD by fastforce
+  with support \<open>?D \<subseteq> ?H\<close> contD show ?thesis
+    by (rule set_integrable_continuous_compact_support)
+qed
+
 theorem tangential_halfspace_integral_zero_basis_with_derivative_support:
   fixes F g :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
     and b :: 'a
@@ -241,28 +262,10 @@ theorem tangential_halfspace_integral_zero_basis_with_derivative_support:
   shows "(LINT p : {0..} \<times> UNIV | lborel. case_prod g p) = 0"
 proof -
   let ?H = "{0..} \<times> UNIV :: (real \<times> 'a) set"
-  let ?S = "{p::real \<times> 'a. 0 \<le> fst p \<and> case_prod g p \<noteq> 0}"
-  let ?D = "closure ?S"
-  have "closed ?H"
-    by (intro closed_Times) auto
-  have "?D \<subseteq> ?H"
-    by (rule closure_minimal) (use \<open>closed ?H\<close> in auto)
-  with cont have contD: "continuous_on ?D (case_prod g)"
-    by (rule continuous_on_subset)
-  have "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod g p = 0"
-     using closure_subset[of ?S] subsetD by fastforce 
-  with support_g \<open>?D \<subseteq> ?H\<close> contD have int: "set_integrable lborel ?H (case_prod g)"
-    by (rule set_integrable_continuous_compact_support)
+  have int: "set_integrable lborel ?H (case_prod g)"
+    by (rule set_integrable_halfspace_continuous_compact_support[OF support_g cont])
   have slice_cont: "continuous_on UNIV (g t)" if "0 \<le> t" for t
-  proof -
-    have pair_cont: "continuous_on UNIV (\<lambda>y::'a. (t,y))"
-      by (intro continuous_intros)
-    have "(\<lambda>y::'a. (t,y)) ` UNIV \<subseteq> ?H"
-      using that by auto
-    with cont pair_cont have "continuous_on UNIV (\<lambda>y. case_prod g (t,y))"
-      by (rule continuous_on_compose2)
-    then show "continuous_on UNIV (g t)" by simp
-  qed
+    by (rule continuous_on_compose_Pair[OF cont]) (use that in \<open>auto intro: continuous_intros\<close>)
   then have slice_int: "\<And>t. 0 \<le> t \<Longrightarrow> integrable lborel (g t)"
     using support_g compact_halfspace_support_slice integrable_lborel_continuous_compact_support by blast
   have "\<And>t v. 0 \<le> t \<Longrightarrow>
@@ -359,28 +362,6 @@ proof -
   show ?thesis
     by (rule tangential_halfspace_integral_zero_basis_with_derivative_support
         [OF \<open>b \<in> Basis\<close> support_F support_g deriv cont])
-qed
-
-lemma set_integrable_halfspace_continuous_compact_support:
-  fixes f :: "real \<Rightarrow> 'a::euclidean_space \<Rightarrow> real"
-  assumes support: "compact (closure
-    {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod f p \<noteq> 0})"
-    and cont: "continuous_on ({0..} \<times> UNIV) (case_prod f)"
-  shows "set_integrable lborel ({0..} \<times> UNIV) (case_prod f)"
-proof -
-  let ?H = "{0..} \<times> UNIV :: (real \<times> 'a) set"
-  let ?S = "{p::real \<times> 'a. 0 \<le> fst p \<and> case_prod f p \<noteq> 0}"
-  let ?D = "closure ?S"
-  have "closed ?H"
-    by (intro closed_Times) auto
-  have "?D \<subseteq> ?H"
-    by (rule closure_minimal) (use \<open>closed ?H\<close> in auto)
-  with cont have contD: "continuous_on ?D (case_prod f)"
-    by (rule continuous_on_subset)
-  have "\<And>p. p \<in> ?H \<Longrightarrow> p \<notin> ?D \<Longrightarrow> case_prod f p = 0"
-        using closure_subset[of ?S] subsetD by fastforce
-  with support \<open>?D \<subseteq> ?H\<close> contD show ?thesis
-    by (rule set_integrable_continuous_compact_support)
 qed
 
 lemma tangential_halfspace_derivative_integrable_basis:

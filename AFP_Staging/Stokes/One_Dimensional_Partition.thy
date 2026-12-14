@@ -8,8 +8,9 @@ context oriented_C1_halfline_atlas
 begin
 
 definition chartwise_C1_scalar :: "('a \<Rightarrow> real) \<Rightarrow> bool"
-  where "chartwise_C1_scalar \<rho> \<longleftrightarrow> (\<forall>j\<in>I. \<forall>x\<in>C j. \<exists>U F. Ck_on 1 F U \<and>
-    x \<in> U \<and> (\<forall>y\<in>U \<inter> C j. F y = \<rho> (from_chart j y)))"
+  where chartwise_C1_scalar_iff: "chartwise_C1_scalar \<rho> \<longleftrightarrow> chartwise_C1_scalar_on I C from_chart \<rho>"
+
+lemmas chartwise_C1_scalar_def = chartwise_C1_scalar_iff[unfolded chartwise_C1_scalar_on_def]
 
 lemma chartwise_C1_scalar_const:
   "chartwise_C1_scalar (\<lambda>_. c)"
@@ -24,16 +25,7 @@ lemma chartwise_C1_scalar_binary:
     and closure: "\<And>U (F :: real \<Rightarrow> real) G. Ck_on 1 F U \<Longrightarrow>
         Ck_on 1 G U \<Longrightarrow> Ck_on 1 (\<lambda>y. h (F y) (G y)) U"
   shows "chartwise_C1_scalar (\<lambda>p. h (a p) (b p))"
-proof -
-  have A: "chartwise_C1_scalar_on I C from_chart a"
-    using a by (simp add: chartwise_C1_scalar_def chartwise_C1_scalar_on_def)
-  have B: "chartwise_C1_scalar_on I C from_chart b"
-    using b by (simp add: chartwise_C1_scalar_def chartwise_C1_scalar_on_def)
-  have "chartwise_C1_scalar_on I C from_chart (\<lambda>p. h (a p) (b p))"
-    by (rule chartwise_C1_scalar_on_binary[OF A B closure])
-  then show ?thesis
-    by (simp add: chartwise_C1_scalar_def chartwise_C1_scalar_on_def)
-qed
+  using assms unfolding chartwise_C1_scalar_iff by (rule chartwise_C1_scalar_on_binary)
 
 lemma chartwise_C1_scalar_add:
   assumes "chartwise_C1_scalar a"

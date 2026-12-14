@@ -382,9 +382,18 @@ definition admissible_body_single_chart ::
   where "admissible_body_single_chart \<alpha> i K \<longleftrightarrow> i \<in> I \<and> compact K \<and>
     K \<subseteq> D i \<and> body_form_support \<alpha> \<subseteq> K \<and> \<alpha> i absolutely_integrable_on C i"
 
+definition has_body_single_chart_integral where
+  "has_body_single_chart_integral \<alpha> z \<longleftrightarrow>
+    (\<exists>i K. admissible_body_single_chart \<alpha> i K \<and> z = integral (C i) (\<alpha> i))"
+
 definition integral_body_single_top :: "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real) \<Rightarrow> real"
-  where "integral_body_single_top \<alpha> = (SOME z. \<exists>i K.
-      admissible_body_single_chart \<alpha> i K \<and> z = integral (C i) (\<alpha> i))"
+  where "integral_body_single_top \<alpha> = (SOME z. has_body_single_chart_integral \<alpha> z)"
+
+lemma integral_body_single_top_spec:
+  assumes "admissible_body_single_chart \<alpha> i K"
+  shows "has_body_single_chart_integral \<alpha> (integral_body_single_top \<alpha>)"
+  unfolding integral_body_single_top_def
+  by (rule someI_ex) (use assms in \<open>auto simp: has_body_single_chart_integral_def\<close>)
 
 theorem integral_body_single_top_local_chart:
   fixes \<alpha> :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real"
@@ -394,36 +403,17 @@ theorem integral_body_single_top_local_chart:
         0 < eucl.det (frechet_derivative (coordinate_transition i j) (at x))"
     and smooth: "\<And>i j. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
         Ck_on 2 (coordinate_transition i j) (body_overlap i j)"
-  shows "integral_body_single_top \<alpha> = integral (C i) (\<alpha> i)"
+  shows "integral_body_single_top \<alpha> = integral (C i) (\<alpha> i)" (is "?lhs = ?rhs")
 proof -
-  let ?P = "\<lambda>z. \<exists>j L. admissible_body_single_chart \<alpha> j L \<and> z =
-      integral (C j) (\<alpha> j)"
-  have "\<exists>z. ?P z"
-    using chart_i by blast
-  then have "?P (SOME z. ?P z)"
-    by (rule someI_ex)
-  then obtain j L where chart_j: "admissible_body_single_chart \<alpha> j L"
-    and eq: "(SOME z. ?P z) = integral (C j) (\<alpha> j)"
-    by blast
-  have "i \<in> I"
-    and support_i: "body_form_support \<alpha> \<subseteq> K"
-    and "K \<subseteq> D i"
-    using chart_i
-    by (auto simp: admissible_body_single_chart_def)
-  have "j \<in> I"
-    and support_j: "body_form_support \<alpha> \<subseteq> L"
-    and "L \<subseteq> D j"
-    and "\<alpha> j absolutely_integrable_on C j"
-    using chart_j
-    by (auto simp: admissible_body_single_chart_def)
-  have "integral (C j) (\<alpha> j) = integral (C i) (\<alpha> i)"
-    by (rule body_single_chart_integral_independent
-      [OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> compatible positive smooth[OF \<open>j \<in> I\<close> \<open>i \<in> I\<close>]
-        support_j \<open>L \<subseteq> D j\<close> support_i \<open>K \<subseteq> D i\<close>])
-       (use chart_i in
+  obtain j L where chart_j: "admissible_body_single_chart \<alpha> j L"
+    and eq: "?lhs = integral (C j) (\<alpha> j)"
+    using integral_body_single_top_spec[OF chart_i]
+    unfolding has_body_single_chart_integral_def by blast
+  have "integral (C j) (\<alpha> j) = ?rhs"
+    by (rule body_single_chart_integral_independent[where K_i=L and K_j=K])
+       (use chart_j chart_i compatible positive smooth in
         \<open>auto simp: admissible_body_single_chart_def\<close>)
-  with eq show ?thesis
-    by (simp only: integral_body_single_top_def)
+  with eq show ?thesis by simp
 qed
 
 lemma body_chart_lborel_eq_integral:
@@ -460,19 +450,15 @@ lemma finite_compact_chart_partition:
     and cover: "K \<subseteq> (\<Union>i\<in>F. Q i)"
     and cutoff: "\<And>i. i \<in> F \<Longrightarrow> \<exists>r L. continuous_on X r \<and> closed L \<and>
         {p\<in>X. r p \<noteq> (0::real)} \<subseteq> L \<and> L \<subseteq> D i \<and> (\<forall>p\<in>Q i. r p = 1)"
+      (is "\<And>i. _ \<Longrightarrow> \<exists>r L. ?cutoff i r L")
     and "\<And>i. i \<in> F \<Longrightarrow> Q i \<subseteq> X"
   shows "\<exists>\<phi> :: 'i \<Rightarrow> 'a \<Rightarrow> real. (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1) \<and>
     (\<forall>i\<in>F. continuous_on X (\<phi> i)) \<and> (\<forall>i\<in>F. \<exists>L. closed L \<and>
       {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i)"
 proof -
-  let ?P = "\<lambda>i z. continuous_on X (fst z) \<and> closed (snd z) \<and>
-      {p\<in>X. fst z p \<noteq> (0::real)} \<subseteq> snd z \<and> snd z \<subseteq> D i \<and> (\<forall>p\<in>Q i. fst z p = 1)"
-  let ?h = "\<lambda>i. SOME z. ?P i z"
-  let ?r = "\<lambda>i. fst (?h i)"
-  let ?L = "\<lambda>i. snd (?h i)"
-  have data: "?P i (?h i)" if "i \<in> F" for i
-    by (rule someI_ex) (use cutoff[OF that] in auto)
-  let ?w = "\<lambda>i p. max 0 (?r i p)"
+  obtain r L where data: "\<And>i. i \<in> F \<Longrightarrow> ?cutoff i (r i) (L i)"
+    by (erule bchoice_pair[rotated]) (fact cutoff)
+  let ?w = "\<lambda>i p. max 0 (r i p)"
   let ?R = "\<lambda>p. \<Sum>i\<in>F. ?w i p"
   let ?\<phi> = "\<lambda>i p. ?w i p / max 1 (?R p)"
   have nonneg: "0 \<le> ?w i p" for i p by simp
@@ -503,7 +489,7 @@ proof -
   qed
   have support: "\<exists>T. closed T \<and> {p\<in>X. ?\<phi> i p \<noteq> 0} \<subseteq> T \<and> T \<subseteq> D i"
     if "i \<in> F" for i
-    by (rule exI[of _ "?L i"]) (use data[OF that] in auto)
+    by (rule exI[of _ "L i"]) (use data[OF that] in auto)
   show ?thesis
     by (rule exI[where x="?\<phi>"])
        (use unity cont support in auto)
@@ -541,16 +527,9 @@ proof -
        (use \<open>F \<subseteq> I\<close> compactQ[OF that] that in \<open>auto simp: compactin_subtopology\<close>)
   have QX: "Q i \<subseteq> X" if "i \<in> F" for i
     using compactQ[OF that] by (simp add: compactin_subtopology)
-  let ?P = "\<lambda>\<phi> :: 'i \<Rightarrow> 'a \<Rightarrow> real. (\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1) \<and>
-    (\<forall>i\<in>F. continuous_on X (\<phi> i)) \<and> (\<forall>i\<in>F. \<exists>L. closed L \<and>
-      {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i)"
-  have "\<exists>\<phi>. ?P \<phi>"
-    by (rule finite_compact_chart_partition[OF \<open>finite F\<close> coverQ])
-       (use cutoffQ QX in auto)
-  then obtain \<phi> where "?P \<phi>" by blast
   show thesis
-    by (rule that[where \<phi>=\<phi> and F=F])
-       (use F \<open>?P \<phi>\<close> in auto)
+    using finite_compact_chart_partition[OF \<open>finite F\<close> coverQ cutoffQ QX]
+    by (auto intro: that[OF F])
 qed
 
 lemma continuous_cutoff_on_locally_compact_set:
@@ -1567,19 +1546,20 @@ theorem body_partition_integral_independent_admissible:
     and \<phi>: "admissible_body_partition \<alpha> \<phi> F"
     and \<psi>: "admissible_body_partition \<alpha> \<psi> G"
   shows "body_chart_partition_integral \<alpha> \<phi> F =
-    body_chart_partition_integral \<alpha> \<psi> G"
+    body_chart_partition_integral \<alpha> \<psi> G" (is "?lhs = ?rhs")
 proof -
+  let ?weight = "\<lambda>i j p. \<phi> i p * \<psi> j p"
+  let ?piece = "\<lambda>i j k. integral (C k) (weight_body_coeff (?weight i j) \<alpha> k)"
   have "finite F" and "finite G"
     and "F \<subseteq> I" and "G \<subseteq> I"
     and unityF: "\<And>p. p \<in> body_form_support \<alpha> \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and unityG: "\<And>p. p \<in> body_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>G. \<psi> j p) = 1"
     using \<phi> \<psi> by (auto simp: admissible_body_partition_def)
-  have local: "integral (C i) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i) =
-      integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j)"
+  have local: "?piece i j i = ?piece i j j"
     and int_i: "weight_body_coeff
-        (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i absolutely_integrable_on C i"
+        (?weight i j) \<alpha> i absolutely_integrable_on C i"
     and int_j: "weight_body_coeff
-        (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j absolutely_integrable_on C j"
+        (?weight i j) \<alpha> j absolutely_integrable_on C j"
     if "i \<in> F" and "j \<in> G" for i j
   proof -
     obtain L where "closed L"
@@ -1602,69 +1582,61 @@ proof -
       using weight_support second_support by auto
     have localLN: "K \<inter> (L \<inter> N) \<subseteq> D i \<inter> D j"
       using chart_support second_chart by auto
-    have cont: "continuous_on M (\<lambda>p. \<phi> i p * \<psi> j p)"
+    have cont: "continuous_on M (?weight i j)"
       using cont_\<phi> cont_\<psi>
       by (auto intro!: continuous_intros)
-    show "integral (C i) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i) =
-        integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j)"
+    show "?piece i j i = ?piece i j j"
       by (rule body_weight_chart_integral_eq[OF iI jI compatible compact support
           closedLN supportLN localLN cont coeff_cont[OF jI]])
-    show "weight_body_coeff
-        (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i absolutely_integrable_on C i"
+    show "weight_body_coeff (?weight i j) \<alpha> i absolutely_integrable_on C i"
       by (rule body_weight_absolutely_integrable
         [OF iI compact support closedLN
           supportLN _ cont coeff_cont[OF iI]])
          (use localLN in auto)
-    show "weight_body_coeff
-        (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j absolutely_integrable_on C j"
+    show "weight_body_coeff (?weight i j) \<alpha> j absolutely_integrable_on C j"
       by (rule body_weight_absolutely_integrable
         [OF jI compact support closedLN
           supportLN _ cont coeff_cont[OF jI]])
          (use localLN in auto)
   qed
-  have intF: "weight_body_coeff
-      (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i absolutely_integrable_on C i"
-    if "i \<in> F" "j \<in> G" for i j
-    by (rule int_i[OF that])
   have intG: "weight_body_coeff
       (\<lambda>p. \<psi> j p * \<phi> i p) \<alpha> j absolutely_integrable_on C j"
     if "i \<in> F" "j \<in> G" for i j
     using int_j[OF that]
     by (simp add: weight_body_coeff_def mult.commute)
-  have left: "body_chart_partition_integral \<alpha> \<phi> F =
-      (\<Sum>i\<in>F. \<Sum>j\<in>G. integral (C i) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i))"
+  have left: "?lhs = (\<Sum>i\<in>F. \<Sum>j\<in>G. ?piece i j i)"
     unfolding body_chart_partition_integral_def
     by (rule sum.cong[OF refl])
-       (use \<open>F \<subseteq> I\<close> \<open>finite G\<close> compatible unityG intF in
+       (use \<open>F \<subseteq> I\<close> \<open>finite G\<close> compatible unityG int_i in
         \<open>auto intro: body_chart_integral_partition\<close>)
-  have right: "body_chart_partition_integral \<alpha> \<psi> G =
-      (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j))"
+  have right: "?rhs = (\<Sum>j\<in>G. \<Sum>i\<in>F. ?piece i j j)"
   proof -
-    have "body_chart_partition_integral \<alpha> \<psi> G =
+    have "?rhs =
       (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (C j) (weight_body_coeff (\<lambda>p. \<psi> j p * \<phi> i p) \<alpha> j))"
       unfolding body_chart_partition_integral_def
       by (rule sum.cong[OF refl])
          (use \<open>G \<subseteq> I\<close> \<open>finite F\<close> compatible unityF intG in
           \<open>auto intro: body_chart_integral_partition\<close>)
-    also have "\<dots> =
-      (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j))"
+    also have "\<dots> = (\<Sum>j\<in>G. \<Sum>i\<in>F. ?piece i j j)"
       by (simp add: weight_body_coeff_def mult.commute)
     finally show ?thesis .
   qed
-  have "(\<Sum>i\<in>F. \<Sum>j\<in>G. integral (C i) (weight_body_coeff
-          (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i)) =
-    (\<Sum>i\<in>F. \<Sum>j\<in>G. integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j))"
-    by (rule sum.cong[OF refl], rule sum.cong[OF refl])
-       (use local in auto)
-  also have "\<dots> =
-      (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (C j) (weight_body_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j))"
-    by (rule sum.swap)
-  finally show ?thesis using left right by simp
+  show ?thesis unfolding left right
+    by (subst sum.swap) (intro sum.cong[OF refl] local; assumption)
 qed
 
+definition has_body_top_integral where
+  "has_body_top_integral \<alpha> v \<longleftrightarrow>
+    (\<exists>\<phi> F. admissible_body_partition \<alpha> \<phi> F \<and> v = body_chart_partition_integral \<alpha> \<phi> F)"
+
 definition integral_body_top :: "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real) \<Rightarrow> real"
-  where "integral_body_top \<alpha> = (SOME z. \<exists>\<phi> F. admissible_body_partition \<alpha> \<phi> F \<and>
-    z = body_chart_partition_integral \<alpha> \<phi> F)"
+  where "integral_body_top \<alpha> = (SOME v. has_body_top_integral \<alpha> v)"
+
+lemma integral_body_top_spec:
+  assumes "admissible_body_partition \<alpha> \<phi> F"
+  shows "has_body_top_integral \<alpha> (integral_body_top \<alpha>)"
+  unfolding integral_body_top_def
+  by (rule someI_ex) (use assms in \<open>auto simp: has_body_top_integral_def\<close>)
 
 theorem integral_body_top_eq_partition:
   assumes compatible: "body_top_coeff_compatible \<alpha>"
@@ -1673,21 +1645,10 @@ theorem integral_body_top_eq_partition:
     and coeff_cont: "\<And>i. i \<in> I \<Longrightarrow> continuous_on (C i) (\<alpha> i)"
     and partition: "admissible_body_partition \<alpha> \<phi> F"
   shows "integral_body_top \<alpha> = body_chart_partition_integral \<alpha> \<phi> F"
-proof -
-  let ?P = "\<lambda>z. \<exists>\<psi> G. admissible_body_partition \<alpha> \<psi> G \<and> z =
-      body_chart_partition_integral \<alpha> \<psi> G"
-  have "\<exists>z. ?P z" using partition by blast
-  then have "?P (SOME z. ?P z)"
-    by (rule someI_ex)
-  then obtain \<psi> G where \<psi>: "admissible_body_partition \<alpha> \<psi> G"
-    and eq: "(SOME z. ?P z) = body_chart_partition_integral \<alpha> \<psi> G"
-    by blast
-  show ?thesis
-    unfolding integral_body_top_def
-    using eq body_partition_integral_independent_admissible
-      [OF compatible \<open>compact K\<close> support coeff_cont \<psi> partition]
-    by simp
-qed
+  using integral_body_top_spec[OF partition]
+    body_partition_integral_independent_admissible
+      [OF compatible \<open>compact K\<close> support coeff_cont _ partition]
+  unfolding has_body_top_integral_def by metis
 
 lemma body_top_coeff_compatible_add:
   assumes "body_top_coeff_compatible \<alpha>"
@@ -1851,7 +1812,7 @@ proof -
 qed
 
 lemma integral_body_top_zero_coeff:
-  "integral_body_top (\<lambda>i x. 0) = 0"
+  "integral_body_top (\<lambda>i x. 0) = 0" (is "?lhs = _")
 proof -
   have compatible: "body_top_coeff_compatible (\<lambda>i x. 0)"
     by (simp add: body_top_coeff_compatible_def)
@@ -1861,7 +1822,7 @@ proof -
     by (intro continuous_intros)
   have "admissible_body_partition (\<lambda>i x. 0) (\<lambda>i p. 0) {}"
     by (simp add: admissible_body_partition_def body_form_support_def)
-  with compatible compact_empty support cont have "integral_body_top (\<lambda>i x. 0) =
+  with compatible compact_empty support cont have "?lhs =
       body_chart_partition_integral (\<lambda>i x. 0) (\<lambda>i p. 0) {}"
     by (rule integral_body_top_eq_partition)
   then show ?thesis
@@ -1883,6 +1844,7 @@ theorem body_partition_integral_local_chart:
     and coeff_cont: "\<And>j. j \<in> I \<Longrightarrow> continuous_on (C j) (\<alpha> j)"
     and partition: "admissible_body_partition \<alpha> \<phi> F"
   shows "body_chart_partition_integral \<alpha> \<phi> F = integral (C i) (\<alpha> i)"
+    (is "?lhs = ?rhs")
 proof -
   have "finite F"
     and "F \<subseteq> I"
@@ -1929,14 +1891,12 @@ proof -
       (\<lambda>p. (1::real) * \<phi> j p) \<alpha> i absolutely_integrable_on C i"
     if "j \<in> F" for j
     using int_i[OF that] by simp
-  have "integral (C i) (\<alpha> i) =
-      (\<Sum>j\<in>F. integral (C i) (weight_body_coeff (\<phi> j) \<alpha> i))"
+  have "?rhs = (\<Sum>j\<in>F. integral (C i) (weight_body_coeff (\<phi> j) \<alpha> i))"
     using body_chart_integral_partition
       [where \<rho>="\<lambda>_. 1",
         OF i \<open>finite F\<close> compatible unity integrable]
     by (simp add: weight_body_coeff_def[abs_def])
-  moreover have "body_chart_partition_integral \<alpha> \<phi> F =
-      (\<Sum>j\<in>F. integral (C i) (weight_body_coeff (\<phi> j) \<alpha> i))"
+  moreover have "?lhs = (\<Sum>j\<in>F. integral (C i) (weight_body_coeff (\<phi> j) \<alpha> i))"
     unfolding body_chart_partition_integral_def
     by (rule sum.cong[OF refl])
        (use local in simp)
@@ -1964,11 +1924,11 @@ theorem integral_body_single_top_eq_top_chart:
   assumes chart_i: "admissible_body_single_chart \<alpha> i K"
     and compatible: "body_top_coeff_compatible \<alpha>"
     and "\<And>j. j \<in> I \<Longrightarrow> continuous_on (C j) (\<alpha> j)"
-  shows "integral_body_single_top \<alpha> = integral_body_top \<alpha>"
+  shows "integral_body_single_top \<alpha> = integral_body_top \<alpha>" (is "?lhs = ?rhs")
 proof -
-  have "integral_body_single_top \<alpha> = integral (C i) (\<alpha> i)"
+  have "?lhs = integral (C i) (\<alpha> i)"
     by (rule integral_body_single_top_chart_rule[OF chart_i compatible])
-  moreover have "integral_body_top \<alpha> = integral (C i) (\<alpha> i)"
+  moreover have "?rhs = integral (C i) (\<alpha> i)"
     by (rule integral_body_top_local_chart[OF assms])
   ultimately show ?thesis by simp
 qed
