@@ -6,62 +6,51 @@ theorem roth_evaluation_sandwich_uniform:
   fixes P :: "int mpoly" and \<beta> :: "nat \<Rightarrow> rat"
     and a h :: "nat \<Rightarrow> real"
   assumes box: "pjet_poly_in_box m r P"
-    and nz: "insertion \<beta> (replace_coeff of_int P) \<noteq> (0::rat)"
-    and rpos: "\<And>v. v < m \<Longrightarrow> 0 < r v"
-    and balance: "\<And>v. v < m \<Longrightarrow> L \<le> real (r v) * h v"
-    and kpos: "0 \<le> \<kappa>" and Lpos: "0 \<le> L"
-    and index: "ereal theta \<le> roth_index m r a
+    and "insertion \<beta> (replace_coeff of_int P) \<noteq> (0::rat)"
+    and "\<And>v. v < m \<Longrightarrow> 0 < r v"
+    and "\<And>v. v < m \<Longrightarrow> L \<le> real (r v) * h v"
+    and "0 \<le> \<kappa>" and "0 \<le> L"
+    and "ereal \<theta> \<le> roth_index m r a
       (replace_coeff (of_int::int \<Rightarrow> real) P)"
-    and near: "\<And>v. abs (of_rat (\<beta> v) - a v) \<le> exp (-\<kappa> * h v)"
+    and "\<And>v. \<bar>of_rat (\<beta> v) - a v\<bar> \<le> exp (-\<kappa> * h v)"
   shows "exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v))) \<le>
     real (card (pjet_exponent_box m r)) ^ 2 *
       real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-      (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
-      exp (-\<kappa> * L * theta)"
+      (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v) *
+      exp (-\<kappa> * L * \<theta>)"
 proof -
   let ?C = "real (card (pjet_exponent_box m r))"
   let ?S = "Poly_Mapping.keys (mapping_of
       (pjet_translate a (replace_coeff (of_int::int \<Rightarrow> real) P)))"
   let ?V = "real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P)"
-  let ?E = "(\<Prod>v<m. max 1 (abs (a v)) ^ r v)"
-  let ?W = "exp (-\<kappa> * L * theta)"
-  have raw: "exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v))) \<le>
-      (?C * ?V * ?E) * real (card ?S) * ?W"
-    by (rule roth_evaluation_sandwich_height[OF box nz rpos balance
-      kpos Lpos index near])
+  let ?E = "(\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v)"
+  let ?W = "exp (-\<kappa> * L * \<theta>)"
+  note raw = roth_evaluation_sandwich_height[OF assms]
   have scard: "real (card ?S) \<le> ?C"
     using roth_real_taylor_card_bound[OF roth_int_cast_box_real[OF box]] by simp
-  have pos: "0 \<le> ?C * ?V * ?E"
+  have "0 \<le> ?C * ?V * ?E"
     by (intro mult_nonneg_nonneg prod_nonneg) simp_all
-  have scale: "(?C * ?V * ?E) * real (card ?S) \<le>
-      (?C * ?V * ?E) * ?C"
-    by (rule mult_left_mono[OF scard pos])
-  have wpos: "0 \<le> ?W" by simp
-  have scale2: "(?C * ?V * ?E) * real (card ?S) * ?W \<le>
+  with scard have scale: "(?C * ?V * ?E) * real (card ?S) \<le> (?C * ?V * ?E) * ?C"
+    by (rule mult_left_mono)
+  have "0 \<le> ?W" by simp
+  with scale have "(?C * ?V * ?E) * real (card ?S) * ?W \<le> (?C * ?V * ?E) * ?C * ?W"
+    by (rule mult_right_mono)
+  with raw have bound: "exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v))) \<le>
       (?C * ?V * ?E) * ?C * ?W"
-    by (rule mult_right_mono[OF scale wpos])
-  have bound: "exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v))) \<le>
-      (?C * ?V * ?E) * ?C * ?W"
-    using raw scale2 by linarith
-  have factor: "(?C * ?V * ?E) * ?C * ?W =
-      ?C ^ 2 * ?V * ?E * ?W"
-    by (simp add: power2_eq_square mult_ac)
-  show ?thesis using bound factor by metis
+    by linarith
+  show ?thesis using bound by (simp add: power2_eq_square mult_ac)
 qed
 
 lemma roth_hasse_coeff_sup_four:
   fixes P :: "int mpoly"
-  assumes box: "pjet_poly_in_box m r P"
+  assumes "pjet_poly_in_box m r P"
   shows "2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup (pjet_hasse J P) \<le>
     4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P"
 proof -
   let ?S = "(\<Sum>v<m. r v)"
-  have hs: "pheight_int_coeff_sup (pjet_hasse J P) \<le>
-      2 ^ ?S * pheight_int_coeff_sup P"
-    by (rule roth_hasse_coeff_sup[OF box])
   have "2 ^ ?S * pheight_int_coeff_sup (pjet_hasse J P) \<le>
       2 ^ ?S * (2 ^ ?S * pheight_int_coeff_sup P)"
-    using hs by simp
+    using assms roth_hasse_coeff_sup by simp
   also have "... = 4 ^ ?S * pheight_int_coeff_sup P"
     by (simp add: power_mult_distrib[symmetric] mult.assoc)
   finally show ?thesis .
@@ -69,12 +58,12 @@ qed
 
 lemma roth_exp_gap:
   fixes C H K :: real
-  assumes Cpos: "0 < C" and gap: "ln C + H < K"
+  assumes "0 < C" and gap: "ln C + H < K"
   shows "C * exp (-K) < exp (-H)"
 proof -
   have "exp (ln C + -K) < exp (-H)"
     using gap by simp
-  then show ?thesis using Cpos by (simp add: exp_diff exp_minus divide_inverse)
+  then show ?thesis using \<open>0 < C\<close> by (simp add: exp_diff exp_minus divide_inverse)
 qed
 
 context
@@ -88,31 +77,27 @@ context
     and kpos: "0 \<le> \<kappa>" and Lpos: "0 \<le> L"
     and index: "ereal t0 \<le> roth_index m r a
       (replace_coeff (of_int::int \<Rightarrow> real) P)"
-    and near: "\<And>v. abs (of_rat (\<beta> v) - a v) \<le> exp (-\<kappa> * h v)"
+    and near: "\<And>v. \<bar>of_rat (\<beta> v) - a v\<bar> \<le> exp (-\<kappa> * h v)"
 begin
 
 theorem roth_index_transfer_abstract_gap:
-  assumes gap: "\<And>J. roth_weight m r J < t1 \<Longrightarrow>
+  assumes "\<And>J. roth_weight m r J < t1 \<Longrightarrow>
       real (card (pjet_exponent_box m r)) ^ 2 *
         real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup (pjet_hasse J P)) *
-        (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
+        (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v) *
         exp (-\<kappa> * L * (t0 - roth_weight m r J)) <
       exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v)))"
-  shows "ereal t1 \<le> roth_index m r \<beta>
-    (replace_coeff (of_int::int \<Rightarrow> rat) P)"
+  shows "ereal t1 \<le> roth_index m r \<beta> (replace_coeff (of_int::int \<Rightarrow> rat) P)"
 proof (rule ccontr)
-  assume not: "\<not> ereal t1 \<le> roth_index m r \<beta>
+  assume "\<not> ereal t1 \<le> roth_index m r \<beta>
       (replace_coeff (of_int::int \<Rightarrow> rat) P)"
-  have low: "roth_index m r \<beta>
-      (replace_coeff (of_int::int \<Rightarrow> rat) P) < ereal t1"
-    using not by simp
-  obtain J where jw: "roth_weight m r J < t1"
+  then have "roth_index m r \<beta> (replace_coeff (of_int::int \<Rightarrow> rat) P) < ereal t1"
+    by simp
+  then obtain J where jw: "roth_weight m r J < t1"
     and jnz: "insertion \<beta> (replace_coeff (of_int::int \<Rightarrow> rat)
       (pjet_hasse J P)) \<noteq> 0"
-    by (rule roth_low_index_derivative[OF low])
+    by (rule roth_low_index_derivative)
   let ?Q = "pjet_hasse J P"
-  have qb: "pjet_poly_in_box m r ?Q"
-    by (rule roth_hasse_box_int[OF box])
   have qi: "ereal (t0 - roth_weight m r J) \<le>
       roth_index m r a (replace_coeff (of_int::int \<Rightarrow> real) ?Q)"
     using roth_index_hasse_from_lower[OF index, where J=J]
@@ -120,97 +105,79 @@ proof (rule ccontr)
   have "exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v))) \<le>
       real (card (pjet_exponent_box m r)) ^ 2 *
         real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup ?Q) *
-        (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
+        (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v) *
         exp (-\<kappa> * L * (t0 - roth_weight m r J))"
-    by (rule roth_evaluation_sandwich_uniform[OF qb jnz rpos balance
+    by (rule roth_evaluation_sandwich_uniform[OF roth_hasse_box_int[OF box] jnz rpos balance
       kpos Lpos qi near])
-  then show False using gap[OF jw] by linarith
+  then show False using assms[OF jw] by linarith
 qed
 
 theorem roth_index_transfer_uniform_gap:
-  assumes gap: "real (card (pjet_exponent_box m r)) ^ 2 *
+  assumes "real (card (pjet_exponent_box m r)) ^ 2 *
       real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-      (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
+      (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v) *
       exp (-\<kappa> * L * (t0 - t1)) <
       exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v)))"
-  shows "ereal t1 \<le> roth_index m r \<beta>
-    (replace_coeff (of_int::int \<Rightarrow> rat) P)"
+  shows "ereal t1 \<le> roth_index m r \<beta> (replace_coeff (of_int::int \<Rightarrow> rat) P)"
 proof (rule roth_index_transfer_abstract_gap)
   fix J
   assume jw: "roth_weight m r J < t1"
-  let ?F = "real (card (pjet_exponent_box m r)) ^ 2 *
-      (\<Prod>v<m. max 1 (abs (a v)) ^ r v)"
-  let ?A = "real (2 ^ (\<Sum>v<m. r v) *
-      pheight_int_coeff_sup (pjet_hasse J P))"
+  let ?F = "real (card (pjet_exponent_box m r)) ^ 2 * (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v)"
+  let ?A = "real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup (pjet_hasse J P))"
   let ?B = "real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P)"
   let ?U = "exp (-\<kappa> * L * (t0 - roth_weight m r J))"
   let ?V = "exp (-\<kappa> * L * (t0 - t1))"
-  have ha: "?A \<le> ?B"
-    using roth_hasse_coeff_sup_four[OF box, where J=J]
-    by (metis of_nat_le_iff)
-  have fpos: "0 \<le> ?F"
+  have "?A \<le> ?B"
+    using roth_hasse_coeff_sup_four[OF box, where J=J] by (metis of_nat_le_iff)
+  have "0 \<le> ?F"
     by (intro mult_nonneg_nonneg prod_nonneg) simp_all
-  have cpos: "0 \<le> ?B" by simp
-  have uv: "?U \<le> ?V"
+  have "0 \<le> ?B" by simp
+  have "?U \<le> ?V"
   proof -
-    have kl: "0 \<le> \<kappa> * L" using kpos Lpos by simp
-    have "\<kappa> * L * (t0 - t1) \<le>
-        \<kappa> * L * (t0 - roth_weight m r J)"
-      by (rule mult_left_mono[OF _ kl]) (use jw in auto)
+    have "0 \<le> \<kappa> * L" using kpos Lpos by simp
+    have "\<kappa> * L * (t0 - t1) \<le> \<kappa> * L * (t0 - roth_weight m r J)"
+      by (rule mult_left_mono[OF _ \<open>0 \<le> \<kappa> * L\<close>]) (use jw in auto)
     then show ?thesis by (simp add: mult.assoc)
   qed
-  have u0: "0 \<le> ?U" by simp
-  have step1: "?F * ?A * ?U \<le> ?F * ?B * ?U"
-    by (intro mult_right_mono mult_left_mono) (use ha fpos u0 in auto)
-  have step2: "?F * ?B * ?U \<le> ?F * ?B * ?V"
-    by (rule mult_left_mono[OF uv]) (use fpos cpos in auto)
-  have bound: "?F * ?A * ?U \<le> ?F * ?B * ?V"
-    using step1 step2 by linarith
-  have eq1: "?F * ?A * ?U =
-      real (card (pjet_exponent_box m r)) ^ 2 *
+  have "0 \<le> ?U" by simp
+  have "?F * ?A * ?U \<le> ?F * ?B * ?U"
+    by (intro mult_right_mono mult_left_mono) (use \<open>?A \<le> ?B\<close> \<open>0 \<le> ?F\<close> \<open>0 \<le> ?U\<close> in auto)
+  moreover have "?F * ?B * ?U \<le> ?F * ?B * ?V"
+    by (rule mult_left_mono[OF \<open>?U \<le> ?V\<close>]) (use \<open>0 \<le> ?F\<close> \<open>0 \<le> ?B\<close> in auto)
+  ultimately have "?F * ?A * ?U \<le> ?F * ?B * ?V"
+    by linarith
+  then show "real (card (pjet_exponent_box m r)) ^ 2 *
         real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup (pjet_hasse J P)) *
-        (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
-        exp (-\<kappa> * L * (t0 - roth_weight m r J))"
-    by (simp add: mult_ac)
-  have eq2: "?F * ?B * ?V =
-      real (card (pjet_exponent_box m r)) ^ 2 *
-        real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-        (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
-        exp (-\<kappa> * L * (t0 - t1))"
-    by (simp add: mult_ac)
-  show "real (card (pjet_exponent_box m r)) ^ 2 *
-        real (2 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup (pjet_hasse J P)) *
-        (\<Prod>v<m. max 1 (abs (a v)) ^ r v) *
+        (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v) *
         exp (-\<kappa> * L * (t0 - roth_weight m r J)) <
       exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v)))"
-    using bound gap eq1 eq2 by linarith
+    using assms by (simp add: mult_ac)
 qed
 
 theorem roth_index_transfer_log_gap:
-  assumes gap: "ln (real (card (pjet_exponent_box m r)) ^ 2 *
+  assumes "ln (real (card (pjet_exponent_box m r)) ^ 2 *
       real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-      (\<Prod>v<m. max 1 (abs (a v)) ^ r v)) +
+      (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v)) +
       (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v)) <
       \<kappa> * L * (t0 - t1)"
   shows "ereal t1 \<le> roth_index m r \<beta> (replace_coeff (of_int::int \<Rightarrow> rat) P)"
 proof -
   define C where "C \<equiv> real (card (pjet_exponent_box m r)) ^ 2 *
       real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-      (\<Prod>v<m. max 1 (abs (a v)) ^ r v)"
+      (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v)"
   have card: "0 < card (pjet_exponent_box m r)"
     using roth_box_card_pos[of m r] by simp
   have coeff: "0 < pheight_int_coeff_sup P"
     using pheight_int_coeff_sup_ge_one[of P] by simp
-  have "0 < (\<Prod>v<m. max 1 (abs (a v)) ^ r v)"
+  have "0 < (\<Prod>v<m. max 1 \<bar>a v\<bar> ^ r v)"
     by (intro prod_pos) simp
   then have "0 < C" using card coeff by (simp add: C_def power2_eq_square)
-  then have egap: "C * exp (- (\<kappa> * L * (t0 - t1))) 
+  then have "C * exp (- (\<kappa> * L * (t0 - t1)))
              < exp (- (\<Sum>v<m. real (r v) * pheight_rat_log_height (\<beta> v)))"
     using assms roth_exp_gap unfolding C_def by blast
   then show ?thesis
     using roth_index_transfer_uniform_gap by (simp add: C_def mult.assoc)
 qed
-
 
 end
 
@@ -219,7 +186,7 @@ lemma roth_box_card_pow16:
 proof -
   let ?S = "(\<Sum>v<m. r v)"
   have "card (pjet_exponent_box m r) ^ 2 * 4 ^ ?S \<le> (2 ^ ?S) ^ 2 * 4 ^ ?S"
-    using roth_exponent_box_card_exp_bound 
+    using roth_exponent_box_card_exp_bound
     by (intro mult_right_mono power_mono) simp_all
   also have "... = 16 ^ ?S"
     by (simp add: power2_eq_square flip: power_mult_distrib)
@@ -230,25 +197,24 @@ lemma roth_box_log_cost:
   fixes P :: "int mpoly" and \<alpha> :: real
   shows "ln (real (card (pjet_exponent_box m r)) ^ 2 *
       real (4 ^ (\<Sum>v<m. r v) * pheight_int_coeff_sup P) *
-      (\<Prod>v<m. max 1 (abs \<alpha>) ^ r v)) \<le>
+      (\<Prod>v<m. max 1 \<bar>\<alpha>\<bar> ^ r v)) \<le>
     ln (real (pheight_int_coeff_sup P)) +
-      real (\<Sum>v<m. r v) * ln (16 * max 1 (abs \<alpha>))"
+      real (\<Sum>v<m. r v) * ln (16 * max 1 \<bar>\<alpha>\<bar>)"
 proof -
   let ?S = "(\<Sum>v<m. r v)"
-  let ?A = "max 1 (abs \<alpha>)"
+  let ?A = "max 1 \<bar>\<alpha>\<bar>"
   let ?V = "real (pheight_int_coeff_sup P)"
   let ?C = "real (card (pjet_exponent_box m r)) ^ 2 *
       real (4 ^ ?S * pheight_int_coeff_sup P) * (\<Prod>v<m. ?A ^ r v)"
   define D where "D \<equiv> ?V * (16 * ?A) ^ ?S"
   have Vpos: "0 < ?V" using pheight_int_coeff_sup_ge_one[of P] by simp
-  have cardpos: "0 < real (card (pjet_exponent_box m r))"
+  have "0 < real (card (pjet_exponent_box m r))"
     using roth_box_card_pos[of m r] by simp
-  have prodpos: "0 < (\<Prod>v<m. ?A ^ r v)"
+  moreover have "0 < (\<Prod>v<m. ?A ^ r v)"
     by (intro prod_pos) auto
-  have Cpos: "0 < ?C" using cardpos Vpos prodpos
+  ultimately have "0 < ?C" using Vpos
     by (simp add: power2_eq_square)
-  have card: "real (card (pjet_exponent_box m r) ^ 2 * 4 ^ ?S) \<le>
-      real (16 ^ ?S)"
+  have card: "real (card (pjet_exponent_box m r) ^ 2 * 4 ^ ?S) \<le> real (16 ^ ?S)"
     using roth_box_card_pow16[of m r] by (metis of_nat_le_iff)
   have "?C = (card (pjet_exponent_box m r) ^ 2 * 4 ^ ?S) * ?V * ?A ^ ?S"
     by (simp add: of_nat_power power_sum mult.assoc)
@@ -256,29 +222,24 @@ proof -
     using card Vpos by (intro mult_right_mono) auto
   also have "\<dots> = D"
     by (simp add: D_def of_nat_power power_mult_distrib mult_ac)
-  finally have logs: "ln ?C \<le> ln D"
-    using Cpos ln_mono by presburger
+  finally have "ln ?C \<le> ln D"
+    using \<open>0 < ?C\<close> ln_mono by presburger
   have "ln D = ln ?V + real ?S * ln (16 * ?A)"
     using Vpos by (simp add: D_def ln_mult ln_realpow algebra_simps)
-  then show ?thesis using logs by simp
+  then show ?thesis using \<open>ln ?C \<le> ln D\<close> by simp
 qed
 
 lemma roth_auxiliary_height_log:
-  assumes bpos: "1 \<le> b"
+  assumes "1 \<le> b"
     and ph: "pheight_int_coeff_sup P \<le> nat (2 * (4 * b) ^ S)"
   shows "ln (real (pheight_int_coeff_sup P)) \<le> ln 2 + real S * ln (4 * real_of_int b)"
-  using roth_int_coeff_sup_log_mono[OF ph] bpos
+  using roth_int_coeff_sup_log_mono[OF ph] \<open>1 \<le> b\<close>
   by (simp add: ln_mult ln_realpow algebra_simps)
 
 lemma roth_weighted_height_sum_le:
   fixes h :: "nat \<Rightarrow> real"
   assumes "\<And>v. v < m \<Longrightarrow> real (r v) * h v \<le> U"
   shows "(\<Sum>v<m. real (r v) * h v) \<le> real m * U"
-proof -
-  have "(\<Sum>v<m. real (r v) * h v) \<le> (\<Sum>v<m. U)"
-    by (intro sum_mono) (use assms in auto)
-  then show ?thesis by simp
-qed
-
+  using sum_bounded_above[of "{..<m}" "\<lambda>v. real (r v) * h v" U] assms by simp
 
 end

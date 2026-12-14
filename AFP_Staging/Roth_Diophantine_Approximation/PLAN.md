@@ -107,18 +107,15 @@ denominator-bound form is stated through
 
 **Status:** complete under Isabelle2026 RC4; the
 `Roth_Diophantine_Approximation` session built on 23 October 2026.
-`Disjoint_Index` supplies finite exponent boxes, partial-degree
-bounds, Hasse coefficients, and weighted-index laws, including exact
-multiplication for disjoint variables. `Hasse_Derivative` gives the
-Taylor identity in Hasse-derivative form. `Hasse_Support` proves
-the derivative index and degree
-bounds, the exact coefficient formula
-`coeff (D_J P) I = coeff P (I+J) * of_nat (roth_mchoose (I+J) J)`,
-the composition law `D_I (D_J P) =
-Const (of_nat (roth_mchoose (I+J) I)) * D_(I+J) P`, and the explicit integer coefficient
-bound for polynomials in a degree box. The coefficient formula also
-shows directly that Hasse derivatives of integer polynomials have
-integer coefficients.
+The `Multivariate_Hasse_Derivatives` prerequisite supplies finite exponent
+boxes, partial-degree bounds, the Taylor identity, the coefficient formula
+`coeff (D_J P) I = coeff P (I+J) * of_nat (pjet_mchoose (I+J) J)`, and the
+composition law `D_I (D_J P) = Const (of_nat (pjet_mchoose (I+J) I)) * D_(I+J) P`.
+The coefficient formula shows
+that Hasse derivatives of integer polynomials have integer coefficients.
+`Disjoint_Index` proves the weighted-index laws, including exact
+multiplication for disjoint variables, and bounds the index and coefficients
+of a Hasse derivative in a degree box.
 
 **Deliverables:** finite-box polynomial support and partial-degree
 lemmas; Hasse coefficients `D_I P(a)` with the Taylor identity

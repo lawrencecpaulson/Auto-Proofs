@@ -5,15 +5,13 @@ begin
 section \<open>Heights at rational points\<close>
 
 definition pheight_rat_height :: "rat \<Rightarrow> nat" where
-  "pheight_rat_height x \<equiv>
-    nat (max (abs (fst (quotient_of x))) (snd (quotient_of x)))"
+  "pheight_rat_height x \<equiv> nat (max \<bar>fst (quotient_of x)\<bar> (snd (quotient_of x)))"
 
 definition pheight_rat_log_height :: "rat \<Rightarrow> real" where
   "pheight_rat_log_height x \<equiv> ln (real (pheight_rat_height x))"
 
 lemma pheight_rat_height_pos [simp]: "0 < pheight_rat_height x"
-  using quotient_of_denom_pos'[of x]
-  by (simp add: pheight_rat_height_def)
+  using quotient_of_denom_pos'[of x] by (simp add: pheight_rat_height_def)
 
 lemma pheight_rat_height_ge_one [simp]: "1 \<le> pheight_rat_height x"
   using pheight_rat_height_pos[of x] by (simp only: Suc_le_eq)
@@ -24,25 +22,25 @@ lemma pheight_rat_log_height_nonneg [simp]: "0 \<le> pheight_rat_log_height x"
 
 lemma pheight_rat_height_Fract:
   assumes "q > 0" "coprime p q"
-  shows "pheight_rat_height (Fract p q) = nat (max (abs p) q)"
+  shows "pheight_rat_height (Fract p q) = nat (max \<bar>p\<bar> q)"
   using assms by (simp add: pheight_rat_height_def quotient_of_Fract)
 
 lemma pheight_rat_log_height_Fract:
   assumes "q > 0" "coprime p q"
-  shows "pheight_rat_log_height (Fract p q) = ln (real (nat (max (abs p) q)))"
+  shows "pheight_rat_log_height (Fract p q) = ln (real (nat (max \<bar>p\<bar> q)))"
   using pheight_rat_height_Fract[OF assms]
   by (simp add: pheight_rat_log_height_def)
 
 section \<open>Coefficient sup norm\<close>
 
 definition pheight_int_coeff_sup :: "int mpoly \<Rightarrow> nat" where
-  "pheight_int_coeff_sup P \<equiv> Max (insert 1 ((\<lambda>c. nat (abs c)) ` coeffs P))"
+  "pheight_int_coeff_sup P \<equiv> Max (insert 1 ((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P))"
 
 lemma pheight_int_coeff_sup_pos [simp]: "0 < pheight_int_coeff_sup P"
 proof -
-  have h: "1 \<le> Max (insert 1 ((\<lambda>c. nat (abs c)) ` coeffs P))"
+  have "1 \<le> Max (insert 1 ((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P))"
     by (rule Max_ge) simp_all
-  show ?thesis using h
+  then show ?thesis
     unfolding pheight_int_coeff_sup_def by linarith
 qed
 
@@ -50,20 +48,22 @@ lemma pheight_int_coeff_sup_ge_one [simp]:
   "1 \<le> pheight_int_coeff_sup P"
   using pheight_int_coeff_sup_pos[of P] by linarith
 
+lemma pheight_coeffs_range:
+  "coeffs P = range (coeff P) - {0}"
+  by (simp add: coeffs.rep_eq Poly_Mapping.range.rep_eq coeff_def)
+
 lemma pheight_int_coeff_sup_coeff:
-  "nat (abs (coeff P I)) \<le> pheight_int_coeff_sup P"
+  "nat \<bar>coeff P I\<bar> \<le> pheight_int_coeff_sup P"
 proof (cases "coeff P I = 0")
   case True
   then show ?thesis by simp
 next
   case False
   then have "coeff P I \<in> coeffs P"
-    by (simp add: coeff_def in_keys_iff coeffs.rep_eq)
-  then have mem: "nat (abs (coeff P I)) \<in> insert 1 ((\<lambda>c. nat (abs c)) ` coeffs P)"
+    by (auto simp: pheight_coeffs_range)
+  then have mem: "nat \<bar>coeff P I\<bar> \<in> insert 1 ((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P)"
     by blast
-  have "nat (abs (coeff P I)) \<le> Max (insert 1 ((\<lambda>c. nat (abs c)) ` coeffs P))"
-    by (rule Max_ge) (use mem in simp_all)
-  then show ?thesis by (simp add: pheight_int_coeff_sup_def)
+  show ?thesis using mem by (simp add: pheight_int_coeff_sup_def)
 qed
 
 section \<open>Projective polynomial height\<close>
@@ -77,22 +77,23 @@ lemma pheight_smult_smult: "smult a (smult b (P::rat mpoly)) = smult (a*b) P"
   by (simp add: smult_conv_mult mult.assoc mult_monom)
 
 lemma pheight_integral_rep_smult:
-  assumes a: "a \<noteq> (0::rat)"
+  assumes "a \<noteq> (0::rat)"
   shows "pheight_integral_rep (smult a P) Q = pheight_integral_rep P Q"
+    (is "?lhs = ?rhs")
 proof (rule iffI)
-  assume rep: "pheight_integral_rep (smult a P) Q"
-  then obtain c :: rat where c: "c \<noteq> 0"
+  assume "?lhs"
+  then obtain c :: rat where "c \<noteq> 0"
     and eq: "replace_coeff of_int Q = smult c (smult a P)"
     by (auto simp: pheight_integral_rep_def)
-  show "pheight_integral_rep P Q"
-    unfolding pheight_integral_rep_def using a c eq
+  show "?rhs"
+    unfolding pheight_integral_rep_def using assms \<open>c \<noteq> 0\<close> eq
     by (intro exI[of _ "c*a"]) (simp add: pheight_smult_smult)
 next
-  assume rep: "pheight_integral_rep P Q"
-  then obtain c :: rat where c: "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
+  assume "?rhs"
+  then obtain c :: rat where "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
     by (auto simp: pheight_integral_rep_def)
-  show "pheight_integral_rep (smult a P) Q"
-    unfolding pheight_integral_rep_def using a c eq
+  show "?lhs"
+    unfolding pheight_integral_rep_def using assms \<open>c \<noteq> 0\<close> eq
     by (intro exI[of _ "c/a"]) (simp add: pheight_smult_smult)
 qed
 
@@ -107,20 +108,20 @@ lemma pheight_rat_clear_denominator:
 proof -
   obtain n d :: int where q: "quotient_of x = (n,d)"
     by (cases "quotient_of x") auto
-  have d: "d > 0" using quotient_of_denom_pos[OF q] .
-  have x: "x = of_int n / of_int d" using quotient_of_div[OF q] .
-  show thesis using that[OF d] x d by simp
+  have "d > 0" using quotient_of_denom_pos[OF q] .
+  have "x = of_int n / of_int d" using quotient_of_div[OF q] .
+  then show thesis using that[OF \<open>d > 0\<close>] \<open>d > 0\<close> by simp
 qed
 
 lemma pheight_clear_monom:
   fixes x :: rat
   shows "\<exists>d::int. d > 0 \<and> (\<exists>Q::int mpoly. replace_coeff of_int Q = smult (of_int d) (monom I x))"
 proof -
-  obtain d n::int where d: "d > 0" and dn: "(of_int d::rat) * x = of_int n"
+  obtain d n::int where "d > 0" and dn: "(of_int d::rat) * x = of_int n"
     by (rule pheight_rat_clear_denominator)
-  have eq: "replace_coeff of_int (monom I n) = smult (of_int d) (monom I x)"
+  have "replace_coeff of_int (monom I n) = smult (of_int d) (monom I x)"
     using dn by (simp add: replace_coeff_monom)
-  show ?thesis using d eq by blast
+  with \<open>d > 0\<close> show ?thesis by blast
 qed
 
 lemma pheight_smult_add:
@@ -141,19 +142,18 @@ lemma pheight_clear_add:
   shows "\<exists>f::int. f>0 \<and> (\<exists>T::int mpoly.
     replace_coeff of_int T = smult (of_int f) (P+R))"
 proof -
-  obtain d :: int and Q :: "int mpoly" where d: "d>0"
+  obtain d :: int and Q :: "int mpoly" where "d>0"
     and Q: "replace_coeff of_int Q = smult (of_int d) P"
     using P by blast
-  obtain e :: int and S :: "int mpoly" where e: "e>0"
+  obtain e :: int and S :: "int mpoly" where "e>0"
     and S: "replace_coeff of_int S = smult (of_int e) R"
     using R by blast
   have comp: "smult a (smult b (F::rat mpoly)) = smult (a*b) F"
     for a b F by (simp add: smult_conv_mult mult.assoc mult_monom)
-  have eq: "replace_coeff of_int (smult e Q + smult d S) = smult (of_int (d*e)) (P+R)"
+  have "replace_coeff of_int (smult e Q + smult d S) = smult (of_int (d*e)) (P+R)"
     using Q S
     by (simp add: replace_coeff_add pheight_cast_smult pheight_smult_add comp mult.commute)
-  show ?thesis
-    using d e eq
+  with \<open>d>0\<close> \<open>e>0\<close> show ?thesis
     by (intro exI[of _ "d*e"] exI[of _ "smult e Q + smult d S"]) auto
 qed
 
@@ -171,11 +171,11 @@ qed
 
 lemma pheight_integral_rep_exists: "\<exists>Q. pheight_integral_rep P Q"
 proof -
-  obtain d::int and Q::"int mpoly" where d: "d>0"
+  obtain d::int and Q::"int mpoly" where "d>0"
     and eq: "replace_coeff of_int Q = smult (of_int d) P"
     using pheight_clear_polynomial[of P] by blast
   show ?thesis
-    unfolding pheight_integral_rep_def using d eq
+    unfolding pheight_integral_rep_def using \<open>d>0\<close> eq
     by (intro exI[of _ Q] exI[of _ "of_int d"]) auto
 qed
 
@@ -237,51 +237,44 @@ lemma pheight_coeffs_eq:
 
 lemma pheight_coeffs_nonempty:
   fixes P :: "int mpoly"
-  assumes p: "P \<noteq> 0"
+  assumes "P \<noteq> 0"
   shows "coeffs P \<noteq> {}"
-proof
-  assume empty: "coeffs P = {}"
-  have ki: "I \<notin> Poly_Mapping.keys (mapping_of P)" for I
-    using empty by (auto simp: pheight_coeffs_eq)
-  have "Poly_Mapping.keys (mapping_of P) = {}"
-    by (rule set_eqI) (simp add: ki)
-  then have "mapping_of P = mapping_of (0::int mpoly)"
-    by (simp add: zero_mpoly.rep_eq)
-  with p show False by (simp add: mapping_of_inject)
+proof -
+  have "mapping_of P \<noteq> 0" using assms by (metis mapping_of_inject zero_mpoly.rep_eq)
+  then obtain I where "I \<in> Poly_Mapping.keys (mapping_of P)" by fastforce
+  then show ?thesis by (auto simp: pheight_coeffs_eq)
 qed
 
 lemma pheight_int_coeff_sup_eq_Max:
   fixes P :: "int mpoly"
-  assumes p: "P \<noteq> 0"
-  shows "pheight_int_coeff_sup P = Max ((\<lambda>c. nat (abs c)) ` coeffs P)"
+  assumes "P \<noteq> 0"
+  shows "pheight_int_coeff_sup P = Max ((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P)"
 proof -
-  obtain c where c: "c \<in> coeffs P"
-    using pheight_coeffs_nonempty[OF p] by blast
-  have cnz: "c \<noteq> 0"
-    using c by (auto simp: coeffs.rep_eq Poly_Mapping.range.rep_eq)
-  have "1 \<le> nat (abs c)" using cnz by simp
-  moreover have "nat (abs c) \<le> Max ((\<lambda>c. nat (abs c)) ` coeffs P)"
-    by (rule Max_ge) (use c in auto)
-  moreover have "((\<lambda>c. nat (abs c)) ` coeffs P) \<noteq> {}"
-    using pheight_coeffs_nonempty[OF p] by auto
-  ultimately show ?thesis
-    by (simp add: pheight_int_coeff_sup_def)
+  obtain c where "c \<in> coeffs P"
+    using pheight_coeffs_nonempty[OF assms] by blast
+  then have "c \<noteq> 0"
+    by (auto simp: pheight_coeffs_range)
+  then have "1 \<le> nat \<bar>c\<bar>" by simp
+  moreover have "nat \<bar>c\<bar> \<le> Max ((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P)"
+    by (rule Max_ge) (use \<open>c \<in> coeffs P\<close> in auto)
+  moreover have "((\<lambda>c. nat \<bar>c\<bar>) ` coeffs P) \<noteq> {}"
+    using pheight_coeffs_nonempty[OF assms] by auto
+  ultimately show ?thesis by (simp add: pheight_int_coeff_sup_def)
 qed
 
 lemma pheight_Max_products:
   fixes A B :: "nat set"
   assumes fa: "finite A" and fb: "finite B"
-    and na: "A \<noteq> {}" and nb: "B \<noteq> {}"
+    and "A \<noteq> {}" and "B \<noteq> {}"
   shows "Max {a*b | a b. a \<in> A \<and> b \<in> B} = Max A * Max B"
 proof (rule Max_eqI)
   have eq: "{a*b | a b. a \<in> A \<and> b \<in> B} = (\<lambda>(a,b). a*b) ` (A \<times> B)" by auto
   show "finite {a*b | a b. a \<in> A \<and> b \<in> B}"
     using fa fb by (simp add: eq)
-  show "y \<le> Max A * Max B"
-    if "y \<in> {a*b | a b. a \<in> A \<and> b \<in> B}" for y
+  show "y \<le> Max A * Max B" if "y \<in> {a*b | a b. a \<in> A \<and> b \<in> B}" for y
     using that fa fb by (auto intro: mult_le_mono Max_ge)
   show "Max A * Max B \<in> {a*b | a b. a \<in> A \<and> b \<in> B}"
-    using Max_in[OF fa na] Max_in[OF fb nb] by blast
+    using Max_in[OF fa \<open>A \<noteq> {}\<close>] Max_in[OF fb \<open>B \<noteq> {}\<close>] by blast
 qed
 
 lemma pheight_coeffs_disjoint_mult:
@@ -289,31 +282,31 @@ lemma pheight_coeffs_disjoint_mult:
   assumes disj: "vars P \<inter> vars Q = {}"
   shows "coeffs (P*Q) = {a*b | a b. a \<in> coeffs P \<and> b \<in> coeffs Q}"  (is "?L = ?R")
 proof (intro equalityI subsetI)
-  fix c assume c: "c \<in> ?L"
+  fix c assume "c \<in> ?L"
   then obtain K where K: "K \<in> Poly_Mapping.keys (mapping_of (P*Q))"  "c = coeff (P*Q) K"
     by (auto simp: pheight_coeffs_eq)
   obtain I J where i: "I \<in> Poly_Mapping.keys (mapping_of P)"
         and j: "J \<in> Poly_Mapping.keys (mapping_of Q)"
-        and k: "K = I+J"
+        and "K = I+J"
     using K Poly_Mapping.keys_mult [of "mapping_of P" "mapping_of Q"]
     by (auto simp: times_mpoly.rep_eq)
-  have cpq: "coeff (P*Q) K = coeff P I * coeff Q J"
-    using k pjet_disjoint_prod_coeff[OF disj i j] by simp
-  show "c \<in> ?R"
-    using K cpq i j by (auto simp: pheight_coeffs_eq)
+  have "coeff (P*Q) K = coeff P I * coeff Q J"
+    using \<open>K = I+J\<close> pjet_disjoint_prod_coeff[OF disj i j] by simp
+  with K i j show "c \<in> ?R"
+    by (auto simp: pheight_coeffs_eq)
 next
   fix c assume "c \<in> {a*b | a b. a \<in> coeffs P \<and> b \<in> coeffs Q}"
-  then obtain a b where a: "a \<in> coeffs P" and b: "b \<in> coeffs Q" and c: "c = a*b" by blast
-  obtain I J where i: "I \<in> Poly_Mapping.keys (mapping_of P)" and ai: "a = coeff P I"
-    and j: "J \<in> Poly_Mapping.keys (mapping_of Q)" and bj: "b = coeff Q J"
-    using a b by (auto simp: pheight_coeffs_eq)
+  then obtain a b where "a \<in> coeffs P" and "b \<in> coeffs Q" and "c = a*b" by blast
+  obtain I J where i: "I \<in> Poly_Mapping.keys (mapping_of P)" and "a = coeff P I"
+    and j: "J \<in> Poly_Mapping.keys (mapping_of Q)" and "b = coeff Q J"
+    using \<open>a \<in> coeffs P\<close> \<open>b \<in> coeffs Q\<close> by (auto simp: pheight_coeffs_eq)
   have "coeff (P*Q) (I+J) \<noteq> 0"
     using pjet_disjoint_prod_coeff[OF disj] i j
     by (simp add: coeff_def in_keys_iff)
   then have k: "I+J \<in> Poly_Mapping.keys (mapping_of (P*Q))"
     by (simp add: coeff_def in_keys_iff)
   have "coeff (P*Q) (I+J) = c"
-    using c ai bj pjet_disjoint_prod_coeff[OF disj] i j by simp
+    using \<open>c = a*b\<close> \<open>a = coeff P I\<close> \<open>b = coeff Q J\<close> pjet_disjoint_prod_coeff[OF disj] i j by simp
   then show "c \<in> ?L"
     using k by (auto simp: pheight_coeffs_eq)
 qed
@@ -349,8 +342,7 @@ lemma pheight_primitive_disjoint_mult:
   fixes P Q :: "int mpoly"
   assumes "vars P \<inter> vars Q = {}" and "primitive P" and "primitive Q"
   shows "primitive (P*Q)"
-  using assms
-  by (simp add: primitive_def pheight_content_disjoint_mult)
+  using assms by (simp add: primitive_def pheight_content_disjoint_mult)
 
 lemma pheight_int_coeff_sup_disjoint_mult:
   fixes P Q :: "int mpoly"
@@ -358,17 +350,17 @@ lemma pheight_int_coeff_sup_disjoint_mult:
     and p: "P \<noteq> 0" and q: "Q \<noteq> 0"
   shows "pheight_int_coeff_sup (P*Q) = pheight_int_coeff_sup P * pheight_int_coeff_sup Q"
 proof -
-  let ?A = "(\<lambda>c. nat (abs c)) ` coeffs P"
-  let ?B = "(\<lambda>c. nat (abs c)) ` coeffs Q"
-  have eq: "(\<lambda>c. nat (abs c)) ` coeffs (P*Q) = {a*b | a b. a \<in> ?A \<and> b \<in> ?B}"
+  let ?A = "(\<lambda>c. nat \<bar>c\<bar>) ` coeffs P"
+  let ?B = "(\<lambda>c. nat \<bar>c\<bar>) ` coeffs Q"
+  have eq: "(\<lambda>c. nat \<bar>c\<bar>) ` coeffs (P*Q) = {a*b | a b. a \<in> ?A \<and> b \<in> ?B}"
     by (force simp: pheight_coeffs_disjoint_mult[OF disj] nat_abs_mult_distrib)
-  have finA: "finite ?A" and finB: "finite ?B" by auto
-  have neA: "?A \<noteq> {}" and neB: "?B \<noteq> {}"
+  have "finite ?A" and "finite ?B" by auto
+  have "?A \<noteq> {}" and "?B \<noteq> {}"
     using pheight_coeffs_nonempty[OF p] pheight_coeffs_nonempty[OF q] by auto
-  have pq: "P*Q \<noteq> 0" using p q by auto
+  have "P*Q \<noteq> 0" using p q by auto
   show ?thesis
-    using pheight_Max_products[OF finA finB neA neB] eq
-    by (simp add: pheight_int_coeff_sup_eq_Max[OF pq]
+    using pheight_Max_products[OF \<open>finite ?A\<close> \<open>finite ?B\<close> \<open>?A \<noteq> {}\<close> \<open>?B \<noteq> {}\<close>] eq
+    by (simp add: pheight_int_coeff_sup_eq_Max[OF \<open>P*Q \<noteq> 0\<close>]
       pheight_int_coeff_sup_eq_Max[OF p] pheight_int_coeff_sup_eq_Max[OF q])
 qed
 
@@ -379,27 +371,14 @@ lemma pheight_coeff_sdiv:
   shows "coeff (sdiv d P) I = coeff P I div d"
   by (simp add: coeff_def sdiv.rep_eq Poly_Mapping.map.rep_eq when_def)
 
-lemma pheight_coeff_smult:
-  fixes P :: "int mpoly"
-  shows "coeff (smult d P) I = d * coeff P I"
-  by (simp add: coeff_def smult.rep_eq Poly_Mapping.map.rep_eq when_def)
-
-lemma pheight_coeff_zero:
-  "coeff (0::int mpoly) I = 0"
-  by (simp add: coeff_def zero_mpoly.rep_eq)
-
 lemma pheight_smult_nonzero:
-  fixes P :: "int mpoly"
-  assumes d: "d \<noteq> 0" and p: "P \<noteq> 0"
+  fixes P :: "'a::semiring_no_zero_divisors mpoly"
+  assumes "d \<noteq> 0" and "P \<noteq> 0"
   shows "smult d P \<noteq> 0"
-proof
-  assume z: "smult d P = 0"
-  have "coeff P I = 0" for I
-    using arg_cong[OF z, of "\<lambda>P. coeff P I"] pheight_coeff_zero[of I] d
-    by (simp add: pheight_coeff_smult)
-  then have "P = 0" using pheight_coeff_zero
-    by (simp add: coeff_eq[symmetric] fun_eq_iff)
-  then show False using p by simp
+proof -
+  obtain I where "coeff P I \<noteq> 0" using \<open>P \<noteq> 0\<close> coeff_all_0 by blast
+  then have "coeff (smult d P) I \<noteq> 0" using \<open>d \<noteq> 0\<close> by (simp add: pjet_coeff_smult)
+  then show ?thesis by (auto simp: coeff_def zero_mpoly.rep_eq)
 qed
 
 lemma pheight_content_dvd_coeff:
@@ -410,58 +389,54 @@ lemma pheight_content_dvd_coeff:
 
 lemma pheight_content_sdiv:
   fixes P :: "int mpoly"
-  shows "smult (Gcd (coeffs P))
-    (sdiv (Gcd (coeffs P)) P) = P"
+  shows "smult (Gcd (coeffs P)) (sdiv (Gcd (coeffs P)) P) = P"
   by (simp add: coeff_eq[symmetric] fun_eq_iff
-    pheight_coeff_smult pheight_coeff_sdiv pheight_content_dvd_coeff)
+    pjet_coeff_smult pheight_coeff_sdiv pheight_content_dvd_coeff)
 
 lemma pheight_keys_smult:
   fixes P :: "int mpoly"
-  assumes d: "d \<noteq> 0"
+  assumes "d \<noteq> 0"
   shows "Poly_Mapping.keys (mapping_of (smult d P)) = Poly_Mapping.keys (mapping_of P)"
-  using d by (auto simp: in_keys_iff coeff_def[symmetric] pheight_coeff_smult)
+  using assms by (auto simp: in_keys_iff coeff_def[symmetric] pjet_coeff_smult)
 
 lemma pheight_coeffs_smult:
   fixes P :: "int mpoly"
-  assumes d: "d \<noteq> 0"
+  assumes "d \<noteq> 0"
   shows "coeffs (smult d P) = ((*) d) ` coeffs P"
-  by (auto simp: pheight_coeffs_eq pheight_coeff_smult pheight_keys_smult[OF d])
+  by (auto simp: pheight_coeffs_eq pjet_coeff_smult pheight_keys_smult[OF assms])
 
 lemma pheight_content_pos:
   fixes P :: "int mpoly"
-  assumes p: "P \<noteq> 0"
+  assumes "P \<noteq> 0"
   shows "0 < Gcd (coeffs P)"
 proof -
-  obtain c where c: "c \<in> coeffs P"
-    using pheight_coeffs_nonempty[OF p] by blast
-  have cnz: "c \<noteq> 0" using c
-    by (auto simp: coeffs.rep_eq Poly_Mapping.range.rep_eq)
-  have "Gcd (coeffs P) \<noteq> 0"
-    using Gcd_dvd[OF c] cnz by auto
+  obtain c where "c \<in> coeffs P"
+    using pheight_coeffs_nonempty[OF assms] by blast
+  then have "c \<noteq> 0"
+    by (auto simp: pheight_coeffs_range)
+  then have "Gcd (coeffs P) \<noteq> 0"
+    using Gcd_dvd[OF \<open>c \<in> coeffs P\<close>] by auto
   moreover have "0 \<le> Gcd (coeffs P)"
-    using normalize_Gcd[of "coeffs P"]
-    by (metis abs_ge_zero normalize_int_def)
+    using normalize_Gcd[of "coeffs P"] by (metis abs_ge_zero normalize_int_def)
   ultimately show ?thesis by linarith
 qed
 
 lemma pheight_sdiv_primitive:
   fixes P :: "int mpoly"
-  assumes p: "P \<noteq> 0"
+  assumes "P \<noteq> 0"
   shows "primitive (sdiv (Gcd (coeffs P)) P)"
 proof -
   let ?d = "Gcd (coeffs P)"
-  have d: "0 < ?d" by (rule pheight_content_pos[OF p])
-  have eq: "P = smult ?d (sdiv ?d P)"
+  have d: "0 < ?d" by (rule pheight_content_pos[OF assms])
+  have "Gcd (coeffs P) = Gcd (coeffs (smult ?d (sdiv ?d P)))"
     using pheight_content_sdiv by simp
-  have h: "Gcd (coeffs P) = Gcd (coeffs (smult ?d (sdiv ?d P)))"
-    using eq by simp
-  have gcd: "?d = normalize (?d * Gcd (coeffs (sdiv ?d P)))"
-    using h d by (simp only: pheight_coeffs_smult Gcd_mult)
-  have "?d * 1 = ?d * Gcd (coeffs (sdiv ?d P))"
-    using gcd d Gcd_int_greater_eq_0 by simp
-  then have g1: "Gcd (coeffs (sdiv ?d P)) = 1"
+  with d have "?d = normalize (?d * Gcd (coeffs (sdiv ?d P)))"
+    by (simp only: pheight_coeffs_smult Gcd_mult)
+  with d Gcd_int_greater_eq_0 have "?d * 1 = ?d * Gcd (coeffs (sdiv ?d P))"
+    by simp
+  then have "Gcd (coeffs (sdiv ?d P)) = 1"
     using d by (simp only: mult_left_cancel)
-  show ?thesis using g1 by (simp add: primitive_def)
+  then show ?thesis by (simp add: primitive_def)
 qed
 
 lemma pheight_Max_scale:
@@ -472,87 +447,87 @@ lemma pheight_Max_scale:
 
 lemma pheight_int_coeff_sup_smult:
   fixes P :: "int mpoly"
-  assumes d: "d \<noteq> 0" and p: "P \<noteq> 0"
-  shows "pheight_int_coeff_sup (smult d P) = nat (abs d) * pheight_int_coeff_sup P"
+  assumes "d \<noteq> 0" and "P \<noteq> 0"
+  shows "pheight_int_coeff_sup (smult d P) = nat \<bar>d\<bar> * pheight_int_coeff_sup P"
 proof -
-  have dp: "smult d P \<noteq> 0"
-    by (rule pheight_smult_nonzero[OF d p])
-  let ?A = "(\<lambda>c. nat (abs c)) ` coeffs P"
-  have eq: "(\<lambda>c. nat (abs c)) ` coeffs (smult d P) = ((*) (nat (abs d))) ` ?A"
-    by (simp add: pheight_coeffs_smult[OF d] image_image nat_abs_mult_distrib)
-  have fin: "finite ?A" by simp
-  have ne: "?A \<noteq> {}"
-    using pheight_coeffs_nonempty[OF p] by simp
+  have "smult d P \<noteq> 0"
+    by (rule pheight_smult_nonzero[OF assms])
+  let ?A = "(\<lambda>c. nat \<bar>c\<bar>) ` coeffs P"
+  have eq: "(\<lambda>c. nat \<bar>c\<bar>) ` coeffs (smult d P) = ((*) (nat \<bar>d\<bar>)) ` ?A"
+    by (simp add: pheight_coeffs_smult[OF \<open>d \<noteq> 0\<close>] image_image nat_abs_mult_distrib)
+  have "finite ?A" by simp
+  have "?A \<noteq> {}"
+    using pheight_coeffs_nonempty[OF \<open>P \<noteq> 0\<close>] by simp
   show ?thesis
-    using eq pheight_Max_scale[OF fin ne, of "nat (abs d)"]
-    by (simp add: pheight_int_coeff_sup_eq_Max[OF dp] pheight_int_coeff_sup_eq_Max[OF p])
+    using eq pheight_Max_scale[OF \<open>finite ?A\<close> \<open>?A \<noteq> {}\<close>, of "nat \<bar>d\<bar>"]
+    by (simp add: pheight_int_coeff_sup_eq_Max[OF \<open>smult d P \<noteq> 0\<close>]
+        pheight_int_coeff_sup_eq_Max[OF \<open>P \<noteq> 0\<close>])
 qed
 
 lemma pheight_primitive_scalar_integral:
   fixes P Q :: "int mpoly" and c :: rat
-  assumes prim: "primitive P"
+  assumes "primitive P"
     and eq: "replace_coeff of_int Q = smult c (replace_coeff of_int P)"
   shows "\<exists>z::int. c = of_int z"
 proof -
   obtain a b :: int where quot: "quotient_of c = (a,b)" and ceq: "c = of_int a / of_int b"
     by (metis prod.collapse quotient_of_div)
-  have bp: "b > 0" by (rule quotient_of_denom_pos[OF quot])
+  have "b > 0" by (rule quotient_of_denom_pos[OF quot])
   have coef: "of_int (coeff Q I) = c * of_int (coeff P I)" for I
-    by (metis coeff_replace_coeff of_int_0 pjet_coeff_smult_rat eq)
-  have rat: "(of_int (b * coeff Q I)::rat) =
-    of_int (a * coeff P I)" for I
-    using coef[of I] ceq bp by (simp add: field_simps)
-  have dvd: "b dvd coeff P I" for I
+    by (metis coeff_replace_coeff of_int_0 pjet_coeff_smult eq)
+  have rat: "(of_int (b * coeff Q I)::rat) = of_int (a * coeff P I)" for I
+    using coef[of I] ceq \<open>b > 0\<close> by (simp add: field_simps)
+  have "b dvd coeff P I" for I
   proof -
-    have ieq: "b * coeff Q I = a * coeff P I"
-      using rat[of I] by (metis of_int_eq_iff)
-    have "b dvd a * coeff P I"
-      using ieq by (metis dvd_triv_left)
+    have "b dvd a * coeff P I" using rat by (metis of_int_eq_iff dvd_triv_left)
     then show ?thesis using quotient_of_coprime[OF quot]
       by (simp add: coprime_commute coprime_dvd_mult_right_iff)
   qed
-  have gcd: "b dvd Gcd (coeffs P)"
-  using dvd by (smt (cvc5, trigger_multi) Gcd_greatest mem_Collect_eq pheight_coeffs_eq)
-  have b1: "b = 1" using gcd prim bp
+  then have "b dvd Gcd (coeffs P)"
+  by (smt (cvc5, trigger_multi) Gcd_greatest mem_Collect_eq pheight_coeffs_eq)
+  with \<open>primitive P\<close> \<open>b > 0\<close> have "b = 1"
     by (simp add: primitive_def)
-  show ?thesis using ceq b1 by auto
+  with ceq show ?thesis by auto
 qed
 
 lemma pheight_cast_smult_inject:
   fixes P Q :: "int mpoly"
   assumes "replace_coeff of_int Q = smult (of_int z::rat) (replace_coeff of_int P)"
   shows "Q = smult z P"
-  by (metis (no_types, lifting) ext assms coeff_eq of_int_eq_iff pheight_cast_smult of_int_0 coeff_replace_coeff)
+  by (metis (no_types, lifting) ext assms coeff_eq of_int_eq_iff
+      pheight_cast_smult of_int_0 coeff_replace_coeff)
 
 lemma pheight_proj_height_cast_primitive:
   fixes P :: "int mpoly"
-  assumes p: "P \<noteq> 0" and prim: "primitive P"
+  assumes "P \<noteq> 0" and "primitive P"
   shows "pheight_proj_height (replace_coeff of_int P) = pheight_int_coeff_sup P"
+    (is "?lhs = _")
 proof (intro pheight_proj_height_cast antisym)
   show "pheight_int_coeff_sup P \<le> pheight_proj_height (replace_coeff of_int P)"
   proof -
     obtain Q where rep: "pheight_integral_rep (replace_coeff of_int P) Q"
-      and min: "pheight_int_coeff_sup Q = pheight_proj_height (replace_coeff of_int P)"
+      and min: "pheight_int_coeff_sup Q = ?lhs"
       using pheight_proj_height_attained by blast
-    obtain c::rat where cnz: "c \<noteq> 0"
+    obtain c::rat where "c \<noteq> 0"
       and eq: "replace_coeff of_int Q = smult c (replace_coeff of_int P)"
       using rep by (auto simp: pheight_integral_rep_def)
-    obtain z::int where cz: "c = of_int z"
-      using pheight_primitive_scalar_integral[OF prim eq] by blast
-    have qeq: "Q = smult z P"
-      using pheight_cast_smult_inject[of Q z P] eq cz by simp
-    have one: "1 \<le> nat \<bar>z\<bar>" using cnz cz by simp
-    have finaleq: "pheight_proj_height (replace_coeff of_int P) = nat \<bar>z\<bar> * pheight_int_coeff_sup P"
-      using cnz cz min p qeq by (metis of_int_0 pheight_int_coeff_sup_smult)
+    obtain z::int where "c = of_int z"
+      using pheight_primitive_scalar_integral[OF \<open>primitive P\<close> eq] by blast
+    then have "Q = smult z P"
+      using pheight_cast_smult_inject[of Q z P] eq by simp
+    have one: "1 \<le> nat \<bar>z\<bar>" using \<open>c \<noteq> 0\<close> \<open>c = of_int z\<close> by simp
+    have finaleq: "?lhs = nat \<bar>z\<bar> * pheight_int_coeff_sup P"
+      using \<open>c \<noteq> 0\<close> \<open>c = of_int z\<close> min \<open>P \<noteq> 0\<close> \<open>Q = smult z P\<close>
+      by (metis of_int_0 pheight_int_coeff_sup_smult)
     show ?thesis using one by (simp add: finaleq)
   qed
 qed
 
 lemma pheight_vars_smult_rat:
   fixes P :: "rat mpoly"
-  assumes c: "c \<noteq> 0"
+  assumes "c \<noteq> 0"
   shows "vars (smult c P) = vars P"
-  using c by (auto simp: vars_def coeff_keys pjet_coeff_smult_rat)
+  using assms by (auto simp: vars_def coeff_keys pjet_coeff_smult)
 
 lemma pheight_vars_cast:
   fixes P :: "int mpoly"
@@ -564,119 +539,100 @@ lemma pheight_cast_nonzero:
   assumes "P \<noteq> 0"
   shows "(replace_coeff of_int P :: rat mpoly) \<noteq> 0"
 proof
-  assume z: "(replace_coeff of_int P :: rat mpoly) = 0"
-  have eq: "(replace_coeff of_int P :: rat mpoly) = smult 0 (replace_coeff of_int 0)"
-    using z by simp
+  assume "(replace_coeff of_int P :: rat mpoly) = 0"
+  then have "(replace_coeff of_int P :: rat mpoly) = smult 0 (replace_coeff of_int 0)"
+    by simp
   then have "P = 0"
     by (metis pheight_cast_smult_inject mult_eq_0_iff of_int_0 smult_conv_mult)
   then show False using assms by simp
 qed
 
-lemma pheight_smult_nonzero_rat:
-  fixes P :: "rat mpoly"
-  assumes c: "c \<noteq> 0" and p: "P \<noteq> 0"
-  shows "smult c P \<noteq> 0"
-proof -
-  have mz: "coeff (monom 0 c) 0 = c"
-    by (simp add: coeff_monom)
-  have zz: "coeff 0 0 = 0"
-    by (simp add: coeff_def zero_mpoly.rep_eq)
-  have "monom 0 c \<noteq> 0"
-    using mz zz c by auto
-  then show ?thesis using p
-    by (simp add: smult_conv_mult)
-qed
-
 lemma pheight_integral_rep_sdiv:
   fixes P :: "rat mpoly" and Q :: "int mpoly"
-  assumes rep: "pheight_integral_rep P Q" and q: "Q \<noteq> 0"
+  assumes rep: "pheight_integral_rep P Q" and "Q \<noteq> 0"
   shows "pheight_integral_rep P (sdiv (Gcd (coeffs Q)) Q)"
 proof -
   let ?d = "Gcd (coeffs Q)"
   let ?V = "sdiv ?d Q"
-  obtain c::rat where c: "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
+  obtain c::rat where "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
     using rep by (auto simp: pheight_integral_rep_def)
-  have d: "?d \<noteq> 0"
-    using pheight_content_pos[OF q] by linarith
-  have h: "(replace_coeff of_int (smult ?d ?V) :: rat mpoly) = replace_coeff of_int Q"
+  have "?d \<noteq> 0"
+    using pheight_content_pos[OF \<open>Q \<noteq> 0\<close>] by linarith
+  have "(replace_coeff of_int (smult ?d ?V) :: rat mpoly) = replace_coeff of_int Q"
     using pheight_content_sdiv[of Q] by (rule arg_cong)
-  have h2: "(replace_coeff of_int (smult ?d ?V) :: rat mpoly) =
+  moreover have "(replace_coeff of_int (smult ?d ?V) :: rat mpoly) =
     smult (of_int ?d) (replace_coeff of_int ?V)"
     by (rule pheight_cast_smult)
-  have eq2: "(replace_coeff of_int Q :: rat mpoly) =
+  ultimately have eq2: "(replace_coeff of_int Q :: rat mpoly) =
     smult (of_int ?d) (replace_coeff of_int ?V)"
-    using h h2 by simp
-  have smult1: "smult 1 X = X"
-    for X :: "rat mpoly"
+    by simp
+  have smult1: "smult 1 X = X" for X :: "rat mpoly"
     by (simp add: smult_conv_mult)
-  have scaled: "smult (inverse (of_int ?d)) (replace_coeff of_int Q :: rat mpoly) = replace_coeff of_int ?V"
-    using arg_cong[OF eq2, of "smult (inverse (of_int ?d))"] d
+  have "smult (inverse (of_int ?d)) (replace_coeff of_int Q :: rat mpoly) =
+      replace_coeff of_int ?V"
+    using arg_cong[OF eq2, of "smult (inverse (of_int ?d))"] \<open>?d \<noteq> 0\<close>
     by (simp add: pheight_smult_smult smult1)
-  have eq3: "(replace_coeff of_int ?V :: rat mpoly) = smult (c / of_int ?d) P"
-    using scaled eq
+  with eq have "(replace_coeff of_int ?V :: rat mpoly) = smult (c / of_int ?d) P"
     by (simp add: pheight_smult_smult divide_inverse mult.commute)
-  have cd: "c / of_int ?d \<noteq> 0" using c d by simp
-  show ?thesis unfolding pheight_integral_rep_def
-    using cd eq3 by blast
+  moreover have "c / of_int ?d \<noteq> 0" using \<open>c \<noteq> 0\<close> \<open>?d \<noteq> 0\<close> by simp
+  ultimately show ?thesis unfolding pheight_integral_rep_def by blast
 qed
 
 lemma pheight_primitive_rep_exists:
   fixes P :: "rat mpoly"
-  assumes p: "P \<noteq> 0"
+  assumes "P \<noteq> 0"
   shows "\<exists>Q::int mpoly. pheight_integral_rep P Q \<and> Q \<noteq> 0 \<and> primitive Q"
 proof -
   obtain Q::"int mpoly" where rep: "pheight_integral_rep P Q"
     using pheight_integral_rep_exists[of P] by blast
-  obtain c::rat where c: "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
-    using rep by (auto simp: pheight_integral_rep_def)
-  have cast0: "(replace_coeff of_int (0::int mpoly) :: rat mpoly) = 0"
+  then obtain c::rat where "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
+    by (auto simp: pheight_integral_rep_def)
+  have "(replace_coeff of_int (0::int mpoly) :: rat mpoly) = 0"
     using replace_coeff_monom[of of_int 0 0] by simp
-  have q: "Q \<noteq> 0"
-    using eq pheight_smult_nonzero_rat[OF c p] cast0 by auto
-  have v: "sdiv (Gcd (coeffs Q)) Q \<noteq> 0"
-    using q pheight_content_sdiv[of Q] by (auto simp: smult_conv_mult)
-  show ?thesis using pheight_integral_rep_sdiv[OF rep q] pheight_sdiv_primitive[OF q] v by blast
+  then have "Q \<noteq> 0"
+    using eq pheight_smult_nonzero[OF \<open>c \<noteq> 0\<close> assms] by auto
+  then have "sdiv (Gcd (coeffs Q)) Q \<noteq> 0"
+    using pheight_content_sdiv[of Q] by (auto simp: smult_conv_mult)
+  then show ?thesis
+    using pheight_integral_rep_sdiv[OF rep \<open>Q \<noteq> 0\<close>]
+      pheight_sdiv_primitive[OF \<open>Q \<noteq> 0\<close>] by blast
 qed
 
 lemma pheight_proj_height_primitive_rep:
   fixes P :: "rat mpoly" and Q :: "int mpoly"
-  assumes p: "P \<noteq> 0" and q: "Q \<noteq> 0" and prim: "primitive Q" and rep: "pheight_integral_rep P Q"
+  assumes "P \<noteq> 0" and "Q \<noteq> 0" and "primitive Q" and rep: "pheight_integral_rep P Q"
   shows "pheight_proj_height P = pheight_int_coeff_sup Q"
 proof -
-  obtain c::rat where c: "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
+  obtain c::rat where "c \<noteq> 0" and eq: "replace_coeff of_int Q = smult c P"
     using rep by (auto simp: pheight_integral_rep_def)
-  have h: "pheight_proj_height (replace_coeff of_int Q) = pheight_proj_height P"
-    using eq pheight_proj_height_smult[OF c, of P] by simp
-  show ?thesis
-    using h pheight_proj_height_cast_primitive[OF q prim] by simp
+  have "pheight_proj_height (replace_coeff of_int Q) = pheight_proj_height P"
+    using eq pheight_proj_height_smult[OF \<open>c \<noteq> 0\<close>, of P] by simp
+  then show ?thesis
+    using pheight_proj_height_cast_primitive[OF \<open>Q \<noteq> 0\<close> \<open>primitive Q\<close>] by simp
 qed
-
-lemma pheight_cast_mult:
-  fixes P Q :: "int mpoly"
-  shows "(replace_coeff of_int (P*Q) :: rat mpoly) =replace_coeff of_int P * replace_coeff of_int Q"
-  by (rule pjet_replace_coeff_mult) simp_all
 
 lemma pheight_integral_rep_mult:
   fixes P Q :: "rat mpoly" and U V :: "int mpoly"
   assumes "pheight_integral_rep P U" "pheight_integral_rep Q V"
   shows "pheight_integral_rep (P*Q) (U*V)"
 proof -
-  obtain c d where c: "c \<noteq> 0" and ceq: "replace_coeff of_int U = smult c P"
-    and d: "d \<noteq> 0" and deq: "replace_coeff of_int V = smult d Q"
+  obtain c d where "c \<noteq> 0" and ceq: "replace_coeff of_int U = smult c P"
+    and "d \<noteq> 0" and deq: "replace_coeff of_int V = smult d Q"
     using assms by (auto simp: pheight_integral_rep_def)
   have eq: "(replace_coeff of_int (U*V) :: rat mpoly) = smult (c*d) (P*Q)"
     using ceq deq
-    by (simp add: pheight_cast_mult mult_smult_left smult_conv_mult mult_monom algebra_simps)
-  have cd: "c*d \<noteq> 0" using c d by simp
+    by (simp add: pjet_replace_coeff_mult mult_smult_left smult_conv_mult mult_monom algebra_simps)
+  have "c*d \<noteq> 0" using \<open>c \<noteq> 0\<close> \<open>d \<noteq> 0\<close> by simp
   show ?thesis unfolding pheight_integral_rep_def
-    using cd eq by blast
+    using \<open>c*d \<noteq> 0\<close> eq by blast
 qed
 
 lemma pheight_vars_integral_rep:
   fixes P :: "rat mpoly" and U :: "int mpoly"
   assumes "pheight_integral_rep P U"
   shows "vars U = vars P"
-using assms by (metis pheight_integral_rep_def pheight_vars_cast pheight_vars_smult_rat)
+using assms
+by (metis pheight_integral_rep_def pheight_vars_cast pheight_vars_smult_rat)
 
 lemma pheight_proj_height_disjoint_mult:
   fixes P Q :: "rat mpoly"
@@ -686,33 +642,33 @@ lemma pheight_proj_height_disjoint_mult:
 proof -
   obtain U::"int mpoly" where
     urep: "pheight_integral_rep P U" and u: "U \<noteq> 0"
-    and uprim: "primitive U"
+    and "primitive U"
     using pheight_primitive_rep_exists[OF p] by blast
   obtain V::"int mpoly" where
     vrep: "pheight_integral_rep Q V" and v: "V \<noteq> 0"
-    and vprim: "primitive V"
+    and "primitive V"
     using pheight_primitive_rep_exists[OF q] by blast
   have duv: "vars U \<inter> vars V = {}"
-    using disj pheight_vars_integral_rep[OF urep] pheight_vars_integral_rep[OF vrep] by simp
+    using disj pheight_vars_integral_rep[OF urep] pheight_vars_integral_rep[OF vrep]
+    by simp
   have uvprim: "primitive (U*V)"
-    by (rule pheight_primitive_disjoint_mult[OF duv uprim vprim])
+    by (rule pheight_primitive_disjoint_mult[OF duv \<open>primitive U\<close> \<open>primitive V\<close>])
   have uvrep: "pheight_integral_rep (P*Q) (U*V)"
     by (rule pheight_integral_rep_mult[OF urep vrep])
-  have h1: "pheight_proj_height (P*Q) = pheight_int_coeff_sup (U*V)"
+  have "pheight_proj_height (P*Q) = pheight_int_coeff_sup (U*V)"
     by (simp add: p q pheight_proj_height_primitive_rep u uvprim uvrep v)
-  have h2: "pheight_proj_height P = pheight_int_coeff_sup U"
-    by (rule pheight_proj_height_primitive_rep[OF p u uprim urep])
-  have h3: "pheight_proj_height Q = pheight_int_coeff_sup V"
-    by (rule pheight_proj_height_primitive_rep[OF q v vprim vrep])
-  show ?thesis
-    using h1 h2 h3 pheight_int_coeff_sup_disjoint_mult[OF duv u v]
-    by simp
+  moreover have "pheight_proj_height P = pheight_int_coeff_sup U"
+    by (rule pheight_proj_height_primitive_rep[OF p u \<open>primitive U\<close> urep])
+  moreover have "pheight_proj_height Q = pheight_int_coeff_sup V"
+    by (rule pheight_proj_height_primitive_rep[OF q v \<open>primitive V\<close> vrep])
+  ultimately show ?thesis
+    using pheight_int_coeff_sup_disjoint_mult[OF duv u v] by simp
 qed
 
 lemma pheight_proj_log_height_disjoint_mult:
   fixes P Q :: "rat mpoly"
-  assumes p: "P \<noteq> 0" and q: "Q \<noteq> 0"
-    and disj: "vars P \<inter> vars Q = {}"
+  assumes "P \<noteq> 0" and "Q \<noteq> 0"
+    and "vars P \<inter> vars Q = {}"
   shows "pheight_proj_log_height (P*Q) = pheight_proj_log_height P + pheight_proj_log_height Q"
   using pheight_proj_height_disjoint_mult[OF assms]
     pheight_proj_height_ge_one[of P]
@@ -721,8 +677,8 @@ lemma pheight_proj_log_height_disjoint_mult:
 
 lemma pheight_proj_log_height_disjoint_factor_le:
   fixes P Q :: "rat mpoly"
-  assumes p: "P \<noteq> 0" and q: "Q \<noteq> 0"
-    and disj: "vars P \<inter> vars Q = {}"
+  assumes "P \<noteq> 0" and "Q \<noteq> 0"
+    and "vars P \<inter> vars Q = {}"
   shows "pheight_proj_log_height P \<le> pheight_proj_log_height (P*Q)"
   using pheight_proj_log_height_disjoint_mult[OF assms]
     pheight_proj_log_height_nonneg[of Q]

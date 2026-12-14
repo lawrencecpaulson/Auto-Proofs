@@ -18,6 +18,15 @@ lemma finite_pjet_exponent_box [simp]:
   "finite (pjet_exponent_box m r)"
   unfolding pjet_exponent_box_def by (intro finite_imageI finite_PiE) auto
 
+lemma pjet_lookup_truncated:
+  "Poly_Mapping.lookup (Abs_poly_mapping (\<lambda>v. if v < (m::nat) then f v else 0)) w =
+    (if w < m then f w else 0)"
+proof -
+  have "finite {v. (if v < m then f v else 0) \<noteq> 0}"
+    by (rule finite_subset[of _ "{..<m}"]) auto
+  then show ?thesis by simp
+qed
+
 lemma pjet_exponent_boxI:
   assumes vars: "Poly_Mapping.keys I \<subseteq> {..<m}"
     and bound: "\<And>v. v < m \<Longrightarrow> Poly_Mapping.lookup I v \<le> r v"
@@ -26,10 +35,9 @@ proof -
   let ?f = "restrict (Poly_Mapping.lookup I) {..<m}"
   have fmem: "?f \<in> (\<Pi>\<^sub>E v \<in> {..<m}. {..r v})"
     using bound by (auto simp: PiE_def)
-  have fin: "finite {v. (if v < m then ?f v else 0) \<noteq> 0}"
-    by (rule finite_subset[of _ "{..<m}"]) auto
   have "I = Abs_poly_mapping (\<lambda>v. if v < m then ?f v else 0)"
-    using fin keys.rep_eq subsetD vars by (intro Poly_Mapping.poly_mapping_eqI) fastforce
+    using vars by (intro Poly_Mapping.poly_mapping_eqI)
+      (auto simp: pjet_lookup_truncated in_keys_iff)
   then show ?thesis
     unfolding pjet_exponent_box_def
     using fmem by blast
@@ -40,17 +48,17 @@ lemma pjet_exponent_boxD:
   shows "Poly_Mapping.keys I \<subseteq> {..<m}"
     "\<And>v. v < m \<Longrightarrow> Poly_Mapping.lookup I v \<le> r v"
 proof -
-  obtain f where f:
-    "f \<in> (\<Pi>\<^sub>E v \<in> {..<m}. {..r v})"
-    "I = Abs_poly_mapping (\<lambda>v. if v < m then f v else 0)"
+  obtain f where f: "f \<in> (\<Pi>\<^sub>E v \<in> {..<m}. {..r v})"
+    and I: "I = Abs_poly_mapping (\<lambda>v. if v < m then f v else 0)"
     using assms by (auto simp: pjet_exponent_box_def)
-  have fin: "finite {v. (if v < m then f v else 0) \<noteq> 0}"
-    by (rule finite_subset[of _ "{..<m}"]) auto
   show "Poly_Mapping.keys I \<subseteq> {..<m}"
-    using f fin by (auto simp: Poly_Mapping.keys.rep_eq)
+    unfolding I by (auto simp: Poly_Mapping.keys.rep_eq pjet_lookup_truncated)
   show "\<And>v. v < m \<Longrightarrow> Poly_Mapping.lookup I v \<le> r v"
-    using f fin by (auto simp: PiE_def)
+    unfolding I using f by (auto simp: PiE_def pjet_lookup_truncated)
 qed
+
+lemmas pjet_exponent_box_keys = pjet_exponent_boxD(1)
+lemmas pjet_exponent_box_lookup_le = pjet_exponent_boxD(2)
 
 lemma pjet_exponent_box_iff:
   "I \<in> pjet_exponent_box m r \<longleftrightarrow>
@@ -70,20 +78,19 @@ lemma pjet_poly_in_box_zero [simp]:
 lemma pjet_poly_in_box_monom:
   assumes "I \<in> pjet_exponent_box m r"
   shows "pjet_poly_in_box m r (monom I c)"
-  using assms
-  by (auto simp: pjet_poly_in_box_def mapping_of_monom keys_single)
+  using assms by (auto simp: pjet_poly_in_box_def mapping_of_monom keys_single)
 
 lemma pjet_poly_in_box_add:
   assumes "pjet_poly_in_box m r P" "pjet_poly_in_box m r Q"
   shows "pjet_poly_in_box m r (P + Q)"
-  using assms
-  by (auto simp: pjet_poly_in_box_def plus_mpoly.rep_eq
+  using assms by (auto simp: pjet_poly_in_box_def plus_mpoly.rep_eq
     dest: subsetD[OF Poly_Mapping.keys_add])
 
 lemma pjet_poly_in_box_sum:
   assumes "finite S" "\<And>x. x \<in> S \<Longrightarrow> pjet_poly_in_box m r (P x)"
   shows "pjet_poly_in_box m r (\<Sum>x\<in>S. P x)"
-  using assms by (induction S rule: finite_induct) (simp_all add: pjet_poly_in_box_add)
+  using assms
+  by (induction S rule: finite_induct) (simp_all add: pjet_poly_in_box_add)
 
 lemma pjet_coeff_zero_outside_box:
   assumes "pjet_poly_in_box m r P" "I \<notin> pjet_exponent_box m r"
@@ -97,6 +104,13 @@ lemma pjet_exponent_le_degree:
   shows "Poly_Mapping.lookup I v \<le> MPoly_Type.degree P v"
   using assms by (simp add: MPoly_Type.degree.rep_eq)
 
+lemma pjet_vars_of_box:
+  fixes P :: "'a::zero mpoly"
+  assumes "pjet_poly_in_box n r P"
+  shows "vars P \<subseteq> {..<n}"
+  using assms
+  by (auto simp: pjet_poly_in_box_def vars_def dest: pjet_exponent_box_keys)
+
 lemma pjet_degree_le_of_box:
   fixes P :: "'a::zero mpoly"
   assumes "pjet_poly_in_box m r P" "v < m"
@@ -106,24 +120,22 @@ lemma pjet_degree_le_of_box:
 
 lemma pjet_degree_outside_box:
   fixes P :: "'a::zero mpoly"
-  assumes box: "pjet_poly_in_box m r P" and outside: "m \<le> v"
+  assumes box: "pjet_poly_in_box m r P" and "m \<le> v"
   shows "MPoly_Type.degree P v = 0"
 proof -
-  have all_zero: "Poly_Mapping.lookup I v = 0"
+  have "Poly_Mapping.lookup I v = 0"
     if "I \<in> Poly_Mapping.keys (mapping_of P)" for I
   proof -
     have "I \<in> pjet_exponent_box m r"
       using box that by (auto simp: pjet_poly_in_box_def)
     then have "v \<notin> Poly_Mapping.keys I"
-      using pjet_exponent_boxD outside by fastforce
-    then show ?thesis
-      by (simp add: not_in_keys_iff_lookup_eq_zero)
+      using pjet_exponent_boxD \<open>m \<le> v\<close> by fastforce
+    then show ?thesis by (simp add: not_in_keys_iff_lookup_eq_zero)
   qed
-  have set_eq: "insert 0 ((\<lambda>I. Poly_Mapping.lookup I v) `
+  then have set_eq: "insert 0 ((\<lambda>I. Poly_Mapping.lookup I v) `
       Poly_Mapping.keys (mapping_of P)) = {0}"
-    using all_zero by auto
-  then show ?thesis
-    by (simp add: set_eq degree.rep_eq)
+    by auto
+  then show ?thesis by (simp add: set_eq degree.rep_eq)
 qed
 
 lemma pjet_poly_in_box_iff_degree:
@@ -138,8 +150,8 @@ proof
 next
   assume degrees: "(\<forall>v<m. MPoly_Type.degree P v \<le> r v) \<and>
     (\<forall>v\<ge>m. MPoly_Type.degree P v = 0)"
-  have in_box: "I \<in> pjet_exponent_box m r"
-    if I: "I \<in> Poly_Mapping.keys (mapping_of P)" for I
+  have "I \<in> pjet_exponent_box m r"
+    if "I \<in> Poly_Mapping.keys (mapping_of P)" for I
   proof (rule pjet_exponent_boxI)
     show "Poly_Mapping.keys I \<subseteq> {..<m}"
     proof
@@ -149,18 +161,18 @@ next
       proof (rule ccontr)
         assume "v \<notin> {..<m}"
         then have "Poly_Mapping.lookup I v = 0"
-          using degrees pjet_exponent_le_degree[OF I, where v = v] by simp
+          using degrees pjet_exponent_le_degree[OF that, where v = v] by simp
         then show False
           using v lookup_eq_zero_in_keys_contradict by blast
       qed
     qed
     fix v
-    assume v: "v < m"
+    assume "v < m"
     then show "Poly_Mapping.lookup I v \<le> r v"
       by (meson le_trans pjet_exponent_le_degree degrees that)
   qed
-  show "pjet_poly_in_box m r P"
-    using in_box by (auto simp: pjet_poly_in_box_def)
+  then show "pjet_poly_in_box m r P"
+    by (auto simp: pjet_poly_in_box_def)
 qed
 
 section \<open>Multivariate polynomial translation\<close>
@@ -230,8 +242,7 @@ definition pjet_translate ::
   "pjet_translate a P \<equiv> pjet_mpoly_subst (\<lambda>v. Var v + Const (a v)) P"
 
 lemma pjet_translate_comp:
-  "pjet_translate a (pjet_translate b P) =
-    pjet_translate (\<lambda>v. a v + b v) P"
+  "pjet_translate a (pjet_translate b P) = pjet_translate (\<lambda>v. a v + b v) P"
   by (simp add: pjet_translate_def pjet_mpoly_subst_comp
     pjet_mpoly_subst_add pjet_Const_add[symmetric] algebra_simps)
 
@@ -313,6 +324,15 @@ lemma pjet_taylor_coeff_key:
     I \<in> Poly_Mapping.keys (mapping_of (pjet_translate a P))"
   by (simp add: pjet_taylor_coeff_def coeff_def in_keys_iff)
 
+lemma pjet_taylor_support_vars:
+  assumes "pjet_taylor_coeff a I P \<noteq> 0"
+  shows "Poly_Mapping.keys I \<subseteq> vars P"
+proof -
+  have "Poly_Mapping.keys I \<subseteq> vars (pjet_translate a P)"
+    using assms by (auto simp: pjet_taylor_coeff_key vars_def)
+  then show ?thesis using pjet_vars_translate_subset by blast
+qed
+
 lemma pjet_taylor_coeff_add:
   "pjet_taylor_coeff a I (P + Q) = pjet_taylor_coeff a I P + pjet_taylor_coeff a I Q"
   by (simp add: pjet_taylor_coeff_def pjet_translate_add coeff_add)
@@ -332,14 +352,13 @@ lemma pjet_taylor_coeff_mult_support:
   assumes "pjet_taylor_coeff a I (P * Q) \<noteq> 0"
   obtains J K where
     "pjet_taylor_coeff a J P \<noteq> 0" "pjet_taylor_coeff a K Q \<noteq> 0" "I = J + K"
-  using assms
-  by (metis pjet_taylor_coeff_def pjet_translate_mult coeff_def
+  using assms by (metis pjet_taylor_coeff_def pjet_translate_mult coeff_def
     in_keys_iff in_keys_timesE times_mpoly.rep_eq)
 
 lemma pjet_taylor_coeff_all_zero:
   "(\<forall>I. pjet_taylor_coeff a I P = 0) \<longleftrightarrow> P = 0"
 proof
-  assume h: "\<forall>I. pjet_taylor_coeff a I P = 0"
+  assume "\<forall>I. pjet_taylor_coeff a I P = 0"
   then show "P = 0"
     using pjet_translate_inverse[of a P] coeff_all_0
     by (force simp: pjet_taylor_coeff_def pjet_translate_def)
@@ -374,11 +393,11 @@ lemma pjet_lookup_zero_outside:
 
 lemma pjet_disjoint_exponent_left:
   fixes I J I2 J2 :: "nat \<Rightarrow>\<^sub>0 nat"
-  assumes ia: "Poly_Mapping.keys I \<subseteq> A"
-    and i2a: "Poly_Mapping.keys I2 \<subseteq> A"
-    and jb: "Poly_Mapping.keys J \<subseteq> B"
-    and j2b: "Poly_Mapping.keys J2 \<subseteq> B"
-    and ab: "A \<inter> B = {}"
+  assumes "Poly_Mapping.keys I \<subseteq> A"
+    and "Poly_Mapping.keys I2 \<subseteq> A"
+    and "Poly_Mapping.keys J \<subseteq> B"
+    and "Poly_Mapping.keys J2 \<subseteq> B"
+    and "A \<inter> B = {}"
     and eq: "I + J = I2 + J2"
   shows "I = I2"
 proof (rule Poly_Mapping.poly_mapping_eqI)
@@ -392,19 +411,18 @@ qed
 
 lemma pjet_disjoint_exponent_unique:
   fixes I J I2 J2 :: "nat \<Rightarrow>\<^sub>0 nat"
-  assumes ia: "Poly_Mapping.keys I \<subseteq> A"
-    and i2a: "Poly_Mapping.keys I2 \<subseteq> A"
-    and jb: "Poly_Mapping.keys J \<subseteq> B"
-    and j2b: "Poly_Mapping.keys J2 \<subseteq> B"
-    and ab: "A \<inter> B = {}"
+  assumes "Poly_Mapping.keys I \<subseteq> A"
+    and "Poly_Mapping.keys I2 \<subseteq> A"
+    and "Poly_Mapping.keys J \<subseteq> B"
+    and "Poly_Mapping.keys J2 \<subseteq> B"
+    and "A \<inter> B = {}"
     and eq: "I + J = I2 + J2"
   shows "I = I2 \<and> J = J2"
 proof -
-  have i: "I = I2"
+  have "I = I2"
     by (rule pjet_disjoint_exponent_left[OF assms])
-  with eq have j: "J = J2"
-    by auto
-  show ?thesis using i j by simp
+  with eq have "J = J2" by auto
+  with \<open>I = I2\<close> show ?thesis by simp
 qed
 
 lemma pjet_select_lookup:
@@ -423,8 +441,8 @@ lemma pjet_disjoint_prod_coeff_ambient:
   shows "coeff (P * Q) (I + J) = coeff P I * coeff Q J"
 proof -
   have uniq: "I + J = I2 + J2 \<longleftrightarrow> I = I2 \<and> J = J2"
-    if i2: "I2 \<in> Poly_Mapping.keys (mapping_of P)"
-      and j2: "J2 \<in> Poly_Mapping.keys (mapping_of Q)"
+    if "I2 \<in> Poly_Mapping.keys (mapping_of P)"
+      and "J2 \<in> Poly_Mapping.keys (mapping_of Q)"
     for I2 J2
     using pjet_disjoint_exponent_unique [of I A I2 J B J2] assms that
     by (auto simp: vars_def)
@@ -432,8 +450,8 @@ proof -
     "(\<Sum>v\<in>Poly_Mapping.keys (mapping_of Q).
       (Poly_Mapping.lookup (mapping_of Q) v when (I + J = t + v))) =
       (if t = I then coeff Q J else 0)"
-    if t: "t \<in> Poly_Mapping.keys (mapping_of P)" for t
-    using uniq[OF t]
+    if "t \<in> Poly_Mapping.keys (mapping_of P)" for t
+    using uniq[OF that]
     by (simp add: when_def coeff_def sum.If_cases pjet_select_lookup)
   then show ?thesis
     unfolding coeff_def times_mpoly.rep_eq lookup_times
@@ -447,18 +465,16 @@ lemma pjet_disjoint_prod_coeff:
     and "I \<in> Poly_Mapping.keys (mapping_of P)"
     and "J \<in> Poly_Mapping.keys (mapping_of Q)"
   shows "coeff (P * Q) (I + J) = coeff P I * coeff Q J"
-  using assms
-  by (intro pjet_disjoint_prod_coeff_ambient) (auto simp: vars_def)
+  using assms by (intro pjet_disjoint_prod_coeff_ambient) (auto simp: vars_def)
 
 lemma pjet_disjoint_taylor_coeff:
   fixes P Q :: "'a::idom mpoly"
-  assumes disj: "vars P \<inter> vars Q = {}"
-    and i: "pjet_taylor_coeff a I P \<noteq> 0"
-    and j: "pjet_taylor_coeff a J Q \<noteq> 0"
+  assumes "vars P \<inter> vars Q = {}"
+    and "pjet_taylor_coeff a I P \<noteq> 0"
+    and "pjet_taylor_coeff a J Q \<noteq> 0"
   shows "pjet_taylor_coeff a (I + J) (P * Q) = pjet_taylor_coeff a I P * pjet_taylor_coeff a J Q"
   using assms pjet_disjoint_prod_coeff [of "pjet_translate a P" "pjet_translate a Q" I J]
   by (simp add: pjet_taylor_coeff_def pjet_translate_mult
     pjet_vars_translate coeff_def in_keys_iff)
-
 
 end

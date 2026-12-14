@@ -38,10 +38,9 @@ the checked boundary between Green's note and the independent prerequisites.
   continuous winding, and Cauchy–Pompeiu formulas. The public statements
   appear distinct, but their proof arguments need an editorial overlap review
   before submission.
-* **Hasse derivatives and weighted index.** Roth has a coherent four-theory
-  infrastructure (`Disjoint_Index`, `Hasse_Derivative`, `Hasse_Support`,
-  `Roth_Index_Count`). Assess the public interface and overlap with AFP's
-  polynomial libraries before extracting it. The Wronskian and determinant
+* **Hasse derivatives and weighted index.** Roth develops the weighted index in
+  `Disjoint_Index` and `Roth_Index_Count`, using `Multivariate_Hasse_Derivatives`.
+  Assess the public interface and overlap with AFP's polynomial libraries before extracting it. The Wronskian and determinant
   estimates remain part of Roth's proof unless a separate application
   warrants another entry.
 

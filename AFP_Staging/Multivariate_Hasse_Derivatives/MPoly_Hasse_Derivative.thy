@@ -9,31 +9,27 @@ lemma pjet_replace_coeff_mult:
   assumes h0: "f 0 = 0"
     and hadd: "\<And>x y. f (x + y) = f x + f y"
     and hmul: "\<And>x y. f (x * y) = f x * f y"
-  shows "replace_coeff f (P * Q) =
-    replace_coeff f P * replace_coeff f Q"
+  shows "replace_coeff f (P * Q) = replace_coeff f P * replace_coeff f Q"
 proof (induction P rule: mpoly_induct)
   case (monom m c)
   then show ?case
   proof (induction Q rule: mpoly_induct)
     case (monom n d)
-    then show ?case
-      by (simp add: mult_monom replace_coeff_monom h0 hmul)
+    then show ?case by (simp add: mult_monom replace_coeff_monom h0 hmul)
   next
     case (sum q1 q2 n d)
-    then show ?case
-      by (simp add: algebra_simps replace_coeff_add h0 hadd)
+    then show ?case by (simp add: algebra_simps replace_coeff_add h0 hadd)
   qed
 next
   case (sum p1 p2 m c)
-  then show ?case
-    by (simp add: algebra_simps replace_coeff_add h0 hadd)
+  then show ?case by (simp add: algebra_simps replace_coeff_add h0 hadd)
 qed
 
 lemma pjet_replace_coeff_one:
   fixes f :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
-  assumes h0: "f 0 = 0" and h1: "f 1 = 1"
+  assumes "f 0 = 0" and "f 1 = 1"
   shows "replace_coeff f 1 = 1"
-  using replace_coeff_monom[of f 0 1] by (simp add: h0 h1)
+  using replace_coeff_monom[of f 0 1] by (simp add: assms)
 
 lemma pjet_replace_coeff_zero:
   assumes "f 0 = 0"
@@ -42,12 +38,11 @@ lemma pjet_replace_coeff_zero:
 
 lemma pjet_replace_coeff_sum:
   fixes f :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
-  assumes fin: "finite S" and h0: "f 0 = 0"
+  assumes "finite S" and "f 0 = 0"
     and hadd: "\<And>x y. f (x + y) = f x + f y"
-  shows "replace_coeff f (\<Sum>x\<in>S. P x) =
-    (\<Sum>x\<in>S. replace_coeff f (P x))"
-  using fin by (induction S rule: finite_induct)
-    (simp_all add: pjet_replace_coeff_zero replace_coeff_add h0 hadd)
+  shows "replace_coeff f (\<Sum>x\<in>S. P x) = (\<Sum>x\<in>S. replace_coeff f (P x))"
+  using \<open>finite S\<close> by (induction S rule: finite_induct)
+    (simp_all add: pjet_replace_coeff_zero replace_coeff_add \<open>f 0 = 0\<close> hadd)
 
 lemma pjet_replace_coeff_power:
   fixes f :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
@@ -59,20 +54,18 @@ lemma pjet_replace_coeff_power:
 
 lemma pjet_replace_coeff_prod:
   fixes f :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
-  assumes fin: "finite S" and h0: "f 0 = 0" and h1: "f 1 = 1"
-    and hadd: "\<And>x y. f (x + y) = f x + f y"
-    and hmul: "\<And>x y. f (x * y) = f x * f y"
-  shows "replace_coeff f (\<Prod>x\<in>S. P x) =
-    (\<Prod>x\<in>S. replace_coeff f (P x))"
-  using fin by (induction S rule: finite_induct)
+  assumes "finite S" and "f 0 = 0" and "f 1 = 1"
+    and "\<And>x y. f (x + y) = f x + f y"
+    and "\<And>x y. f (x * y) = f x * f y"
+  shows "replace_coeff f (\<Prod>x\<in>S. P x) = (\<Prod>x\<in>S. replace_coeff f (P x))"
+  using \<open>finite S\<close> by (induction S rule: finite_induct)
     (simp_all add: pjet_replace_coeff_one pjet_replace_coeff_mult assms)
 
 lemma pjet_replace_coeff_comp:
-  assumes f0: "f 0 = 0" and g0: "g 0 = 0"
-  shows "replace_coeff g (replace_coeff f P) =
-    replace_coeff (g \<circ> f) P"
+  assumes "f 0 = 0" and "g 0 = 0"
+  shows "replace_coeff g (replace_coeff f P) = replace_coeff (g \<circ> f) P"
   by (simp add: coeff_eq[symmetric] fun_eq_iff
-    coeff_replace_coeff f0 g0)
+    coeff_replace_coeff assms)
 
 lemma pjet_replace_coeff_id [simp]:
   "replace_coeff id P = P"
@@ -98,8 +91,7 @@ lemma pjet_Const_monom_right:
 
 lemma pjet_coeff_Const_mult:
   "coeff (Const c * Q) I = c * coeff Q I"
-  using coeff_monom_mult[of 0 c Q I]
-  by (simp add: pjet_Const_monom)
+  using coeff_monom_mult[of 0 c Q I] by (simp add: pjet_Const_monom)
 
 lemma pjet_Const_one [simp]:
   "Const (1::'a::comm_ring_1) = 1"
@@ -124,45 +116,21 @@ lemma pjet_Var_monom:
     Var\<^sub>0_def monom.rep_eq)
 
 lemma pjet_Var_power:
-  "(Var v :: 'a::comm_ring_1 mpoly) ^ n =
-    monom (Poly_Mapping.single v n) 1"
+  "(Var v :: 'a::comm_ring_1 mpoly) ^ n = monom (Poly_Mapping.single v n) 1"
   by (induction n)
     (simp_all add: pjet_Const_monom
       pjet_Var_monom mult_monom
       Poly_Mapping.single_add[symmetric])
-
-lemma pjet_binomial_outer_term:
-  fixes x :: "'a::comm_ring_1 mpoly"
-  shows "(of_nat (n choose k) :: 'a mpoly mpoly) *
-    (Var v)^k * (Const x)^(n-k) =
-    monom (Poly_Mapping.single v k)
-      (of_nat (n choose k) * x^(n-k))"
-proof -
-  have a: "(of_nat (n choose k) :: 'a mpoly mpoly) =
-    Const (of_nat (n choose k) :: 'a mpoly)"
-    by (rule pjet_of_nat_Const)
-  have b: "(Var v :: 'a mpoly mpoly)^k =
-    monom (Poly_Mapping.single v k) 1"
-    by (rule pjet_Var_power)
-  have c: "(Const x :: 'a mpoly mpoly)^(n-k) = Const (x^(n-k))"
-    by (rule pjet_Const_power)
-  have algebra:
-    "Const (of_nat (n choose k) :: 'a mpoly) *
-      monom (Poly_Mapping.single v k) 1 *
-      Const (x^(n-k)) =
-      monom (Poly_Mapping.single v k)
-        (of_nat (n choose k) * x^(n-k))"
-    by (simp only: pjet_Const_monom_left
-      pjet_Const_monom_right) simp
-  show ?thesis by (simp only: a b c algebra)
-qed
 
 lemma pjet_shift_Var_power:
   fixes x :: "'a::comm_ring_1 mpoly"
   shows "(Var v + Const x)^n =
     (\<Sum>k\<le>n. monom (Poly_Mapping.single v k)
       (of_nat (n choose k) * x^(n-k)))"
-  by (simp only: binomial_ring pjet_binomial_outer_term)
+  unfolding binomial_ring
+  by (rule sum.cong[OF refl], subst pjet_of_nat_Const)
+    (simp only: pjet_Var_power pjet_Const_power pjet_Const_monom_left
+      pjet_Const_monom_right mult_1_right)
 
 lemma pjet_coeff_sum:
   assumes "finite S"
@@ -179,22 +147,17 @@ lemma pjet_coeff_shift_Var_power:
   by (simp only: pjet_shift_Var_power
     pjet_coeff_sum[OF finite_atMost] coeff_monom)
 
-lemma pjet_single_inj:
-  "Poly_Mapping.single v i = Poly_Mapping.single v j \<longleftrightarrow> i = j"
-  by (metis Poly_Mapping.lookup_single_eq)
-
 lemma pjet_replace_coeff_Var:
   fixes f :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
-  assumes f0: "f 0 = 0" and f1: "f 1 = 1"
+  assumes "f 0 = 0" and "f 1 = 1"
   shows "replace_coeff f (Var v) = Var v"
   unfolding pjet_Var_monom
   using replace_coeff_monom[of f "Poly_Mapping.single v 1" 1]
-    f0 f1 by simp
+    assms by simp
 
 lemma pjet_insertion_Const [simp]:
   "insertion a (Const c) = c"
-  using insertion_single[of a 0 0 c]
-  by (simp add: pjet_Const_monom)
+  using insertion_single[of a 0 0 c] by (simp add: pjet_Const_monom)
 
 lemma pjet_insertion_Var [simp]:
   fixes a :: "nat \<Rightarrow> 'a::comm_ring_1"
@@ -212,8 +175,7 @@ lemma pjet_insertion_prod:
   fixes a :: "nat \<Rightarrow> 'a::comm_ring_1"
     and P :: "'i \<Rightarrow> 'a mpoly"
   assumes "finite S"
-  shows "insertion a (\<Prod>x\<in>S. P x) =
-    (\<Prod>x\<in>S. insertion a (P x))"
+  shows "insertion a (\<Prod>x\<in>S. P x) = (\<Prod>x\<in>S. insertion a (P x))"
   using assms by (induction S rule: finite_induct)
     (simp_all add: insertion_mult)
 
@@ -221,8 +183,7 @@ lemma pjet_insertion_sum:
   fixes a :: "nat \<Rightarrow> 'a::comm_ring_1"
     and P :: "'i \<Rightarrow> 'a mpoly"
   assumes "finite S"
-  shows "insertion a (\<Sum>x\<in>S. P x) =
-    (\<Sum>x\<in>S. insertion a (P x))"
+  shows "insertion a (\<Sum>x\<in>S. P x) = (\<Sum>x\<in>S. insertion a (P x))"
   using assms by (induction S rule: finite_induct)
     (simp_all add: insertion_add)
 
@@ -242,21 +203,18 @@ lemma pjet_insertion_subst:
     insertion (\<lambda>v. insertion a (g v)) P"
 proof (induction P rule: mpoly_induct)
   case (monom I c)
-  then show ?case
-    by (simp add: pjet_mpoly_subst_monom pjet_insertion_monom
+  then show ?case by (simp add: pjet_mpoly_subst_monom pjet_insertion_monom
       pjet_insertion_prod pjet_insertion_power insertion_mult)
 next
   case (sum P Q I c)
-  then show ?case
-    by (simp add: pjet_mpoly_subst_add insertion_add)
+  then show ?case by (simp add: pjet_mpoly_subst_add insertion_add)
 qed
 
 lemma pjet_coeff_shift_zero:
   fixes c :: "'a::comm_ring_1"
   shows "coeff (Var v + Const c) 0 = c"
 proof -
-  have "coeff (Var v + Const c) 0 =
-    insertion (\<lambda>_. 0) (Var v + Const c)"
+  have "coeff (Var v + Const c) 0 = insertion (\<lambda>_. 0) (Var v + Const c)"
     by simp
   also have "\<dots> = c"
     by (simp only: insertion_add pjet_insertion_Var
@@ -268,12 +226,9 @@ lemma pjet_taylor_coeff_zero:
   fixes a :: "nat \<Rightarrow> 'a::comm_ring_1"
   shows "pjet_taylor_coeff a 0 P = insertion a P"
 proof -
-  have "pjet_taylor_coeff a 0 P =
-    insertion (\<lambda>_. 0) (pjet_translate a P)"
+  have "pjet_taylor_coeff a 0 P = insertion (\<lambda>_. 0) (pjet_translate a P)"
     by (simp add: pjet_taylor_coeff_def)
-  also have "\<dots> =
-    insertion (\<lambda>v. insertion (\<lambda>_. 0)
-      (Var v + Const (a v))) P"
+  also have "\<dots> = insertion (\<lambda>v. insertion (\<lambda>_. 0) (Var v + Const (a v))) P"
     by (simp only: pjet_translate_def pjet_insertion_subst)
   also have "\<dots> = insertion a P"
     by (simp add: pjet_coeff_shift_zero)
@@ -282,24 +237,22 @@ qed
 
 lemma pjet_replace_coeff_subst:
   fixes h :: "'a::comm_ring_1 \<Rightarrow> 'b::comm_ring_1"
-  assumes h0: "h 0 = 0" and h1: "h 1 = 1"
+  assumes "h 0 = 0" and "h 1 = 1"
     and hadd: "\<And>x y. h (x + y) = h x + h y"
-    and hmul: "\<And>x y. h (x * y) = h x * h y"
+    and "\<And>x y. h (x * y) = h x * h y"
   shows "replace_coeff h (pjet_mpoly_subst g P) =
     pjet_mpoly_subst (\<lambda>v. replace_coeff h (g v))
       (replace_coeff h P)"
 proof (induction P rule: mpoly_induct)
   case (monom I c)
-  then show ?case
-    by (simp add: pjet_mpoly_subst_monom pjet_replace_coeff_mult
+  then show ?case by (simp add: pjet_mpoly_subst_monom pjet_replace_coeff_mult
       pjet_replace_coeff_Const pjet_replace_coeff_prod
       pjet_replace_coeff_power replace_coeff_monom
-      h0 h1 hadd hmul)
+      assms)
 next
   case (sum P Q I c)
-  then show ?case
-    by (simp add: pjet_mpoly_subst_add
-      replace_coeff_add h0 hadd)
+  then show ?case by (simp add: pjet_mpoly_subst_add
+      replace_coeff_add \<open>h 0 = 0\<close> hadd)
 qed
 
 definition pjet_lift ::
@@ -316,8 +269,7 @@ lemma pjet_lift_Var:
 
 lemma pjet_lift_zero [simp]:
   "pjet_lift 0 = 0"
-  using replace_coeff_monom[of Const 0 0]
-  by (simp add: pjet_lift_def)
+  using replace_coeff_monom[of Const 0 0] by (simp add: pjet_lift_def)
 
 lemma pjet_lift_add:
   "pjet_lift (P + Q) = pjet_lift P + pjet_lift Q"
@@ -340,8 +292,7 @@ lemma pjet_lift_eval:
 proof -
   have eq: "insertion a \<circ> Const = id"
     by (rule ext) simp
-  show ?thesis
-    by (simp add: pjet_lift_def pjet_replace_coeff_comp
+  show ?thesis by (simp add: pjet_lift_def pjet_replace_coeff_comp
       pjet_Const_zero eq)
 qed
 
@@ -360,8 +311,7 @@ proof (induction P rule: mpoly_induct)
   finally show ?case .
 next
   case (sum P Q I c)
-  then show ?case
-    by (simp add: pjet_lift_add insertion_add)
+  then show ?case by (simp add: pjet_lift_add insertion_add)
 qed
 
 lemma pjet_eval_shift:
@@ -407,13 +357,11 @@ lemma pjet_lift_translate:
     pjet_Const_add pjet_Const_mult)
 
 lemma pjet_lift_translate_coeff:
-  "replace_coeff (pjet_translate a) (pjet_lift P) =
-    pjet_lift P"
+  "replace_coeff (pjet_translate a) (pjet_lift P) = pjet_lift P"
 proof -
   have eq: "pjet_translate a \<circ> Const = Const"
     by (rule ext) simp
-  show ?thesis
-    by (simp add: pjet_lift_def pjet_replace_coeff_comp eq)
+  show ?thesis by (simp add: pjet_lift_def pjet_replace_coeff_comp eq)
 qed
 
 lemma pjet_translate_shift_coeff:
@@ -427,8 +375,9 @@ lemma pjet_translate_coeff_commute:
   "replace_coeff (pjet_translate a)
     (pjet_translate Var (pjet_lift P)) =
     pjet_translate Var (pjet_lift (pjet_translate a P))"
+    (is "?lhs = ?rhs")
 proof -
-  have nat: "replace_coeff (pjet_translate a)
+  have "replace_coeff (pjet_translate a)
       (pjet_mpoly_subst (\<lambda>v. Var v + Const (Var v))
         (pjet_lift P)) =
     pjet_mpoly_subst
@@ -437,14 +386,12 @@ proof -
       (replace_coeff (pjet_translate a) (pjet_lift P))"
     by (rule pjet_replace_coeff_subst)
       (simp_all add: pjet_translate_add pjet_translate_mult)
-  have "replace_coeff (pjet_translate a)
-      (pjet_translate Var (pjet_lift P)) =
+  then have "?lhs =
     pjet_translate (\<lambda>v. Var v + Const (a v))
       (pjet_lift P)"
-    using nat by (simp add: pjet_translate_def
+    by (simp add: pjet_translate_def
       pjet_translate_shift_coeff pjet_lift_translate_coeff)
-  also have "\<dots> =
-    pjet_translate Var (pjet_lift (pjet_translate a P))"
+  also have "\<dots> = ?rhs"
     by (simp add: pjet_lift_translate pjet_translate_comp)
   finally show ?thesis .
 qed
@@ -465,30 +412,27 @@ proof -
   have "pjet_hasse I (Const c) = coeff (Const (Const c)) I"
     by (simp only: pjet_hasse_def pjet_taylor_coeff_def
       pjet_lift_Const pjet_translate_Const)
-  then show ?thesis
-    by (simp add: pjet_Const_monom coeff_monom when_def)
+  then show ?thesis by (simp add: pjet_Const_monom coeff_monom when_def)
 qed
 
 lemma pjet_hasse_Var:
   "pjet_hasse I (Var v :: 'a::comm_ring_1 mpoly) =
     (if I = 0 then Var v
       else if I = Poly_Mapping.single v 1 then 1 else 0)"
+    (is "_ = ?rhs")
 proof -
   have base: "pjet_hasse I (Var v :: 'a mpoly) =
     coeff (Var v + Const (Var v)) I"
     by (simp only: pjet_hasse_def pjet_taylor_coeff_def
       pjet_lift_Var pjet_translate_Var)
   have var_coeff:
-    "coeff (Var v + Const (Var v :: 'a mpoly)) I =
-      (if I = 0 then Var v
-        else if I = Poly_Mapping.single v 1 then 1 else 0)"
+    "coeff (Var v + Const (Var v :: 'a mpoly)) I = ?rhs"
   proof (cases "I = 0")
     case True
     then show ?thesis by (simp add: pjet_coeff_shift_zero)
   next
     case False
-    then show ?thesis
-      by (simp add: coeff_add[symmetric] pjet_Var_monom
+    then show ?thesis by (simp add: coeff_add[symmetric] pjet_Var_monom
         pjet_Const_monom coeff_monom when_def)
   qed
   show ?thesis by (simp only: base var_coeff)
@@ -512,7 +456,7 @@ lemma pjet_hasse_Var_power_single:
     ((Var v :: 'a::comm_ring_1 mpoly) ^ n) =
     (if i \<le> n then of_nat (n choose i) * Var v^(n-i) else 0)"
   by (simp add: pjet_hasse_Var_power_expansion
-    pjet_single_inj when_def sum.If_cases)
+    inj_eq[OF inj_single] when_def sum.If_cases)
 
 lemma pjet_hasse_Var_power_index_support:
   fixes v :: nat
@@ -520,44 +464,31 @@ lemma pjet_hasse_Var_power_index_support:
   obtains k where "k \<le> n" "J = Poly_Mapping.single v k"
 proof -
   have "\<exists>k\<le>n. J = Poly_Mapping.single v k"
-  proof (rule ccontr)
-    assume "\<not> (\<exists>k\<le>n. J = Poly_Mapping.single v k)"
-    then have "pjet_hasse J ((Var v :: 'a mpoly)^n) = 0"
-      by (simp add: pjet_hasse_Var_power_expansion when_def)
-    then show False using assms by simp
-  qed
+    using assms by (auto simp: pjet_hasse_Var_power_expansion intro: ccontr)
   then show ?thesis using that by blast
 qed
 
 lemma pjet_hasse_Var_power_diagonal:
   fixes v :: nat
-  assumes c: "coeff (pjet_hasse J
-    ((Var v :: 'a::comm_ring_1 mpoly)^n)) I \<noteq> 0"
+  assumes "coeff (pjet_hasse J ((Var v :: 'a::comm_ring_1 mpoly)^n)) I \<noteq> 0"
   shows "I + J = Poly_Mapping.single v n"
 proof -
   have nz: "pjet_hasse J ((Var v :: 'a mpoly)^n) \<noteq> 0"
-    using c by (auto simp: coeff_def zero_mpoly.rep_eq)
-  obtain k where kn: "k \<le> n"
+    using assms by (auto simp: coeff_def zero_mpoly.rep_eq)
+  obtain k where "k \<le> n"
     and j: "J = Poly_Mapping.single v k"
     using pjet_hasse_Var_power_index_support[OF nz] by blast
   have d: "pjet_hasse J ((Var v :: 'a mpoly)^n) =
     of_nat (n choose k) * Var v^(n-k)"
-    using pjet_hasse_Var_power_single[of v k n] kn j by simp
-  have ce: "coeff (pjet_hasse J
-      ((Var v :: 'a mpoly)^n)) I =
-    of_nat (n choose k) *
-      coeff ((Var v :: 'a mpoly)^(n-k)) I"
-    by (simp only: d pjet_of_nat_Const pjet_coeff_Const_mult)
-  have factor: "of_nat (n choose k) *
-    coeff ((Var v :: 'a mpoly)^(n-k)) I \<noteq> 0"
-    using c ce by metis
-  have cv: "coeff ((Var v :: 'a mpoly)^(n-k)) I \<noteq> 0"
-    using factor by auto
-  have i: "I = Poly_Mapping.single v (n-k)"
-    using cv by (auto simp: pjet_Var_power coeff_monom when_def
+    using pjet_hasse_Var_power_single[of v k n] \<open>k \<le> n\<close> j by simp
+  have "of_nat (n choose k) * coeff ((Var v :: 'a mpoly)^(n-k)) I \<noteq> 0"
+    using d assms by (simp add: pjet_of_nat_Const pjet_coeff_Const_mult)
+  then have "coeff ((Var v :: 'a mpoly)^(n-k)) I \<noteq> 0"
+    by auto
+  then have "I = Poly_Mapping.single v (n-k)"
+    by (auto simp: pjet_Var_power coeff_monom when_def
       split: if_splits)
-  show ?thesis
-    using i j kn
+  with j \<open>k \<le> n\<close> show ?thesis
     by (simp add: Poly_Mapping.single_add[symmetric])
 qed
 
@@ -571,8 +502,7 @@ lemma pjet_hasse_zero_poly [simp]:
 
 lemma pjet_hasse_sum:
   assumes "finite S"
-  shows "pjet_hasse I (\<Sum>x\<in>S. P x) =
-    (\<Sum>x\<in>S. pjet_hasse I (P x))"
+  shows "pjet_hasse I (\<Sum>x\<in>S. P x) = (\<Sum>x\<in>S. pjet_hasse I (P x))"
   using assms by (induction S rule: finite_induct)
     (simp_all add: pjet_hasse_add)
 
@@ -583,8 +513,7 @@ proof -
     Const (Const c) * pjet_translate Var (pjet_lift P)"
     by (simp only: pjet_lift_mult pjet_lift_Const
       pjet_translate_mult pjet_translate_Const)
-  show ?thesis
-    by (simp only: pjet_hasse_def pjet_taylor_coeff_def
+  show ?thesis by (simp only: pjet_hasse_def pjet_taylor_coeff_def
       t pjet_coeff_Const_mult)
 qed
 
@@ -601,23 +530,21 @@ lemma pjet_hasse_mult:
 
 lemma pjet_hasse_eval:
   fixes a :: "nat \<Rightarrow> 'a::comm_ring_1"
-  shows "insertion a (pjet_hasse I P) =
-    pjet_taylor_coeff a I P"
+  shows "insertion a (pjet_hasse I P) = pjet_taylor_coeff a I P"
 unfolding pjet_hasse_def pjet_taylor_coeff_def
 by (subst coeff_replace_coeff[symmetric])
   (simp_all add: pjet_eval_translate)
 
 lemma pjet_hasse_translate:
-  "pjet_hasse I (pjet_translate a P) =
-    pjet_translate a (pjet_hasse I P)"
+  "pjet_hasse I (pjet_translate a P) = pjet_translate a (pjet_hasse I P)"
 proof -
-  have h: "coeff (replace_coeff (pjet_translate a)
+  have "coeff (replace_coeff (pjet_translate a)
       (pjet_translate Var (pjet_lift P))) I =
     pjet_translate a
       (coeff (pjet_translate Var (pjet_lift P)) I)"
     by (rule coeff_replace_coeff) simp
-  show ?thesis
-    using h pjet_translate_coeff_commute[of a P]
+  then show ?thesis
+    using pjet_translate_coeff_commute[of a P]
     by (simp only: pjet_hasse_def pjet_taylor_coeff_def)
 qed
 

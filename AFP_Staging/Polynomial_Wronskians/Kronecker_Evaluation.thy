@@ -16,13 +16,12 @@ lemma mwr_digits_Suc:
 
 lemma mwr_digits_head_eq:
   assumes "0 < B" and "f 0 < B" and "g 0 < B"
-    and eq: "mwr_digits (Suc n) B f = mwr_digits (Suc n) B g"
+    and "mwr_digits (Suc n) B f = mwr_digits (Suc n) B g"
   shows "f 0 = g 0"
-  using assms
-  by (metis mod_less mod_mult_self2 mwr_digits_Suc)
+  using assms by (metis mod_less mod_mult_self2 mwr_digits_Suc)
 
 lemma mwr_digits_inj:
-  assumes B: "0 < B"
+  assumes "0 < B"
     and f: "\<forall>i<n. f i < B"
     and g: "\<forall>i<n. g i < B"
     and eq: "mwr_digits n B f = mwr_digits n B g"
@@ -34,30 +33,29 @@ proof (induction n arbitrary: f g i)
   then show ?case by simp
 next
   case (Suc n)
-  have hd: "f 0 = g 0"
-    using B Suc.prems mwr_digits_head_eq by blast
-  have tail: "mwr_digits n B (f \<circ> Suc) = mwr_digits n B (g \<circ> Suc)"
-    using Suc.prems(3) hd B by (simp add: mwr_digits_Suc)
+  have "f 0 = g 0"
+    using \<open>0 < B\<close> Suc.prems mwr_digits_head_eq by blast
+  then have "mwr_digits n B (f \<circ> Suc) = mwr_digits n B (g \<circ> Suc)"
+    using Suc.prems \<open>0 < B\<close> by (simp add: mwr_digits_Suc)
   then show ?case
-    using Suc hd tail by (smt (cvc5, best) comp_apply less_Suc_eq_0_disj)
+    using Suc \<open>f 0 = g 0\<close> by (smt (cvc5, best) comp_apply less_Suc_eq_0_disj)
 qed
 
 definition mwr_kronecker where
-  "mwr_kronecker m B I \<equiv>
-    mwr_digits m B (Poly_Mapping.lookup I)"
+  "mwr_kronecker m B I \<equiv> mwr_digits m B (Poly_Mapping.lookup I)"
 
 lemma mwr_kronecker_add:
   "mwr_kronecker m B (I + J) = mwr_kronecker m B I + mwr_kronecker m B J"
   by (simp add: mwr_kronecker_def mwr_digits_def lookup_add sum.distrib algebra_simps)
 
 lemma mwr_kronecker_single:
-  assumes v: "v<m"
+  assumes "v<m"
   shows "mwr_kronecker m B (Poly_Mapping.single v n) = n * B^v"
-  using v by (simp add: mwr_kronecker_def mwr_digits_def
+  using assms by (simp add: mwr_kronecker_def mwr_digits_def
     lookup_single when_def sum.remove[of "{..<m}" v])
 
 lemma mwr_kronecker_inj:
-  assumes pos: "0 < B" and B: "\<forall>v<m. r v < B"
+  assumes "0 < B" and B: "\<forall>v<m. r v < B"
     and I: "I \<in> pjet_exponent_box m r"
     and J: "J \<in> pjet_exponent_box m r"
     and eq: "mwr_kronecker m B I = mwr_kronecker m B J"
@@ -65,20 +63,18 @@ lemma mwr_kronecker_inj:
 proof (rule Poly_Mapping.poly_mapping_eqI)
   fix v
   have ib: "\<forall>u<m. Poly_Mapping.lookup I u < B"
-    using I B pjet_exponent_boxD(2) by (meson le_less_trans)
+    using I B pjet_exponent_box_lookup_le by (meson le_less_trans)
   have jb: "\<forall>u<m. Poly_Mapping.lookup J u < B"
-    using J B pjet_exponent_boxD(2) by (meson le_less_trans)
+    using J B pjet_exponent_box_lookup_le by (meson le_less_trans)
   show "Poly_Mapping.lookup I v = Poly_Mapping.lookup J v"
   proof (cases "v<m")
     case True
-    with eq ib jb pos mwr_digits_inj mwr_kronecker_def show ?thesis
-      by auto
+    with eq ib jb \<open>0 < B\<close> mwr_digits_inj mwr_kronecker_def show ?thesis by auto
   next
     case False
     then obtain "v \<notin> Poly_Mapping.keys I" "v \<notin> Poly_Mapping.keys J"
-      using pjet_exponent_boxD(1) I J by force
-    then show ?thesis
-      by (simp add: not_in_keys_iff_lookup_eq_zero)
+      using pjet_exponent_box_keys I J by force
+    then show ?thesis by (simp add: not_in_keys_iff_lookup_eq_zero)
   qed
 qed
 
@@ -94,17 +90,15 @@ lemma mwr_ksubst_box:
   shows "mwr_ksubst m B P =
     (\<Sum>I\<in>pjet_exponent_box m r. Polynomial.monom (MPoly_Type.coeff P I) (mwr_kronecker m B I))"
   unfolding mwr_ksubst_def
-proof (intro sum.mono_neutral_cong_left)
-  show "Poly_Mapping.keys (mapping_of P) \<subseteq> pjet_exponent_box m r"
-    using assms by (simp add: pjet_poly_in_box_def)
-qed (auto simp: coeff_keys)
+  using assms
+  by (auto simp: pjet_poly_in_box_def coeff_keys intro: sum.mono_neutral_cong_left)
 
 lemma mwr_ksubst_add:
   fixes P Q :: "rat mpoly"
   assumes P: "pjet_poly_in_box m r P"
     and Q: "pjet_poly_in_box m r Q"
   shows "mwr_ksubst m B (P+Q) = mwr_ksubst m B P + mwr_ksubst m B Q"
-  by (simp add: mwr_ksubst_box[OF pjet_poly_in_box_add[OF P Q]]
+  by (simp add: mwr_ksubst_box[OF pjet_poly_in_box_add[OF assms]]
     mwr_ksubst_box[OF P] mwr_ksubst_box[OF Q]
     MPoly_Type.coeff_def plus_mpoly.rep_eq lookup_add
     Polynomial.add_monom[symmetric] sum.distrib)
@@ -114,7 +108,7 @@ lemma mwr_box_smult:
   assumes "pjet_poly_in_box m r P"
   shows "pjet_poly_in_box m r (MPoly_Type.smult c P)"
   using assms by (auto simp: pjet_poly_in_box_def in_keys_iff
-    MPoly_Type.coeff_def[symmetric] pjet_coeff_smult_rat)
+    MPoly_Type.coeff_def[symmetric] pjet_coeff_smult)
 
 lemma mwr_sum_smult:
   fixes f :: "'a \<Rightarrow> rat poly"
@@ -127,10 +121,10 @@ qed
 
 lemma mwr_ksubst_smult:
   fixes P :: "rat mpoly"
-  assumes P: "pjet_poly_in_box m r P"
+  assumes "pjet_poly_in_box m r P"
   shows "mwr_ksubst m B (MPoly_Type.smult c P) = Polynomial.smult c (mwr_ksubst m B P)"
-  by (simp add: mwr_ksubst_box[OF mwr_box_smult[OF P]]
-    mwr_ksubst_box[OF P] pjet_coeff_smult_rat
+  by (simp add: mwr_ksubst_box[OF mwr_box_smult[OF assms]]
+    mwr_ksubst_box[OF assms] pjet_coeff_smult
     Polynomial.smult_monom mwr_sum_smult)
 
 lemma mwr_ksubst_zero [simp]:
@@ -139,10 +133,10 @@ lemma mwr_ksubst_zero [simp]:
 
 lemma mwr_ksubst_sum:
   fixes P :: "'a \<Rightarrow> rat mpoly"
-  assumes fin: "finite S"
-    and box: "\<And>i. i\<in>S \<Longrightarrow> pjet_poly_in_box m r (P i)"
+  assumes "finite S"
+    and "\<And>i. i\<in>S \<Longrightarrow> pjet_poly_in_box m r (P i)"
   shows "mwr_ksubst m B (\<Sum>i\<in>S. P i) = (\<Sum>i\<in>S. mwr_ksubst m B (P i))"
-  using fin box
+  using assms
 proof (induction S rule: finite_induct)
   case empty
   then show ?case by simp
@@ -157,14 +151,13 @@ qed
 lemma mwr_ksubst_coeff:
   fixes P :: "rat mpoly"
   assumes box: "pjet_poly_in_box m r P"
-    and pos: "0 < B" and B: "\<forall>v<m. r v < B"
+    and "0 < B" and B: "\<forall>v<m. r v < B"
     and I: "I \<in> pjet_exponent_box m r"
   shows "Polynomial.coeff (mwr_ksubst m B P) (mwr_kronecker m B I) = MPoly_Type.coeff P I"
 proof -
   let ?K = "Poly_Mapping.keys (mapping_of P)"
-  have "\<And>J. J \<in> ?K \<Longrightarrow>
-      mwr_kronecker m B J = mwr_kronecker m B I \<longleftrightarrow> J = I"
-    using mwr_kronecker_inj[OF pos B _ I] box
+  have "\<And>J. J \<in> ?K \<Longrightarrow> mwr_kronecker m B J = mwr_kronecker m B I \<longleftrightarrow> J = I"
+    using mwr_kronecker_inj[OF \<open>0 < B\<close> B _ I] box
     by (auto simp: pjet_poly_in_box_def)
   then show ?thesis
     by (simp add: mwr_ksubst_def coeff_sum coeff_def not_in_keys_iff_lookup_eq_zero)
@@ -173,13 +166,14 @@ qed
 lemma mwr_ksubst_reflect_zero:
   fixes P :: "rat mpoly"
   assumes "pjet_poly_in_box m r P"
-    and "0 < B" and B: "\<forall>v<m. r v < B"
+    and "0 < B" and "\<forall>v<m. r v < B"
     and "mwr_ksubst m B P = 0"
   shows "P = 0"
 proof (rule coeff_all_0)
   fix I
   show "MPoly_Type.coeff P I = 0"
-  using assms by (metis pjet_coeff_zero_outside_box mwr_ksubst_coeff zero_poly.rep_eq)
+  using assms
+  by (metis pjet_coeff_zero_outside_box mwr_ksubst_coeff zero_poly.rep_eq)
 qed
 
 definition mwr_mpoly_indep ::
@@ -190,14 +184,14 @@ definition mwr_mpoly_indep ::
 lemma mwr_ksubst_indep:
   fixes p :: "nat \<Rightarrow> rat mpoly"
   assumes box: "\<forall>j<k. pjet_poly_in_box m r (p j)"
-    and pos: "0 < B" and B: "\<forall>v<m. r v < B"
+    and "0 < B" and B: "\<forall>v<m. r v < B"
     and ind: "mwr_mpoly_indep k p"
   shows "poly_indep k (\<lambda>j. mwr_ksubst m B (p j))"
   unfolding poly_indep_def
 proof (intro allI impI)
   fix c j
   assume z: "(\<Sum>i<k. Polynomial.smult (c i) (mwr_ksubst m B (p i))) = 0"
-    and j: "j<k"
+    and "j<k"
   let ?U = "\<lambda>i. MPoly_Type.smult (c i) (p i)"
   have ub: "\<And>i. i<k \<Longrightarrow> pjet_poly_in_box m r (?U i)"
     using box by (auto intro: mwr_box_smult)
@@ -209,20 +203,12 @@ proof (intro allI impI)
       (\<Sum>i<k. Polynomial.smult (c i) (mwr_ksubst m B (p i)))"
     by (rule sum.cong)
       (use box in \<open>auto simp: mwr_ksubst_smult\<close>)
-  have mz: "(\<Sum>i<k. ?U i) = 0"
-    by (rule mwr_ksubst_reflect_zero[OF sb pos B])
+  have "(\<Sum>i<k. ?U i) = 0"
+    by (rule mwr_ksubst_reflect_zero[OF sb \<open>0 < B\<close> B])
       (use z hom0 hom1 in simp)
-  show "c j = 0"
-    using ind mz j by (auto simp: mwr_mpoly_indep_def)
+  with ind \<open>j<k\<close> show "c j = 0"
+    by (auto simp: mwr_mpoly_indep_def)
 qed
-
-lemma mwr_kronecker_wr_nonzero:
-  fixes p :: "nat \<Rightarrow> rat mpoly"
-  assumes box: "\<forall>j<k. pjet_poly_in_box m r (p j)"
-    and pos: "0<B" and B: "\<forall>v<m. r v<B"
-    and ind: "mwr_mpoly_indep k p"
-  shows "hwronskian k (\<lambda>j. mwr_ksubst m B (p j)) \<noteq> 0"
-using B box ind pos mwr_ksubst_indep wr_independent by presburger
 
 section \<open>The first derivative of Kronecker substitution\<close>
 
@@ -258,29 +244,28 @@ lemma mwr_hasse_monom_single_one:
   fixes c :: rat
   shows "pjet_hasse (Poly_Mapping.single v 1) (MPoly_Type.monom I c) =
     MPoly_Type.monom (I - Poly_Mapping.single v 1) (c * of_nat (Poly_Mapping.lookup I v))"
-  using mwr_mchoose_single_one[of I v]
-  by (simp add: pjet_hasse_monom_exact)
+  using mwr_mchoose_single_one[of I v] by (simp add: pjet_hasse_monom_exact)
 
 lemma mwr_monom_zero [simp]: "MPoly_Type.monom I (0::rat) = 0"
   by (simp add: mapping_of_inject[symmetric] zero_mpoly.rep_eq)
 
 lemma mwr_kronecker_sub_single:
-  assumes v: "v<m" and h: "0<Poly_Mapping.lookup I v"
+  assumes "v<m" and h: "0<Poly_Mapping.lookup I v"
   shows "mwr_kronecker m B (I - Poly_Mapping.single v 1) + B^v = mwr_kronecker m B I"
   using mwr_kronecker_add[of m B
       "I - Poly_Mapping.single v 1" "Poly_Mapping.single v 1"]
-    mwr_single_sub_add[OF h] mwr_kronecker_single[OF v, of B 1]
+    mwr_single_sub_add[OF h] mwr_kronecker_single[OF \<open>v<m\<close>, of B 1]
   by simp
 
 lemma mwr_kronecker_sub_power:
-  assumes v: "v<m" and B: "0<B"
+  assumes "v<m" and "0<B"
     and h: "0<Poly_Mapping.lookup I v"
   shows "B^v - 1 + mwr_kronecker m B (I - Poly_Mapping.single v 1) = mwr_kronecker m B I - 1"
-  using mwr_kronecker_sub_single[OF v h, of B] B by simp
+  using mwr_kronecker_sub_single[OF \<open>v<m\<close> h, of B] \<open>0<B\<close> by simp
 
 lemma mwr_ksubst_monom_chain_term:
   fixes c :: rat
-  assumes v: "v<m" and B: "0<B"
+  assumes "v<m" and "0<B"
   shows "Polynomial.monom (of_nat (B^v)) (B^v-1) *
       mwr_ksubst m B
         (pjet_hasse (Poly_Mapping.single v 1)
@@ -296,13 +281,13 @@ next
   case False
   then have h: "0<Poly_Mapping.lookup I v" by simp
   show ?thesis
-    using mwr_hasse_monom_single_one[of v I c] mwr_kronecker_sub_power[OF v B h]
+    using mwr_hasse_monom_single_one[of v I c] mwr_kronecker_sub_power[OF assms h]
     by (simp add: mwr_ksubst_monom Polynomial.mult_monom algebra_simps)
 qed
 
 lemma mwr_ksubst_monom_chain:
   fixes c :: rat
-  assumes B: "0<B"
+  assumes "0<B"
   shows "pderiv (mwr_ksubst m B (MPoly_Type.monom I c)) =
     (\<Sum>v<m. Polynomial.monom (of_nat (B^v)) (B^v-1) *
       mwr_ksubst m B
@@ -311,24 +296,18 @@ lemma mwr_ksubst_monom_chain:
   using mwr_ksubst_monom_chain_term mwr_ksubst_monom_deriv[of m B I c] assms
   by auto
 
-lemma mwr_poly_pderiv_sum:
-  fixes f :: "'a \<Rightarrow> rat poly"
-  assumes "finite S"
-  shows "pderiv (\<Sum>i\<in>S. f i) = (\<Sum>i\<in>S. pderiv (f i))"
-  using assms by (induction S rule: finite_induct) (simp_all add: pderiv_add)
-
 lemma mwr_ksubst_hasse_sum:
   fixes P :: "'a \<Rightarrow> rat mpoly"
-  assumes fin: "finite S"
+  assumes "finite S"
     and box: "\<And>i. i\<in>S \<Longrightarrow> pjet_poly_in_box m r (P i)"
   shows "mwr_ksubst m B (pjet_hasse J (\<Sum>i\<in>S. P i)) =
     (\<Sum>i\<in>S. mwr_ksubst m B (pjet_hasse J (P i)))"
-using box fin by (metis pjet_hasse_preserves_box pjet_hasse_sum mwr_ksubst_sum)
+using box \<open>finite S\<close> by (metis pjet_hasse_preserves_box pjet_hasse_sum mwr_ksubst_sum)
 
 lemma mwr_poly_weighted_sum_swap:
   fixes f :: "'a \<Rightarrow> nat \<Rightarrow> rat poly"
     and w :: "nat \<Rightarrow> rat poly"
-  assumes fin: "finite S"
+  assumes "finite S"
   shows "(\<Sum>I\<in>S. \<Sum>v<m. w v * f I v) = (\<Sum>v<m. w v * (\<Sum>I\<in>S. f I v))"
   by (subst sum.swap) (simp add: sum_distrib_left)
 
@@ -344,11 +323,11 @@ lemma mwr_ksubst_chain_sum:
     (\<Sum>v<m. Polynomial.monom (of_nat (B^v)) (B^v-1) *
       mwr_ksubst m B
         (pjet_hasse (Poly_Mapping.single v 1) (\<Sum>i\<in>S. P i)))"
+    (is "?lhs = _")
 proof -
   let ?w = "\<lambda>v. Polynomial.monom (of_nat (B^v)) (B^v-1)"
-  have "pderiv (mwr_ksubst m B (\<Sum>i\<in>S. P i)) =
-      (\<Sum>i\<in>S. pderiv (mwr_ksubst m B (P i)))"
-    by (simp add: mwr_ksubst_sum[OF fin box] mwr_poly_pderiv_sum[OF fin])
+  have "?lhs = (\<Sum>i\<in>S. pderiv (mwr_ksubst m B (P i)))"
+    by (simp add: mwr_ksubst_sum[OF fin box] higher_pderiv_sum[where n=1, simplified])
   also have "\<dots> = (\<Sum>i\<in>S. \<Sum>v<m. ?w v *
         mwr_ksubst m B (pjet_hasse (Poly_Mapping.single v 1) (P i)))"
     by (use chain in auto)
@@ -358,7 +337,7 @@ qed
 
 lemma mwr_ksubst_chain:
   fixes P :: "rat mpoly"
-  assumes box: "pjet_poly_in_box m r P" and B: "0<B"
+  assumes box: "pjet_poly_in_box m r P" and "0<B"
   shows "pderiv (mwr_ksubst m B P) =
     (\<Sum>v<m. Polynomial.monom (of_nat (B^v)) (B^v-1) *
       mwr_ksubst m B (pjet_hasse (Poly_Mapping.single v 1) P))"
@@ -370,7 +349,7 @@ proof -
   have qb: "\<And>I. I\<in>?S \<Longrightarrow> pjet_poly_in_box m r (?Q I)"
     using box by (auto intro: pjet_poly_in_box_monom
       simp: pjet_poly_in_box_def)
-  show ?thesis using pe mwr_ksubst_chain_sum[OF finite_keys qb] mwr_ksubst_monom_chain[OF B]
+  show ?thesis using pe mwr_ksubst_chain_sum[OF finite_keys qb] mwr_ksubst_monom_chain[OF \<open>0<B\<close>]
   by fastforce
 qed
 
@@ -382,12 +361,12 @@ lemma mwr_hasse_first_comp:
     Const (of_nat (Suc (Poly_Mapping.lookup J v))) *
       pjet_hasse (J + Poly_Mapping.single v 1) P"
 proof -
-  have e: "pjet_mchoose (J + Poly_Mapping.single v 1)
+  have "pjet_mchoose (J + Poly_Mapping.single v 1)
       (Poly_Mapping.single v 1) = Suc (Poly_Mapping.lookup J v)"
     unfolding mwr_mchoose_single_one
     by (simp add: lookup_add lookup_single when_def)
-  show ?thesis
-    using pjet_hasse_comp[of "Poly_Mapping.single v 1" J P] e
+  then show ?thesis
+    using pjet_hasse_comp[of "Poly_Mapping.single v 1" J P]
     by (simp add: add.commute)
 qed
 
@@ -405,29 +384,25 @@ lemma mwr_monom_smult_swap:
 
 lemma mwr_ksubst_hasse_first:
   fixes P :: "rat mpoly"
-  assumes box: "pjet_poly_in_box m r P" and B: "0<B"
+  assumes box: "pjet_poly_in_box m r P" and "0<B"
   shows "pderiv (mwr_ksubst m B (pjet_hasse J P)) =
     (\<Sum>v<m. Polynomial.monom
       (of_nat (B^v * Suc (Poly_Mapping.lookup J v))) (B^v-1) *
       mwr_ksubst m B
         (pjet_hasse (J + Poly_Mapping.single v 1) P))"
+    (is "?lhs = _")
 proof -
-  have hb: "pjet_poly_in_box m r (pjet_hasse J P)"
-    by (rule pjet_hasse_preserves_box[OF box])
-  have h: "pderiv (mwr_ksubst m B (pjet_hasse J P)) =
+  have h: "?lhs =
     (\<Sum>v<m. Polynomial.monom (of_nat (B^v)) (B^v-1) *
       mwr_ksubst m B
         (pjet_hasse (Poly_Mapping.single v 1) (pjet_hasse J P)))"
-    by (rule mwr_ksubst_chain[OF hb B])
+    by (rule mwr_ksubst_chain[OF pjet_hasse_preserves_box[OF box] \<open>0<B\<close>])
   show ?thesis
     unfolding h
   proof (rule sum.cong)
     show "{..<m} = {..<m}" by simp
     fix v
     assume "v \<in> {..<m}"
-    have hb2: "pjet_poly_in_box m r
-      (pjet_hasse (J + Poly_Mapping.single v 1) P)"
-      by (rule pjet_hasse_preserves_box[OF box])
     show "Polynomial.monom (of_nat (B ^ v)) (B ^ v - 1) *
         mwr_ksubst m B
           (pjet_hasse (Poly_Mapping.single v 1) (pjet_hasse J P)) =
@@ -437,21 +412,21 @@ proof -
         mwr_ksubst m B
           (pjet_hasse (J + Poly_Mapping.single v 1) P)"
       by (simp only: mwr_hasse_first_comp
-        mwr_ksubst_Const_mult[OF hb2] mwr_monom_smult_swap)
+        mwr_ksubst_Const_mult[OF pjet_hasse_preserves_box[OF box]] mwr_monom_smult_swap)
         (simp add: algebra_simps)
   qed
 qed
 
 lemma mwr_ksubst_hasse_weighted_deriv:
   fixes P :: "rat mpoly" and a :: "rat poly"
-  assumes box: "pjet_poly_in_box m r P" and B: "0<B"
+  assumes "pjet_poly_in_box m r P" and "0<B"
   shows "pderiv (a * mwr_ksubst m B (pjet_hasse J P)) =
     pderiv a * mwr_ksubst m B (pjet_hasse J P) +
     (\<Sum>v<m. (a * Polynomial.monom
         (of_nat (B^v * Suc (Poly_Mapping.lookup J v))) (B^v-1)) *
       mwr_ksubst m B
         (pjet_hasse (J + Poly_Mapping.single v 1) P))"
-  by (simp add: pderiv_mult mwr_ksubst_hasse_first[OF box B]
+  by (simp add: pderiv_mult mwr_ksubst_hasse_first[OF assms]
     sum_distrib_left algebra_simps)
 
 section \<open>Uniform expansion of higher substituted derivatives\<close>
@@ -497,32 +472,14 @@ proof (induction xs)
 next
   case (Cons a xs)
   show ?case
-  proof (cases a)
-    case None
-    then show ?thesis using Cons
-      by (simp add: mwr_jet_alphabet_def)
-  next
-    case (Some v)
-    then have vm: "v<m"
-      using Cons.prems by (auto simp: mwr_jet_alphabet_def)
-    show ?thesis using Cons mwr_total_order_single[OF vm] Some
-      by (simp add: mwr_total_order_add mwr_jet_alphabet_def)
-  qed
+    using Cons mwr_total_order_single
+    by (auto simp: mwr_jet_alphabet_def mwr_total_order_add)
 qed
 
 lemma mwr_nat_keys_add:
   fixes I J :: "(nat,nat) poly_mapping"
   shows "Poly_Mapping.keys (I+J) \<subseteq> Poly_Mapping.keys I \<union> Poly_Mapping.keys J"
-proof (rule subsetI)
-  fix v
-  assume h: "v \<in> Poly_Mapping.keys (I+J)"
-  show "v \<in> Poly_Mapping.keys I \<union> Poly_Mapping.keys J"
-  proof (rule ccontr)
-    assume "v \<notin> Poly_Mapping.keys I \<union> Poly_Mapping.keys J"
-    then show False
-      using h by (simp add: not_in_keys_iff_lookup_eq_zero lookup_add in_keys_iff)
-  qed
-qed
+  by (auto simp: lookup_add in_keys_iff)
 
 lemma mwr_jet_index_support:
   assumes "set xs \<subseteq> mwr_jet_alphabet m"
@@ -543,12 +500,12 @@ lemma mwr_jet_word_bounds:
     "mwr_total_order m (mwr_jet_index xs) \<le> i"
 proof -
   have s: "set xs \<subseteq> mwr_jet_alphabet m"
-    and len: "length xs = i"
+    and "length xs = i"
     using assms by (auto simp: mwr_jet_words_def)
   show "Poly_Mapping.keys (mwr_jet_index xs) \<subseteq> {..<m}"
     by (rule mwr_jet_index_support[OF s])
   show "mwr_total_order m (mwr_jet_index xs) \<le> i"
-    using mwr_jet_index_order[OF s] len by simp
+    using mwr_jet_index_order[OF s] \<open>length xs = i\<close> by simp
 qed
 
 lemma mwr_jet_words_Suc:
@@ -564,14 +521,13 @@ proof -
   let ?S = "mwr_jet_words m i"
   let ?A = "((#) None ` ?S)"
   let ?C = "((\<lambda>(xs,v). Some v#xs) ` (?S \<times> {..<m}))"
-  have disj: "?A \<inter> ?C = {}" by auto
-  have a: "(\<Sum>ys\<in>?A. f ys) = (\<Sum>xs\<in>?S. f (None#xs))"
+  have "?A \<inter> ?C = {}" by auto
+  moreover have "(\<Sum>ys\<in>?A. f ys) = (\<Sum>xs\<in>?S. f (None#xs))"
     by (subst sum.reindex) (auto simp: inj_on_def)
-  have c: "(\<Sum>ys\<in>?C. f ys) =
-    (\<Sum>xs\<in>?S. \<Sum>v<m. f (Some v#xs))"
+  moreover have "(\<Sum>ys\<in>?C. f ys) = (\<Sum>xs\<in>?S. \<Sum>v<m. f (Some v#xs))"
     by (subst sum.reindex)
       (auto simp: inj_on_def sum.cartesian_product split_def)
-  show ?thesis using a c disj
+  ultimately show ?thesis
     by (simp add: mwr_jet_words_Suc sum.union_disjoint)
 qed
 
@@ -589,19 +545,18 @@ fun mwr_jet_coeff :: "nat \<Rightarrow> nat \<Rightarrow> nat option list \<Righ
 
 lemma mwr_jet_expansion:
   fixes P :: "rat mpoly"
-  assumes box: "pjet_poly_in_box m r P" and B: "0<B"
+  assumes "pjet_poly_in_box m r P" and "0<B"
   shows "(pderiv ^^ i) (mwr_ksubst m B P) =
     (\<Sum>xs\<in>mwr_jet_words m i.
       mwr_jet_coeff B i xs *
         mwr_ksubst m B (pjet_hasse (mwr_jet_index xs) P))"
-  using box B
+  using assms
 proof (induction i)
   case 0
   then show ?case by simp
 next
   case (Suc i)
-  then show ?case
-    by (simp add: funpow_Suc_right mwr_poly_pderiv_sum
+  then show ?case by (simp add: funpow_Suc_right higher_pderiv_sum[where n=1, simplified]
       mwr_ksubst_hasse_weighted_deriv mwr_sum_jet_words sum.distrib)
 qed
 
@@ -610,14 +565,14 @@ section \<open>Evaluation of Kronecker substitution\<close>
 lemma mwr_kronecker_keys:
   assumes "Poly_Mapping.keys I \<subseteq> {..<m}"
   shows "mwr_kronecker m B I = (\<Sum>v\<in>Poly_Mapping.keys I. Poly_Mapping.lookup I v * B^v)"
+    (is "_ = ?rhs")
 proof -
-  have z: "\<forall>v\<in>{..<m} - Poly_Mapping.keys I.
-    Poly_Mapping.lookup I v * B^v = 0"
+  have z: "\<forall>v\<in>{..<m} - Poly_Mapping.keys I. Poly_Mapping.lookup I v * B^v = 0"
     by (simp add: not_in_keys_iff_lookup_eq_zero)
-  have eq: "(\<Sum>v\<in>Poly_Mapping.keys I. Poly_Mapping.lookup I v * B^v) =
+  have "?rhs =
     (\<Sum>v<m. Poly_Mapping.lookup I v * B^v)"
     by (rule sum.mono_neutral_left[OF _ assms z]) simp
-  show ?thesis using eq
+  then show ?thesis
     by (simp add: mwr_kronecker_def mwr_digits_def)
 qed
 
@@ -645,31 +600,18 @@ lemma mwr_poly_ksubst_eval_sum:
     (\<Sum>I\<in>Poly_Mapping.keys (mapping_of P). MPoly_Type.coeff P I * t^(mwr_kronecker m B I))"
   by (simp add: mwr_ksubst_def poly_sum poly_monom)
 
-lemma mwr_box_monom_support:
-  assumes box: "pjet_poly_in_box m r P"
-    and I: "I\<in>Poly_Mapping.keys (mapping_of P)"
-  shows "Poly_Mapping.keys I \<subseteq> {..<m}"
-  using box I
-  by (auto simp: pjet_poly_in_box_def dest: pjet_exponent_boxD)
-
-lemma mwr_box_support_all:
-  assumes "pjet_poly_in_box m r P"
-  shows "\<forall>I\<in>Poly_Mapping.keys (mapping_of P). Poly_Mapping.keys I \<subseteq> {..<m}"
-  using assms by (auto dest: mwr_box_monom_support)
-
 lemma mwr_ksubst_eval_insertion:
   fixes P :: "rat mpoly"
-  assumes box: "pjet_poly_in_box m r P"
-  shows "poly (mwr_ksubst m B P) t =
-    insertion (\<lambda>v. t^(B^v)) P"
+  assumes "pjet_poly_in_box m r P"
+  shows "poly (mwr_ksubst m B P) t = insertion (\<lambda>v. t^(B^v)) P"
 proof -
   let ?S = "Poly_Mapping.keys (mapping_of P)"
-  have s: "\<forall>I\<in>?S. Poly_Mapping.keys I \<subseteq> {..<m}"
-    by (rule mwr_box_support_all[OF box])
-  have c: "(\<Sum>I\<in>?S. insertion (\<lambda>v. t^(B^v)) (MPoly_Type.monom I (MPoly_Type.coeff P I))) =
+  have "\<forall>I\<in>?S. Poly_Mapping.keys I \<subseteq> {..<m}"
+    using assms by (auto simp: pjet_poly_in_box_def dest: pjet_exponent_boxD)
+  then have "(\<Sum>I\<in>?S. insertion (\<lambda>v. t^(B^v)) (MPoly_Type.monom I (MPoly_Type.coeff P I))) =
     (\<Sum>I\<in>?S. MPoly_Type.coeff P I * t^(mwr_kronecker m B I))"
-    using s mwr_insertion_kronecker_monom by (intro sum.cong) auto
-  show ?thesis using mwr_poly_ksubst_eval_sum mwr_insertion_monom_sum[of "\<lambda>v. t^(B^v)" P] c
+    using mwr_insertion_kronecker_monom by (intro sum.cong) auto
+  then show ?thesis using mwr_poly_ksubst_eval_sum mwr_insertion_monom_sum[of "\<lambda>v. t^(B^v)" P]
     by simp
 qed
 
@@ -688,10 +630,9 @@ lemma mwr_insertion_det:
     det (mat k k (\<lambda>(i,j). insertion f (A i j)))"
 proof -
   let ?S = "{q. q permutes {..<k}}"
-  have fin: "finite ?S" by (rule finite_permutations) simp
-  show ?thesis
-    by (simp add: det_mat_expansion
-          pjet_insertion_sum[OF fin] insertion_mult
+  have "finite ?S" by (rule finite_permutations) simp
+  show ?thesis by (simp add: det_mat_expansion
+          pjet_insertion_sum[OF \<open>finite ?S\<close>] insertion_mult
           mwr_insertion_signof pjet_insertion_prod)
 qed
 
