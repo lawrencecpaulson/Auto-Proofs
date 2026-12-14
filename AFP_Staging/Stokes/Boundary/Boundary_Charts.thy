@@ -35,37 +35,37 @@ lemma open_Int_open_halfspace:
   assumes "openin (top_of_set closed_halfspace) C"
   shows "open (C \<inter> open_halfspace)"
 proof -
-  obtain U where U: "open U" "C = closed_halfspace \<inter> U"
+  obtain U where "open U" and chart_domain: "C = closed_halfspace \<inter> U"
     using assms by (auto simp: openin_open)
   have "C \<inter> open_halfspace = U \<inter> open_halfspace"
-    using U(2) openin_imp_subset[OF openin_open_halfspace] by blast
-  then show ?thesis using open_Int[OF U(1) open_open_halfspace] by simp
+    using chart_domain openin_imp_subset[OF openin_open_halfspace] by blast
+  then show ?thesis using open_Int[OF \<open>open U\<close> open_open_halfspace] by simp
 qed
 
 lemma halfspace_face_open:
   fixes C :: "(real \<times> 'e::euclidean_space) set"
-  assumes C: "openin (top_of_set closed_halfspace) C"
+  assumes "openin (top_of_set closed_halfspace) C"
   shows "open (halfspace_face C)"
 proof -
   obtain U where U: "open U" "C = closed_halfspace \<inter> U"
-    using C by (auto simp: openin_open)
+    using assms by (auto simp: openin_open)
   have cont: "continuous_on UNIV (\<lambda>y::'e. (0::real,y))"
     by (intro continuous_intros)
   have "halfspace_face C = (\<lambda>y::'e. (0::real,y)) -` U"
     using U by (auto simp: halfspace_face_def
       closed_halfspace_def)
   then show ?thesis
-    using U(1) cont
+    using \<open>open U\<close> cont
     by (auto intro: open_vimage)
 qed
 
 lemma Ck_on_face_restriction:
   fixes F :: "(real \<times> 'e::euclidean_space) \<Rightarrow> (real \<times> 'e)"
-  assumes C2: "Ck_on 2 F U"
+  assumes "Ck_on 2 F U"
   shows "Ck_on 2 (\<lambda>y. snd (F (0,y))) (halfspace_face U)"
 proof -
   have "open U"
-    by (rule Ck_on_open[OF C2])
+    by (rule Ck_on_open[OF assms])
   have cont: "continuous_on UNIV (\<lambda>y::'e. (0::real,y))"
     by (intro continuous_intros)
   have "halfspace_face U = (\<lambda>y::'e. (0::real,y)) -` U"
@@ -77,16 +77,16 @@ proof -
       (rule linearI, auto)
   have pair_C2: "Ck_on 2 (\<lambda>y::'e. (0::real,y)) (halfspace_face U)"
     by (rule Ck_on_bounded_linear[OF pair_linear open_face])
-  have F_C2: "Ck_on 2 (\<lambda>y. F (0,y)) (halfspace_face U)"
-    by (rule Ck_on_compose[OF C2 pair_C2])
+  have "Ck_on 2 (\<lambda>y. F (0,y)) (halfspace_face U)"
+    by (rule Ck_on_compose[OF assms pair_C2])
       (auto simp: halfspace_face_def)
-  show ?thesis
-    by (rule Ck_on_bounded_linear_compose[OF bounded_linear_snd F_C2])
+  with bounded_linear_snd show ?thesis
+    by (rule Ck_on_bounded_linear_compose)
 qed
 
 lemma positive_face_jacobian_from_cart_extension:
   fixes F :: "real ^ (unit + 'n::finite) \<Rightarrow> real ^ (unit + 'n)"
-  assumes openU: "open U"
+  assumes "open U"
     and yU: "cart_tangent_inclusion y \<in> U"
     and face_value: "F (cart_tangent_inclusion y) $ Inl () = 0"
     and differentiable: "F differentiable (at (cart_tangent_inclusion y))"
@@ -103,19 +103,15 @@ proof -
   have xface: "?x $ Inl () = 0"
     by (simp add: cart_tangent_inclusion_def)
   note orientation = cart_halfspace_boundary_orientation
-    [OF openU yU xface face_value differentiable
+    [OF \<open>open U\<close> yU xface face_value differentiable
       halfspace face inverse]
-  have normal: "0 < ?J $ Inl () $ Inl ()"
-    by (rule orientation(1))
-  have block: "Determinants.det ?J =
-      ?J $ Inl () $ Inl () * Determinants.det (tangential_block ?J)"
-    by (rule orientation(2))
   have block_pos: "0 < Determinants.det (tangential_block ?J)"
   proof -
     have "0 < ?J $ Inl () $ Inl () * Determinants.det (tangential_block ?J)"
-      using positive block by simp
-    with normal show ?thesis
-      by (simp add: zero_less_mult_iff)
+      using orientation positive by linarith
+    moreover have "0 < ?J $ Inl () $ Inl ()"
+      by (rule orientation)
+    ultimately show ?thesis by (simp add: zero_less_mult_iff)
   qed
   have face_jac: "jacobian (\<lambda>u. cart_tangent_projection
         (F (cart_tangent_inclusion u))) (at y) = tangential_block ?J"
@@ -140,13 +136,13 @@ lemma positive_face_jacobian_from_inverse_extensions:
       (\<lambda>u. cart_tangent_projection (F (cart_tangent_inclusion u))) (at y))"
 proof -
   let ?x = "cart_tangent_inclusion y"
-  have openU: "open U"
+  have "open U"
     by (rule Ck_on_open[OF C2F])
   have xH: "?x \<in> cart_halfspace"
     by (simp add: cart_tangent_inclusion_def cart_halfspace_def)
   have xface: "?x $ Inl () = 0"
     by (simp add: cart_tangent_inclusion_def)
-  have FxV: "F ?x \<in> V"
+  have "F ?x \<in> V"
     by (rule image[OF xU xH])
   have C2F': "Ck_on (Suc 1) F U"
     using C2F by (metis Suc_1)
@@ -157,14 +153,14 @@ proof -
       xU by blast
   have dG: "G differentiable (at (F ?x))"
     using Ck_on_Suc_iff[of 1 G V, THEN iffD1, OF C2G']
-      FxV by blast
+      \<open>F ?x \<in> V\<close> by blast
   have inverse_J: "jacobian F (at ?x) ** jacobian G (at (F ?x)) = mat 1"
-    by (rule jacobian_local_inverse_halfspace[OF openU xU xH dF dG inverse])
+    by (rule jacobian_local_inverse_halfspace[OF \<open>open U\<close> xU xH dF dG inverse])
   have Fface: "F ?x $ Inl () = 0"
     by (rule face[OF xU xface])
   show ?thesis
     by (rule positive_face_jacobian_from_cart_extension
-      [OF openU xU Fface dF halfspace face inverse_J positive])
+      [OF \<open>open U\<close> xU Fface dF halfspace face inverse_J positive])
 qed
 
 lemma positive_face_jacobian_from_product_extensions:
@@ -189,30 +185,30 @@ proof -
     by (rule Ck_on_cart_map_of_product[OF C2G])
   have yUc: "cart_tangent_inclusion (eucl_to_vec y) \<in> ?Uc"
     using xU by simp
-  have imc: "?Fc x \<in> ?Vc" if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
-    using image[of "cart_to_product x"] x xH
+  have imc: "?Fc x \<in> ?Vc" if "x \<in> ?Uc" and "x \<in> cart_halfspace" for x
+    using image[of "cart_to_product x"] that
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
   have invc: "?Gc (?Fc x) = x"
-    if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
-    using inverse[of "cart_to_product x"] x xH
+    if "x \<in> ?Uc" and "x \<in> cart_halfspace" for x
+    using inverse[of "cart_to_product x"] that
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
   have halfc: "?Fc x \<in> cart_halfspace"
-    if x: "x \<in> ?Uc" and xH: "x \<in> cart_halfspace" for x
-    using halfspace[of "cart_to_product x"] x xH
+    if "x \<in> ?Uc" and "x \<in> cart_halfspace" for x
+    using halfspace[of "cart_to_product x"] that
     by (simp add: cart_map_of_product_def
       cart_halfspace_def closed_halfspace_def)
   have facec: "?Fc x $ Inl () = 0"
-    if x: "x \<in> ?Uc" and xface: "x $ Inl () = 0" for x
-    using face[of "cart_to_product x"] x xface
+    if "x \<in> ?Uc" and "x $ Inl () = 0" for x
+    using face[of "cart_to_product x"] that
     by (simp add: cart_map_of_product_def)
   have dF: "F differentiable (at (0,y))"
     by (rule C2_on_imp_differentiable[OF C2F xU])
   have positive_c: "0 < Determinants.det
       (jacobian ?Fc (at (cart_tangent_inclusion (eucl_to_vec y))))"
     using positive by (simp add: product_cart_jacobian_det[OF dF])
-  have pos: "0 < Determinants.det (jacobian
+  have "0 < Determinants.det (jacobian
       (cart_tangent_projection \<circ> (?Fc \<circ> cart_tangent_inclusion)) (at (eucl_to_vec y)))"
     using positive_face_jacobian_from_inverse_extensions
       [OF C2Fc yUc C2Gc imc invc halfc facec positive_c] by (simp only: comp_def)
@@ -252,18 +248,18 @@ lemmas face_open = halfspace_face_open[OF open_C]
 
 lemma restrict:
   assumes V: "openin (top_of_set M) V"
-    and VD: "V \<subseteq> D"
+    and "V \<subseteq> D"
   shows "halfspace_chart M V (to_chart ` V) to_chart from_chart"
 proof -
   obtain W where W: "open W" "V = M \<inter> W"
     using V by (auto simp: openin_open)
   have V_open_D: "openin (top_of_set D) V"
-    using W VD domain_subset_carrier
+    using W \<open>V \<subseteq> D\<close> domain_subset_carrier
     by (auto simp: openin_open)
   show ?thesis
     proof
       show "homeomorphism V (to_chart ` V) to_chart from_chart"
-        by (rule homeomorphism_of_subsets[OF homeo VD _ refl]) (use chart_image in auto)
+        by (rule homeomorphism_of_subsets[OF homeo \<open>V \<subseteq> D\<close> _ refl]) (use chart_image in auto)
       show "openin (top_of_set M) V" by fact
       show "openin (top_of_set closed_halfspace) (to_chart ` V)"
         using V_open_D homeo homeomorphism_imp_open_map open_C openin_trans by blast
@@ -292,8 +288,8 @@ proof (rule homeomorphismI)
     by (intro continuous_intros)
   have pair_image: "(\<lambda>y::'e. (0::real,y)) ` halfspace_face C \<subseteq> C"
     by (auto simp: halfspace_face_def)
-  show "continuous_on (halfspace_face C) (\<lambda>y. from_chart (0,y))"
-    by (rule continuous_on_compose2[OF cont_from cont_pair pair_image])
+  with cont_from cont_pair show "continuous_on (halfspace_face C) (\<lambda>y. from_chart (0,y))"
+    by (rule continuous_on_compose2)
   show "(\<lambda>p. snd (to_chart p)) ` {p\<in>D. fst (to_chart p) = 0} \<subseteq> halfspace_face C"
     using homeomorphism_image1[OF homeo]
     by (auto simp: split_pairs halfspace_face_def)
@@ -354,8 +350,8 @@ lemma boundary_subset_carrier:
   by (auto simp: boundary_carrier_def)
 
 lemma boundary_chart_classify:
-  assumes i: "i \<in> I"
-    and p: "p \<in> D i"
+  assumes "i \<in> I"
+    and "p \<in> D i"
   shows "p \<in> boundary_carrier \<longleftrightarrow> fst (to_chart i p) = 0"
 proof
   assume "p \<in> boundary_carrier"
@@ -363,30 +359,30 @@ proof
     "fst (to_chart j p) = 0"
     by (auto simp: boundary_carrier_def)
   show "fst (to_chart i p) = 0"
-    using face_compatible[OF i] j p by simp
+    using face_compatible[OF \<open>i \<in> I\<close>] j \<open>p \<in> D i\<close> by simp
 next
   assume "fst (to_chart i p) = 0"
   moreover have "p \<in> M"
-    using domain_subset_carrier[OF i] p by auto
+    using domain_subset_carrier[OF \<open>i \<in> I\<close>] \<open>p \<in> D i\<close> by auto
   ultimately show "p \<in> boundary_carrier"
-    using i p by (auto simp: boundary_carrier_def)
+    using assms by (auto simp: boundary_carrier_def)
 qed
 
 lemma chart_interior_open:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "openin (top_of_set M) {p\<in>D i. 0 < fst (to_chart i p)}"
 proof -
   have d_open: "openin (top_of_set M) (D i)"
-    by (rule halfspace_chart.open_D[OF chart[OF i]])
+    by (rule halfspace_chart.open_D[OF chart[OF assms]])
   have cont: "continuous_on (D i) (to_chart i)"
-    by (rule homeomorphism_cont1[OF halfspace_chart.homeo[OF chart[OF i]]])
-  have U_open: "open {x::real \<times> 'e. 0 < fst x}"
+    by (rule homeomorphism_cont1[OF halfspace_chart.homeo[OF chart[OF assms]]])
+  have "open {x::real \<times> 'e. 0 < fst x}"
     by (intro open_Collect_less continuous_intros)
-  have all: "\<forall>T. open T \<longrightarrow> openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` T)"
+  moreover have "\<forall>T. open T \<longrightarrow> openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` T)"
     using cont by (simp only: continuous_openin_preimage_eq)
-  have rel: "openin (top_of_set (D i))
+  ultimately have rel: "openin (top_of_set (D i))
       (D i \<inter> (to_chart i) -` {x::real \<times> 'e. 0 < fst x})"
-    using all U_open by blast
+    by blast
   have "openin (top_of_set M) (D i \<inter> (to_chart i) -` {x. 0 < fst x})"
     by (rule openin_trans[OF rel d_open])
   moreover have "D i \<inter> (to_chart i) -` {x. 0 < fst x} =
@@ -408,11 +404,11 @@ proof
       using cover \<open>p \<in> M\<close> by blast
     have "to_chart i p \<in> closed_halfspace"
       using halfspace_chart.codomain_subset_halfspace
-        [OF chart[OF i(1)]]
-        halfspace_chart.chart_image[OF chart[OF i(1)]]
-        i(2)
+        [OF chart[OF \<open>i \<in> I\<close>]]
+        halfspace_chart.chart_image[OF chart[OF \<open>i \<in> I\<close>]]
+        \<open>p \<in> D i\<close>
       by blast
-    then have nonnegative: "0 \<le> fst (to_chart i p)"
+    then have "0 \<le> fst (to_chart i p)"
       by (simp add: closed_halfspace_def)
     with i show "p \<in> (\<Union>i\<in>I. {p\<in>D i. 0 < fst (to_chart i p)})"
       using boundary_chart_classify interior_carrier_def p by auto
@@ -439,13 +435,13 @@ lemma carrier_locally_compact:
         halfspace_chart.open_C[OF chart]])
 
 lemma boundary_chart_domain_open:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "openin (top_of_set boundary_carrier) (boundary_carrier \<inter> D i)"
 proof -
-  have D_open: "openin (top_of_set M) (D i)"
-    by (rule halfspace_chart.open_D[OF chart[OF i]])
-  obtain U where U: "open U" "D i = M \<inter> U"
-    using D_open by (auto simp: openin_open)
+  have "openin (top_of_set M) (D i)"
+    by (rule halfspace_chart.open_D[OF chart[OF assms]])
+  then obtain U where U: "open U" "D i = M \<inter> U"
+    by (auto simp: openin_open)
   have "boundary_carrier \<inter> D i = boundary_carrier \<inter> U"
     using U boundary_subset_carrier by auto
   with U show ?thesis
@@ -453,21 +449,21 @@ proof -
 qed
 
 lemma boundary_chart_codomain_open:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "open (halfspace_face (C i))"
-  by (rule halfspace_chart.face_open[OF chart[OF i]])
+  by (rule halfspace_chart.face_open[OF chart[OF assms]])
 
 lemma boundary_restricted_homeomorphism:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "homeomorphism (boundary_carrier \<inter> D i) (halfspace_face (C i))
     (\<lambda>p. snd (to_chart i p)) (\<lambda>y. from_chart i (0,y))"
 proof -
   have eq: "boundary_carrier \<inter> D i = {p\<in>D i. fst (to_chart i p) = 0}"
-    using boundary_chart_classify[OF i] by auto
+    using boundary_chart_classify[OF assms] by auto
   show ?thesis
     unfolding eq
     by (rule zero_face_chart_homeomorphism
-      [OF halfspace_chart.homeo[OF chart[OF i]]])
+      [OF halfspace_chart.homeo[OF chart[OF assms]]])
 qed
 
 definition coordinate_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
@@ -477,20 +473,20 @@ definition coordinate_transition :: "'i \<Rightarrow> 'i \<Rightarrow> real \<ti
   where "coordinate_transition i j x \<equiv> to_chart j (from_chart i x)"
 
 lemma coordinate_overlap_image:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "coordinate_overlap i j = to_chart i ` (D i \<inter> D j)"
 proof
   show "coordinate_overlap i j \<subseteq> to_chart i ` (D i \<inter> D j)"
   proof
     fix x
-    assume x: "x \<in> coordinate_overlap i j"
-    then have xi: "x \<in> C i"
+    assume "x \<in> coordinate_overlap i j"
+    then have "x \<in> C i"
       and pj: "from_chart i x \<in> D j"
       by (auto simp: coordinate_overlap_def)
     have pi: "from_chart i x \<in> D i"
-      using halfspace_chart.inverse_image[OF chart[OF i]] xi by auto
+      using halfspace_chart.inverse_image[OF chart[OF assms]] \<open>x \<in> C i\<close> by auto
     have "to_chart i (from_chart i x) = x"
-      by (rule halfspace_chart.from_to[OF chart[OF i] xi])
+      by (rule halfspace_chart.from_to[OF chart[OF assms] \<open>x \<in> C i\<close>])
     with pi pj show "x \<in> to_chart i ` (D i \<inter> D j)"
       by (metis IntI imageI)
   qed
@@ -498,29 +494,29 @@ proof
   proof
     fix x
     assume "x \<in> to_chart i ` (D i \<inter> D j)"
-    then obtain p where p: "p \<in> D i" "p \<in> D j"
-      "x = to_chart i p" by auto
+    then obtain p where "p \<in> D i" "p \<in> D j"
+      and chart_x: "x = to_chart i p" by auto
     have "x \<in> C i"
-      using halfspace_chart.chart_image[OF chart[OF i]]
-        p(1,3) by auto
+      using halfspace_chart.chart_image[OF chart[OF assms]]
+        \<open>p \<in> D i\<close> chart_x by auto
     moreover have "from_chart i x \<in> D j"
-      using halfspace_chart.to_from[OF chart[OF i] p(1)]
-        p(2,3) by simp
+      using halfspace_chart.to_from[OF chart[OF assms] \<open>p \<in> D i\<close>]
+        \<open>p \<in> D j\<close> chart_x by simp
     ultimately show "x \<in> coordinate_overlap i j"
       by (simp add: coordinate_overlap_def)
   qed
 qed
 
 lemma coordinate_overlap_open:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes i: "i \<in> I" and "j \<in> I"
   shows "openin (top_of_set closed_halfspace) (coordinate_overlap i j)"
 proof -
-  have open_Dj: "openin (top_of_set M) (D j)"
-    by (rule halfspace_chart.open_D[OF chart[OF j]])
-  have sub: "D i \<subseteq> M"
+  have "openin (top_of_set M) (D j)"
+    by (rule halfspace_chart.open_D[OF chart[OF \<open>j \<in> I\<close>]])
+  moreover have "D i \<subseteq> M"
     by (rule domain_subset_carrier[OF i])
-  have open_inter: "openin (top_of_set (D i)) (D i \<inter> D j)"
-    using open_Dj sub by (auto simp: openin_open)
+  ultimately have open_inter: "openin (top_of_set (D i)) (D i \<inter> D j)"
+    by (auto simp: openin_open)
   have open_image: "openin (top_of_set (C i)) (to_chart i ` (D i \<inter> D j))"
     by (rule homeomorphism_imp_open_map[OF halfspace_chart.homeo[OF chart[OF i]]
         open_inter])
@@ -532,25 +528,25 @@ proof -
 qed
 
 lemma coordinate_transition_inverse:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and x: "x \<in> coordinate_overlap i j"
   shows "coordinate_transition i j x \<in> coordinate_overlap j i"
     and "coordinate_transition j i (coordinate_transition i j x) = x"
 proof -
-  have xi: "x \<in> C i" and pj: "from_chart i x \<in> D j"
+  have "x \<in> C i" and pj: "from_chart i x \<in> D j"
     using x by (auto simp: coordinate_overlap_def)
   have pi: "from_chart i x \<in> D i"
-    using halfspace_chart.inverse_image[OF chart[OF i]] xi by auto
+    using halfspace_chart.inverse_image[OF chart[OF \<open>i \<in> I\<close>]] \<open>x \<in> C i\<close> by auto
   have zC: "coordinate_transition i j x \<in> C j"
-    using halfspace_chart.chart_image[OF chart[OF j]] pj
+    using halfspace_chart.chart_image[OF chart[OF \<open>j \<in> I\<close>]] pj
     by (auto simp: coordinate_transition_def)
   have zfrom: "from_chart j (coordinate_transition i j x) = from_chart i x"
-    using halfspace_chart.to_from[OF chart[OF j] pj]
+    using halfspace_chart.to_from[OF chart[OF \<open>j \<in> I\<close>] pj]
     by (simp add: coordinate_transition_def)
-  show "coordinate_transition i j x \<in> coordinate_overlap j i"
-    using zC zfrom pi by (simp add: coordinate_overlap_def)
+  with zC pi show "coordinate_transition i j x \<in> coordinate_overlap j i"
+    by (simp add: coordinate_overlap_def)
   show "coordinate_transition j i (coordinate_transition i j x) = x"
-    using zfrom halfspace_chart.from_to[OF chart[OF i] xi]
+    using zfrom halfspace_chart.from_to[OF chart[OF \<open>i \<in> I\<close>] \<open>x \<in> C i\<close>]
     by (simp add: coordinate_transition_def)
 qed
 
@@ -562,39 +558,39 @@ definition boundary_transition :: "'i \<Rightarrow> 'i \<Rightarrow> 'e \<Righta
   where "boundary_transition i j y \<equiv> snd (to_chart j (from_chart i (0,y)))"
 
 lemma boundary_in_coordinate_overlap:
-  assumes y: "y \<in> boundary_overlap i j"
+  assumes "y \<in> boundary_overlap i j"
   shows "(0,y) \<in> coordinate_overlap i j"
-  using y by (auto simp: boundary_overlap_def
+  using assms by (auto simp: boundary_overlap_def
     coordinate_overlap_def halfspace_face_def)
 
 lemma coordinate_transition_preserves_face:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes i: "i \<in> I" and "j \<in> I"
     and x: "x \<in> coordinate_overlap i j"
-    and face: "fst x = 0"
+    and "fst x = 0"
   shows "fst (coordinate_transition i j x) = 0"
 proof -
-  have xi: "x \<in> C i" and pj: "from_chart i x \<in> D j"
+  have "x \<in> C i" and pj: "from_chart i x \<in> D j"
     using x by (auto simp: coordinate_overlap_def)
   have pi: "from_chart i x \<in> D i"
     using halfspace_chart.inverse_image[OF chart[OF i]]
-      xi by auto
+      \<open>x \<in> C i\<close> by auto
   have "to_chart i (from_chart i x) = x"
-    by (rule halfspace_chart.from_to[OF chart[OF i] xi])
-  with face face_compatible[OF i j pi pj]
+    by (rule halfspace_chart.from_to[OF chart[OF i] \<open>x \<in> C i\<close>])
+  with \<open>fst x = 0\<close> face_compatible[OF i \<open>j \<in> I\<close> pi pj]
   show ?thesis
     by (simp add: coordinate_transition_def)
 qed
 
 lemma coordinate_transition_in_halfspace:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and x: "x \<in> coordinate_overlap i j"
+  assumes "i \<in> I" and "j \<in> I"
+    and "x \<in> coordinate_overlap i j"
   shows "coordinate_transition i j x \<in> closed_halfspace"
-  using coordinate_transition_inverse(1)[OF i j x]
-    halfspace_chart.codomain_subset_halfspace[OF chart[OF j]]
+  using coordinate_transition_inverse(1)[OF assms]
+    halfspace_chart.codomain_subset_halfspace[OF chart[OF \<open>j \<in> I\<close>]]
   by (auto simp: coordinate_overlap_def)
 
 lemma boundary_overlap_image:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "boundary_overlap i j =
     (\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j)"
 proof
@@ -607,17 +603,16 @@ proof
     have xy: "(0,y) \<in> C i"
       using y by (simp add: boundary_overlap_def
         halfspace_face_def)
-    have pi: "?p \<in> D i"
-      using halfspace_chart.inverse_image[OF chart[OF i]]
-        xy by auto
-    have pb: "?p \<in> boundary_carrier"
-      using boundary_chart_classify chart halfspace_chart.from_to i pi xy by fastforce
-    have pj: "?p \<in> D j"
+    then have "?p \<in> D i"
+      using halfspace_chart.inverse_image[OF chart[OF assms]] by auto
+    then have pb: "?p \<in> boundary_carrier"
+      using boundary_chart_classify chart halfspace_chart.from_to assms xy by fastforce
+    have "?p \<in> D j"
       using y by (simp add: boundary_overlap_def)
     have "snd (to_chart i ?p) = y"
-      using halfspace_chart.from_to[OF chart[OF i] xy] by simp
+      using halfspace_chart.from_to[OF chart[OF assms] xy] by simp
     moreover have "?p \<in> boundary_carrier \<inter> D i \<inter> D j"
-      using pb pi pj by auto
+      using pb \<open>?p \<in> D i\<close> \<open>?p \<in> D j\<close> by auto
     ultimately show "y \<in> (\<lambda>p. snd (to_chart i p)) `
         (boundary_carrier \<inter> D i \<inter> D j)"
       by (metis imageI)
@@ -627,65 +622,65 @@ proof
   proof
     fix y
     assume "y \<in> (\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j)"
-    then obtain p where p: "p \<in> boundary_carrier"
+    then obtain p where "p \<in> boundary_carrier"
       "p \<in> D i" "p \<in> D j"
-      "y = snd (to_chart i p)" by auto
-    have face0: "fst (to_chart i p) = 0"
-      using boundary_chart_classify[OF i p(2)] p(1) by simp
-    have xy: "(0,y) = to_chart i p"
-      using face0 p by (cases "to_chart i p") auto
-    have "y \<in> halfspace_face (C i)"
-      using halfspace_chart.chart_image[OF chart[OF i]]
-        p(2) xy
+      and chart_y: "y = snd (to_chart i p)" by auto
+    have "fst (to_chart i p) = 0"
+      using boundary_chart_classify[OF assms \<open>p \<in> D i\<close>] \<open>p \<in> boundary_carrier\<close> by simp
+    with chart_y have xy: "(0,y) = to_chart i p"
+      by (cases "to_chart i p") auto
+    then have "y \<in> halfspace_face (C i)"
+      using halfspace_chart.chart_image[OF chart[OF assms]]
+        \<open>p \<in> D i\<close>
       by (auto simp: halfspace_face_def)
     moreover have "from_chart i (0,y) \<in> D j"
-      using halfspace_chart.to_from[OF chart[OF i] p(2)]
-        p xy by simp
+      using halfspace_chart.to_from[OF chart[OF assms] \<open>p \<in> D i\<close>]
+        \<open>p \<in> D j\<close> xy by simp
     ultimately show "y \<in> boundary_overlap i j"
       by (simp add: boundary_overlap_def)
   qed
 qed
 
 lemma boundary_overlap_open:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes i: "i \<in> I" and "j \<in> I"
   shows "open (boundary_overlap i j)"
 proof -
   have dom_open_restricted:
     "openin (top_of_set (boundary_carrier \<inter> D i))
       (boundary_carrier \<inter> D i \<inter> D j)"
-    using boundary_chart_domain_open j by (meson inf_le1 openin_subtopology_Int_subset)
-  have rel_open: "openin (top_of_set (halfspace_face (C i)))
+    using boundary_chart_domain_open \<open>j \<in> I\<close> by (meson inf_le1 openin_subtopology_Int_subset)
+  have "openin (top_of_set (halfspace_face (C i)))
       ((\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j))"
     by (rule homeomorphism_imp_open_map
       [OF boundary_restricted_homeomorphism[OF i]])
        (rule dom_open_restricted)
-  have "openin (top_of_set (halfspace_face (C i))) (boundary_overlap i j)"
-    using rel_open by (simp add: boundary_overlap_image[OF i])
+  then have "openin (top_of_set (halfspace_face (C i))) (boundary_overlap i j)"
+    by (simp add: boundary_overlap_image[OF i])
   then show ?thesis
     by (rule openin_open_trans[OF _ boundary_chart_codomain_open[OF i]])
 qed
 
 lemma boundary_overlap_homeomorphism:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "homeomorphism (boundary_carrier \<inter> D i \<inter> D j) (boundary_overlap i j)
     (\<lambda>p. snd (to_chart i p)) (\<lambda>y. from_chart i (0,y))"
-proof (rule homeomorphism_of_subsets [OF boundary_restricted_homeomorphism[OF i]])
+proof (rule homeomorphism_of_subsets [OF boundary_restricted_homeomorphism[OF assms]])
   show "(\<lambda>p. snd (to_chart i p)) ` (boundary_carrier \<inter> D i \<inter> D j) =
       boundary_overlap i j"
-    by (simp add: boundary_overlap_image[OF i])
+    by (simp add: boundary_overlap_image[OF assms])
 qed auto
 
 lemma boundary_transition_homeomorphism:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "homeomorphism (boundary_overlap i j)
     (boundary_overlap j i) (boundary_transition i j) (boundary_transition j i)"
 proof -
   have h_i: "homeomorphism (boundary_overlap i j) (boundary_carrier \<inter> D i \<inter> D j)
       (\<lambda>y. from_chart i (0,y)) (\<lambda>p. snd (to_chart i p))"
-    by (rule homeomorphism_symD[OF boundary_overlap_homeomorphism[OF i]])
+    by (rule homeomorphism_symD[OF boundary_overlap_homeomorphism[OF \<open>i \<in> I\<close>]])
   have h_j: "homeomorphism (boundary_carrier \<inter> D i \<inter> D j) (boundary_overlap j i)
       (\<lambda>p. snd (to_chart j p)) (\<lambda>y. from_chart j (0,y))"
-    using boundary_overlap_homeomorphism[OF j, of i]
+    using boundary_overlap_homeomorphism[OF \<open>j \<in> I\<close>, of i]
     by (simp add: Int_assoc Int_left_commute Int_commute)
   show ?thesis
     using homeomorphism_compose[OF h_i h_j]
@@ -694,7 +689,7 @@ proof -
 qed
 
 lemma boundary_transition_chart_point:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes i: "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
   shows "from_chart j (0,boundary_transition i j y) = from_chart i (0,y)"
 proof -
@@ -702,21 +697,20 @@ proof -
   have xi: "(0,y) \<in> C i"
     using y by (simp add: boundary_overlap_def
       halfspace_face_def)
-  have pj: "?p \<in> D j"
+  have "?p \<in> D j"
     using y by (simp add: boundary_overlap_def)
-  have pi: "?p \<in> D i"
+  have "?p \<in> D i"
     using halfspace_chart.inverse_image[OF chart[OF i]]
       xi by auto
-  have i0: "fst (to_chart i ?p) = 0"
+  have "fst (to_chart i ?p) = 0"
     using halfspace_chart.from_to[OF chart[OF i] xi] by simp
-  have j0: "fst (to_chart j ?p) = 0"
-    using face_compatible[OF i j pi pj] i0 by simp
-  have pair: "to_chart j ?p = (0,boundary_transition i j y)"
-    using j0 by (cases "to_chart j ?p")
+  then have "fst (to_chart j ?p) = 0"
+    using face_compatible[OF i \<open>j \<in> I\<close> \<open>?p \<in> D i\<close> \<open>?p \<in> D j\<close>] by simp
+  then have "to_chart j ?p = (0,boundary_transition i j y)"
+    by (cases "to_chart j ?p")
       (simp add: boundary_transition_def)
-  show ?thesis
-    using halfspace_chart.to_from[OF chart[OF j] pj]
-      pair by simp
+  then show ?thesis
+    using halfspace_chart.to_from[OF chart[OF \<open>j \<in> I\<close>] \<open>?p \<in> D j\<close>] by simp
 qed
 
 end
@@ -793,71 +787,66 @@ proof -
   let ?z = "coordinate_transition i j ?x"
   have zji: "?z \<in> coordinate_overlap j i"
     by (rule coordinate_transition_inverse(1)[OF i j xij])
-  have zface: "fst ?z = 0"
+  have "fst ?z = 0"
     by (rule coordinate_transition_preserves_face[OF i j xij]) simp
-  have zboundary: "snd ?z \<in> boundary_overlap j i"
-    using zji zface
+  with zji have zboundary: "snd ?z \<in> boundary_overlap j i"
     by (cases ?z) (auto simp: boundary_overlap_def
       coordinate_overlap_def halfspace_face_def)
-  obtain U0 F where U0: "open U0" "?x \<in> U0"
+  obtain U0 F where "open U0" "?x \<in> U0"
     and C2F: "Ck_on 2 F U0"
     and agreeF: "\<forall>q\<in>U0 \<inter> C i. from_chart i q \<in> D j \<longrightarrow> F q =
         coordinate_transition i j q"
-    using transition_extension[OF i j y]
+    using transition_extension[OF assms]
     by (auto simp: coordinate_transition_def)
-  obtain V G where V: "open V" "(0,snd ?z) \<in> V"
+  obtain V G where "open V" "(0,snd ?z) \<in> V"
     and C2G: "Ck_on 2 G V"
     and agreeG: "\<forall>q\<in>V \<inter> C j. from_chart j q \<in> D i \<longrightarrow> G q =
         coordinate_transition j i q"
     using transition_extension[OF j i zboundary]
     by (auto simp: coordinate_transition_def)
-  obtain Oi where Oi: "open Oi"
-    "coordinate_overlap i j = closed_halfspace \<inter> Oi"
+  obtain Oi where "open Oi"
+    and overlap_domain: "coordinate_overlap i j = closed_halfspace \<inter> Oi"
     using coordinate_overlap_open[OF i j]
     by (auto simp: openin_open)
-  obtain Oj where Oj: "open Oj"
-    "coordinate_overlap j i = closed_halfspace \<inter> Oj"
+  obtain Oj where "open Oj"
+    and inverse_overlap_domain: "coordinate_overlap j i = closed_halfspace \<inter> Oj"
     using coordinate_overlap_open[OF j i]
     by (auto simp: openin_open)
-  have xOi: "?x \<in> Oi" using xij Oi by auto
-  have zOj: "?z \<in> Oj" using zji Oj by auto
-  have Fx: "F ?x = ?z"
-    using agreeF U0(2) xij
+  have "?x \<in> Oi" using xij \<open>open Oi\<close> overlap_domain by auto
+  have "?z \<in> Oj" using zji \<open>open Oj\<close> inverse_overlap_domain by auto
+  have "F ?x = ?z"
+    using agreeF \<open>?x \<in> U0\<close> xij
     by (auto simp: coordinate_overlap_def)
-  have zV: "?z \<in> V" using V(2) zface
+  have "?z \<in> V" using \<open>(0,snd ?z) \<in> V\<close> \<open>fst ?z = 0\<close>
     by (cases ?z) auto
   let ?U = "U0 \<inter> Oi \<inter> F -` (V \<inter> Oj)"
-  have openFV: "open (U0 \<inter> F -` (V \<inter> Oj))"
+  have "open (U0 \<inter> F -` (V \<inter> Oj))"
     using continuous_open_preimage [OF Ck_on_imp_continuous_on]
-    using C2F Oj(1) U0(1) V(1) by blast
-  have openU: "open ?U"
-    using openFV Oi(1)
+    using C2F \<open>open Oj\<close> \<open>open U0\<close> \<open>open V\<close> by blast
+  with \<open>open Oi\<close> have "open ?U"
     by (metis Int_assoc Int_commute open_Int)
-  have xU: "?x \<in> ?U"
-    using U0(2) xOi Fx zV zOj by auto
-  have subU: "?U \<subseteq> U0" by auto
-  have C2U: "Ck_on 2 F ?U"
-    by (rule Ck_on_subset[OF C2F openU subU])
+  have "?x \<in> ?U"
+    using \<open>?x \<in> U0\<close> \<open>?x \<in> Oi\<close> \<open>F ?x = ?z\<close> \<open>?z \<in> V\<close> \<open>?z \<in> Oj\<close> by auto
+  have "?U \<subseteq> U0" by auto
+  with C2F \<open>open ?U\<close> have C2U: "Ck_on 2 F ?U"
+    by (rule Ck_on_subset)
   let ?V = "V \<inter> Oj"
-  have openV: "open ?V"
-    by (rule open_Int[OF V(1) Oj(1)])
+  have "open ?V"
+    by (rule open_Int[OF \<open>open V\<close> \<open>open Oj\<close>])
   have C2V: "Ck_on 2 G ?V"
-    by (rule Ck_on_subset[OF C2G openV]) auto
+    by (rule Ck_on_subset[OF C2G \<open>open ?V\<close>]) auto
   have local: "F q \<in> V \<and> G (F q) =
       q \<and> F q \<in> closed_halfspace \<and> F q = coordinate_transition i j q"
-    if q: "q \<in> ?U \<inter> closed_halfspace" for q
+    if "q \<in> ?U \<inter> closed_halfspace" for q
   proof -
     have qij: "q \<in> coordinate_overlap i j"
-      using q Oi(2) by auto
-    have Fq: "F q = coordinate_transition i j q"
-      using agreeF q qij
+      using that overlap_domain by auto
+    with agreeF that have Fq: "F q = coordinate_transition i j q"
       by (auto simp: coordinate_overlap_def)
-    have Fqji: "F q \<in> coordinate_overlap j i"
-      using coordinate_transition_inverse(1)[OF i j qij]
-        Fq by simp
-    have FqV: "F q \<in> V" using q by auto
-    have GFq: "G (F q) = coordinate_transition j i (F q)"
-      using agreeG FqV Fqji
+    then have Fqji: "F q \<in> coordinate_overlap j i"
+      using coordinate_transition_inverse(1)[OF i j qij] by simp
+    have "F q \<in> V" using that by auto
+    with agreeG Fqji have GFq: "G (F q) = coordinate_transition j i (F q)"
       by (auto simp: coordinate_overlap_def)
     have "coordinate_transition j i (F q) = q"
       using coordinate_transition_inverse(2)[OF i j qij]
@@ -866,67 +855,66 @@ proof -
       using coordinate_transition_in_halfspace[OF i j qij]
         Fq by simp
     ultimately show ?thesis
-      using FqV GFq Fq by simp
+      using \<open>F q \<in> V\<close> GFq Fq by simp
   qed
-  have localV: "F q \<in> ?V \<and> G (F q) =
+  have "F q \<in> ?V \<and> G (F q) =
       q \<and> F q \<in> closed_halfspace \<and> F q = coordinate_transition i j q"
     if "q \<in> ?U \<inter> closed_halfspace" for q
     using local[OF that] that by auto
-  have face: "fst (F q) = 0" if q: "q \<in> ?U" and qface: "fst q = 0" for q
+  moreover have "fst (F q) = 0" if "q \<in> ?U" and "fst q = 0" for q
   proof -
-    have qH: "q \<in> closed_halfspace"
-      using qface by (simp add: closed_halfspace_def)
-    have qij: "q \<in> coordinate_overlap i j" and Fq: "F q = coordinate_transition i j q"
-      using local q qH Oi(2) by auto
+    have "q \<in> closed_halfspace"
+      using \<open>fst q = 0\<close> by (simp add: closed_halfspace_def)
+    then have qij: "q \<in> coordinate_overlap i j" and Fq: "F q = coordinate_transition i j q"
+      using local \<open>q \<in> ?U\<close> overlap_domain by auto
     show ?thesis
-      using coordinate_transition_preserves_face[OF i j qij qface]
+      using coordinate_transition_preserves_face[OF i j qij \<open>fst q = 0\<close>]
         Fq by simp
   qed
-  have Gface: "fst (G q) = 0" if q: "q \<in> ?V" and qface: "fst q = 0" for q
+  moreover have "fst (G q) = 0" if "q \<in> ?V" and "fst q = 0" for q
   proof -
-    have qH: "q \<in> closed_halfspace"
-      using qface by (simp add: closed_halfspace_def)
-    have qji: "q \<in> coordinate_overlap j i"
-      using q qH Oj(2) by auto
-    have Gq: "G q = coordinate_transition j i q"
-      using agreeG q qji
+    have "q \<in> closed_halfspace"
+      using \<open>fst q = 0\<close> by (simp add: closed_halfspace_def)
+    with \<open>q \<in> ?V\<close> inverse_overlap_domain have qji: "q \<in> coordinate_overlap j i"
+      by auto
+    with agreeG \<open>q \<in> ?V\<close> have "G q = coordinate_transition j i q"
       by (auto simp: coordinate_overlap_def)
-    show ?thesis
+    then show ?thesis
       using coordinate_transition_preserves_face
-        [OF j i qji qface] Gq by simp
+        [OF j i qji \<open>fst q = 0\<close>] by simp
   qed
-  show ?thesis
-    using C2U xU C2V localV face Gface by blast
+  ultimately show ?thesis
+    using C2U \<open>?x \<in> ?U\<close> C2V by blast
 qed
 
 lemma boundary_transition_C2:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "Ck_on 2 (boundary_transition i j) (boundary_overlap i j)"
-proof (rule Ck_onI[OF boundary_overlap_open[OF i j]])
+proof (rule Ck_onI[OF boundary_overlap_open[OF assms]])
   fix y
   assume y: "y \<in> boundary_overlap i j"
   obtain U F where U: "open U" "(0,y) \<in> U"
     and F: "Ck_on 2 F U"
     and agree: "\<forall>x\<in>U \<inter> C i. from_chart i x \<in> D j \<longrightarrow> F x =
         to_chart j (from_chart i x)"
-    using transition_extension[OF i j y] by blast
+    using transition_extension[OF assms y] by blast
   let ?V = "boundary_overlap i j \<inter> halfspace_face U"
   have face_C2: "Ck_on 2 (\<lambda>z. snd (F (0,z))) (halfspace_face U)"
     by (rule Ck_on_face_restriction[OF F])
-  have openV: "open ?V"
-    using boundary_overlap_open[OF i j]
+  have "open ?V"
+    using boundary_overlap_open[OF assms]
       Ck_on_open[OF face_C2] by auto
-  have face_V: "Ck_on 2 (\<lambda>z. snd (F (0,z))) ?V"
-    using Ck_on_subset face_C2 openV by blast
-  have eq: "boundary_transition i j z = snd (F (0,z))" if z: "z \<in> ?V" for z
+  with Ck_on_subset face_C2 have face_V: "Ck_on 2 (\<lambda>z. snd (F (0,z))) ?V"
+    by blast
+  have "boundary_transition i j z = snd (F (0,z))" if "z \<in> ?V" for z
   proof -
     have "(0,z) \<in> C i" "(0,z) \<in> U" "from_chart i (0,z) \<in> D j"
-      using z by (simp_all add: boundary_overlap_def halfspace_face_def)
+      using that by (simp_all add: boundary_overlap_def halfspace_face_def)
     then show ?thesis
       using agree by (simp add: boundary_transition_def)
   qed
-  have C2V: "Ck_on 2 (boundary_transition i j) ?V"
-    by (rule Ck_on_congI[OF face_V eq])
+  with face_V have C2V: "Ck_on 2 (boundary_transition i j) ?V"
+    by (rule Ck_on_congI)
   have "y \<in> ?V"
     using y U by (simp add: halfspace_face_def)
   then show "Ck_at 2 (boundary_transition i j) y"
@@ -952,23 +940,27 @@ locale oriented_C2_halfspace_atlas =
 begin
 
 lemma positive_boundary_transition:
-  assumes i: "i \<in> I"
-    and j: "j \<in> I"
-    and y: "y \<in> boundary_overlap i j"
+  assumes "i \<in> I"
+    and "j \<in> I"
+    and "y \<in> boundary_overlap i j"
   shows "0 < eucl.det (frechet_derivative (boundary_transition i j) (at y))"
 proof -
-  obtain U V W F G where ext: "Ck_on 2 F U" "(0,y) \<in> U" "Ck_on 2 G V"
-    "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and> F x \<in> closed_halfspace"
-    "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
-    "0 < eucl.det (frechet_derivative F (at (0,y)))"
-    "open W" "y \<in> W" "\<forall>z\<in>W. boundary_transition i j z = snd (F (0,z))"
-    using oriented_transition_extension[OF i j y] by blast
+  obtain U V W F G where smooth_F: "Ck_on 2 F U" and "(0,y) \<in> U"
+    and smooth_G: "Ck_on 2 G V"
+    and inverse: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and> F x \<in> closed_halfspace"
+    and preserves_face: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
+    and positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
+    and "open W" "y \<in> W"
+    and boundary_eq: "\<forall>z\<in>W. boundary_transition i j z = snd (F (0,z))"
+    using oriented_transition_extension[OF assms] by blast
   have "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
-    by (rule positive_face_jacobian_from_product_extensions[OF ext(1-3) _ _ _ _ ext(6)])
-       (use ext(4,5) in auto)
+    by (rule positive_face_jacobian_from_product_extensions
+        [OF smooth_F \<open>(0,y) \<in> U\<close> smooth_G _ _ _ _ positive])
+       (use inverse preserves_face in auto)
   moreover have "frechet_derivative (boundary_transition i j) (at y) =
       frechet_derivative (\<lambda>z. snd (F (0,z))) (at y)"
-    by (rule frechet_derivative_transform_within_open[OF ext(7,8)]) (use ext(9) in auto)
+    by (rule frechet_derivative_transform_within_open[OF \<open>open W\<close> \<open>y \<in> W\<close>])
+       (use boundary_eq in auto)
   ultimately show ?thesis by simp
 qed
 
@@ -989,7 +981,7 @@ locale positively_oriented_C2_halfspace_atlas =
 begin
 
 lemma positive_coordinate_extension:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
     and C2F: "Ck_on 2 F U" and xU: "(0,y) \<in> U"
     and agreeF: "\<And>x. x \<in> U \<Longrightarrow> x \<in> closed_halfspace \<Longrightarrow> F x = coordinate_transition i j x"
@@ -999,7 +991,7 @@ proof -
     and xV: "(0,y) \<in> V"
     and agreeG: "\<forall>x\<in>V \<inter> closed_halfspace. G x = coordinate_transition i j x"
     and positive: "0 < eucl.det (frechet_derivative G (at (0,y)))"
-    using positive_coordinate_extension_exists[OF i j y] by blast
+    using positive_coordinate_extension_exists[OF \<open>i \<in> I\<close> \<open>j \<in> I\<close> y] by blast
   have agree: "F x = G x" if "x \<in> U" "x \<in> V" "x \<in> closed_halfspace" for x
     using that agreeF agreeG by auto
   show ?thesis
@@ -1007,7 +999,7 @@ proof -
 qed
 
 lemma boundary_coefficient_transition_for_extensions:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
     and C2F: "Ck_on 2 F U"
     and xU: "(0,y) \<in> U"
@@ -1021,10 +1013,10 @@ lemma boundary_coefficient_transition_for_extensions:
 proof -
   have "open U" by (rule Ck_on_open[OF C2F])
   have "open V" by (rule Ck_on_open[OF C2G])
-  have xH: "(0,y) \<in> closed_halfspace"
+  have "(0,y) \<in> closed_halfspace"
     by (simp add: closed_halfspace_def)
-  have FxV: "F (0,y) \<in> V"
-    using local xU xH by blast
+  with local xU have FxV: "F (0,y) \<in> V"
+    by blast
   have Fface: "fst (F (0,y)) = 0"
     using faceF xU by auto
   have C1F: "Ck_on (Suc 0) F U"
@@ -1036,27 +1028,27 @@ proof -
   have dG: "G differentiable (at (F (0,y)))"
     using C1G Ck_on_Suc_iff FxV by blast
   let ?W = "boundary_overlap i j \<inter> halfspace_face U"
-  have openW: "open ?W"
-    using C2F Ck_on_face_restriction Ck_on_open boundary_overlap_open i j
+  have "open ?W"
+    using C2F Ck_on_face_restriction Ck_on_open boundary_overlap_open \<open>i \<in> I\<close> \<open>j \<in> I\<close>
     by blast
-  have yW: "y \<in> ?W"
+  have "y \<in> ?W"
     using y xU by (simp add: halfspace_face_def)
-  have agree: "boundary_transition i j z = snd (F (0,z))" if z: "z \<in> ?W" for z
+  have agree: "boundary_transition i j z = snd (F (0,z))" if "z \<in> ?W" for z
   proof -
-    have zU: "(0,z) \<in> U"
-      using z by (simp add: halfspace_face_def)
-    have zH: "(0,z) \<in> closed_halfspace"
+    have "(0,z) \<in> U"
+      using that by (simp add: halfspace_face_def)
+    moreover have "(0,z) \<in> closed_halfspace"
       by (simp add: closed_halfspace_def)
-    have "F (0,z) = coordinate_transition i j (0,z)"
-      using local zU zH by auto
+    ultimately have "F (0,z) = coordinate_transition i j (0,z)"
+      using local by auto
     then show ?thesis
       by (simp add: boundary_transition_def coordinate_transition_def)
   qed
   have face_jac: "frechet_derivative (\<lambda>z. snd (F (0,z))) (at y) =
       frechet_derivative (boundary_transition i j) (at y)"
-    by (rule frechet_derivative_transform_within_open[OF openW yW agree, symmetric])
+    by (rule frechet_derivative_transform_within_open[OF \<open>open ?W\<close> \<open>y \<in> ?W\<close> agree, symmetric])
   have Fvalue: "snd (F (0,y)) = boundary_transition i j y"
-    using agree yW by simp
+    using agree \<open>y \<in> ?W\<close> by simp
   have inversew: "G (F q) = q" if "q \<in> U" and "0 \<le> fst q" for q
     using local closed_halfspace_def that by auto
   show ?thesis
@@ -1068,7 +1060,7 @@ proof -
 qed
 
 lemma positive_boundary_transition:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
   shows "0 < eucl.det (frechet_derivative (boundary_transition i j) (at y))"
 proof -
@@ -1078,30 +1070,30 @@ proof -
     and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
         x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
     and face: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
-    using local_transition_extensions_inverse[OF i j y] by blast
+    using local_transition_extensions_inverse[OF assms] by blast
   have positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
-    by (rule positive_coordinate_extension [OF i j y C2F xU]) (use local in auto)
+    by (rule positive_coordinate_extension [OF assms C2F xU]) (use local in auto)
   have face_pos: "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"
     by (rule positive_face_jacobian_from_product_extensions[OF C2F xU C2G _ _ _ _ positive])
        (use local face in blast)+
   let ?W = "boundary_overlap i j \<inter> halfspace_face U"
-  have openW: "open ?W"
-    using boundary_overlap_open[OF i j]
+  have "open ?W"
+    using boundary_overlap_open[OF \<open>i \<in> I\<close> \<open>j \<in> I\<close>]
       Ck_on_open[OF Ck_on_face_restriction[OF C2F]]
     by (rule open_Int)
-  have yW: "y \<in> ?W"
+  have "y \<in> ?W"
     using y xU by (simp add: halfspace_face_def)
-  have agree: "boundary_transition i j z = snd (F (0,z))" if z: "z \<in> ?W" for z
+  have agree: "boundary_transition i j z = snd (F (0,z))" if "z \<in> ?W" for z
   proof -
-    have zH: "(0,z) \<in> closed_halfspace"
+    have "(0,z) \<in> closed_halfspace"
       by (simp add: closed_halfspace_def)
-    have "F (0,z) = coordinate_transition i j (0,z)"
-      using local z zH by (simp add: halfspace_face_def)
+    with local that have "F (0,z) = coordinate_transition i j (0,z)"
+      by (simp add: halfspace_face_def)
     then show ?thesis
       by (simp add: boundary_transition_def coordinate_transition_def)
   qed
   show ?thesis
-    using face_pos by (simp only: frechet_derivative_transform_within_open[OF openW yW agree])
+    using face_pos by (simp only: frechet_derivative_transform_within_open[OF \<open>open ?W\<close> \<open>y \<in> ?W\<close> agree])
 qed
 
 end

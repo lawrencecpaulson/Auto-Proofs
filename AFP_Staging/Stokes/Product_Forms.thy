@@ -16,7 +16,7 @@ theorem Stokes_relatively_open_chart_C1:
     and Q Q_b :: "'a \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real"
     and K_P :: "(real \<times> 'a) set"
     and K_Q :: "'a \<Rightarrow> (real \<times> 'a) set"
-  assumes B: "B \<subseteq> Basis"
+  assumes "B \<subseteq> Basis"
     and open_U: "open U"
     and compact_P: "compact K_P"
     and K_P_chart: "K_P \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
@@ -44,7 +44,7 @@ proof -
   let ?EQ = "\<lambda>b. zero_extend_halfspace U (Q b)"
   let ?EQ_b = "\<lambda>b. zero_extend_halfspace U (Q_b b)"
   have basis: "\<And>b. b \<in> B \<Longrightarrow> b \<in> Basis"
-    using B by auto
+    using \<open>B \<subseteq> Basis\<close> by auto
   have EP_support: "compact (closure
       {p::real \<times> 'a. 0 \<le> fst p \<and> case_prod ?EP p \<noteq> 0})"
     by (rule normal_zero_extension_C1(1)
@@ -65,13 +65,13 @@ proof -
           [OF basis open_U compact_Q K_Q_chart zero_Q deriv_Q cont_Q])
   have EQ_deriv: "((\<lambda>u. ?EQ b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
         has_vector_derivative ?EQ_b b t (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-    if bB: "b \<in> B" and t: "0 \<le> t" for b v t s
+    if bB: "b \<in> B" and "0 \<le> t" for b v t s
       by (rule tangential_zero_extension_C1(3)
           [OF basis[OF bB] open_U compact_Q[OF bB]
-            K_Q_chart[OF bB] zero_Q[OF bB] deriv_Q[OF bB] cont_Q[OF bB] t])
+            K_Q_chart[OF bB] zero_Q[OF bB] deriv_Q[OF bB] cont_Q[OF bB] \<open>0 \<le> t\<close>])
   have E_stokes: "(LINT p : ?H | lborel. case_prod (\<lambda>t y.
         ?EP_t t y - (\<Sum>b\<in>B. ?EQ_b b t y)) p) = - (\<integral>y. ?EP 0 y \<partial>lborel)"
-    by (rule Stokes_halfspace_basis_sum_within[OF B EP_support EP_deriv EP_cont
+    by (rule Stokes_halfspace_basis_sum_within[OF \<open>B \<subseteq> Basis\<close> EP_support EP_deriv EP_cont
           EQ_support EQ_deriv EQ_cont])
   let ?h = "case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
   let ?eh = "case_prod (\<lambda>t y. ?EP_t t y - (\<Sum>b\<in>B. ?EQ_b b t y))"
@@ -114,9 +114,9 @@ theorem Stokes_chart_form_interface:
     and boundary_coeff :: "'a \<Rightarrow> real"
     and K_P :: "(real \<times> 'a) set"
     and K_Q :: "'a \<Rightarrow> (real \<times> 'a) set"
-  assumes B: "B \<subseteq> Basis"
-    and open_U: "open U"
-    and compact_P: "compact K_P"
+  assumes "B \<subseteq> Basis"
+    and "open U"
+    and "compact K_P"
     and K_P_chart: "K_P \<subseteq> (({0..} \<times> UNIV) \<inter> U)"
     and zero_P: "\<And>p. p \<in> {0..} \<times> UNIV \<Longrightarrow> p \<in> U \<Longrightarrow> p \<notin> K_P \<Longrightarrow> case_prod P p = 0"
     and deriv_P: "\<And>t y. 0 \<le> t \<Longrightarrow> (t,y) \<in> U \<Longrightarrow>
@@ -143,16 +143,16 @@ proof -
   let ?V = "({0..} \<times> UNIV) \<inter> U"
   let ?D = "case_prod (\<lambda>t y. P_t t y - (\<Sum>b\<in>B. Q_b b t y))"
   let ?W = "{y. (0,y) \<in> U}"
-  have coordinate_stokes: "(LINT p : ?V | lborel. ?D p) =
+  have "(LINT p : ?V | lborel. ?D p) =
       - (LINT y : ?W | lborel. P 0 y)"
     by (rule Stokes_relatively_open_chart_C1
-        [OF B open_U compact_P K_P_chart zero_P
+        [OF \<open>B \<subseteq> Basis\<close> \<open>open U\<close> \<open>compact K_P\<close> K_P_chart zero_P
           deriv_P cont_P compact_Q K_Q_chart zero_Q deriv_Q cont_Q])
-  have d_eq: "(LINT p : ?V | lborel. d_coeff p) = (LINT p : ?V | lborel. ?D p)"
+  moreover have "(LINT p : ?V | lborel. d_coeff p) = (LINT p : ?V | lborel. ?D p)"
     unfolding set_lebesgue_integral_def using exterior_pullback_coordinate
     by (intro Bochner_Integration.integral_cong)
        (auto simp: indicator_def split: prod.splits)
-  have boundary_eq: "(LINT y : ?W | lborel. boundary_coeff y) = - (LINT y : ?W | lborel. P 0 y)"
+  moreover have "(LINT y : ?W | lborel. boundary_coeff y) = - (LINT y : ?W | lborel. P 0 y)"
     (is "?lhs = ?rhs")
   proof -
     have "?lhs = (LINT y : ?W | lborel. - P 0 y)"
@@ -163,7 +163,7 @@ proof -
       by (simp add: set_lebesgue_integral_def)
     finally show ?thesis .
   qed
-  show ?thesis using coordinate_stokes d_eq boundary_eq by simp
+  ultimately show ?thesis by simp
 qed
 
 subsection \<open>Near-top forms in product coordinates\<close>
@@ -226,33 +226,33 @@ lemma product_exterior_top_zero [simp]:
 
 lemma product_exterior_top_add:
   fixes A B :: "real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
-  assumes dA: "A differentiable (at p)"
-    and dB: "B differentiable (at p)"
+  assumes "A differentiable (at p)"
+    and "B differentiable (at p)"
   shows "product_exterior_top (\<lambda>q. A q + B q) p =
     product_exterior_top A p + product_exterior_top B p"
   by (simp add: product_exterior_top_def
-    frechet_derivative_add[OF dA dB] sum.distrib inner_add_left algebra_simps)
+    frechet_derivative_add[OF assms] sum.distrib inner_add_left algebra_simps)
 
 lemma product_exterior_top_scale:
   fixes A :: "real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
     and \<rho> :: "real \<times> 'a \<Rightarrow> real"
-  assumes d\<rho>: "\<rho> differentiable (at p)"
-    and dA: "A differentiable (at p)"
+  assumes "\<rho> differentiable (at p)"
+    and "A differentiable (at p)"
   shows "product_exterior_top (\<lambda>q. \<rho> q *\<^sub>R A q) p =
     \<rho> p * product_exterior_top A p +
       frechet_derivative \<rho> (at p) (1,0) * fst (A p) +
       (\<Sum>b\<in>Basis. frechet_derivative \<rho> (at p) (0,b) * (snd (A p) \<bullet> b))"
   by (simp add: product_exterior_top_def frechet_derivative_bilinear
-      [OF bounded_bilinear_scaleR d\<rho> dA]
+      [OF bounded_bilinear_scaleR assms]
     sum.distrib sum_distrib_left algebra_simps)
 
 lemma product_exterior_top_sum:
   fixes A :: "'i \<Rightarrow> real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
-  assumes finite: "finite I"
-    and dA: "\<And>i. i \<in> I \<Longrightarrow> A i differentiable (at p)"
+  assumes "finite I"
+    and "\<And>i. i \<in> I \<Longrightarrow> A i differentiable (at p)"
   shows "product_exterior_top (\<lambda>q. \<Sum>i\<in>I. A i q) p =
     (\<Sum>i\<in>I. product_exterior_top (A i) p)"
-  using finite dA
+  using assms
 proof (induction I rule: finite_induct)
   case empty
   then show ?case by simp
@@ -295,7 +295,7 @@ qed
 
 lemma basis_coordinate_line_has_vector_derivative:
   fixes v :: "'a::euclidean_space \<Rightarrow> real"
-  assumes b: "b \<in> Basis"
+  assumes "b \<in> Basis"
   shows "((\<lambda>u. \<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j) has_vector_derivative b) (at s)"
 proof -
   let ?C = "(\<Sum>j\<in>Basis - {b}. v j *\<^sub>R j)"
@@ -303,44 +303,44 @@ proof -
   proof (rule ext)
     fix u
     show "(\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j) = u *\<^sub>R b + ?C"
-      using b by (simp add: sum.remove)
+      using assms by (simp add: sum.remove)
   qed
   have der: "((\<lambda>u::real. u *\<^sub>R b) has_derivative (\<lambda>h. h *\<^sub>R b)) (at s)"
     by (rule bounded_linear.has_derivative[OF bounded_linear_scaleR_left]) simp
-  have dC: "((\<lambda>u::real. ?C) has_derivative (\<lambda>h. 0)) (at s)"
+  have "((\<lambda>u::real. ?C) has_derivative (\<lambda>h. 0)) (at s)"
     by (rule has_derivative_const)
-  have "((\<lambda>u::real. u *\<^sub>R b + ?C) has_derivative (\<lambda>h. h *\<^sub>R b + 0)) (at s)"
-    by (rule has_derivative_add[OF der dC])
+  with der have "((\<lambda>u::real. u *\<^sub>R b + ?C) has_derivative (\<lambda>h. h *\<^sub>R b + 0)) (at s)"
+    by (rule has_derivative_add)
   then show ?thesis
     unfolding eq has_vector_derivative_def by simp
 qed
 
 lemma product_normal_line_derivative:
   fixes F :: "real \<times> 'a::euclidean_space \<Rightarrow> 'b::real_normed_vector"
-  assumes dF: "F differentiable (at (t,y))"
+  assumes "F differentiable (at (t,y))"
   shows "((\<lambda>s. F (s,y)) has_vector_derivative
     frechet_derivative F (at (t,y)) (1,0)) (at t)"
 proof -
-  have line: "((\<lambda>s::real. (s,y)) has_vector_derivative (1,0)) (at t)"
+  have "((\<lambda>s::real. (s,y)) has_vector_derivative (1,0)) (at t)"
     by (auto intro!: derivative_intros)
-  show ?thesis
-    by (rule frechet_derivative_along_line[OF dF line])
+  with assms show ?thesis
+    by (rule frechet_derivative_along_line)
 qed
 
 lemma product_tangential_line_derivative:
   fixes F :: "real \<times> 'a::euclidean_space \<Rightarrow> 'b::real_normed_vector"
     and v :: "'a \<Rightarrow> real"
   assumes dF: "F differentiable (at (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
-    and b: "b \<in> Basis"
+    and "b \<in> Basis"
   shows "((\<lambda>u. F (t, \<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j)) has_vector_derivative
     frechet_derivative F (at (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (0,b)) (at s)"
 proof -
-  have line: "((\<lambda>u. (t, \<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j)) has_vector_derivative
+  have "((\<lambda>u. (t, \<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j)) has_vector_derivative
       (0,b)) (at s)"
     by (intro has_vector_derivative_Pair has_vector_derivative_const
-        basis_coordinate_line_has_vector_derivative[OF b])
-  show ?thesis
-    by (rule frechet_derivative_along_line[OF dF line])
+        basis_coordinate_line_has_vector_derivative[OF \<open>b \<in> Basis\<close>])
+  with dF show ?thesis
+    by (rule frechet_derivative_along_line)
 qed
 
 lemma bounded_linear_after_vector_derivative:
@@ -352,51 +352,51 @@ lemma bounded_linear_after_vector_derivative:
 proof -
   have dF': "(F has_derivative (\<lambda>r. r *\<^sub>R v)) (at s)"
     using dF by (simp add: has_vector_derivative_def)
-  have dL: "(L has_derivative L) (at (F s))"
+  have "(L has_derivative L) (at (F s))"
     by (rule bounded_linear.has_derivative[OF L]) simp
-  have comp: "((L \<circ> F) has_derivative (L \<circ> (\<lambda>r. r *\<^sub>R v))) (at s)"
-    by (rule diff_chain_at[OF dF' dL])
+  with dF' have comp: "((L \<circ> F) has_derivative (L \<circ> (\<lambda>r. r *\<^sub>R v))) (at s)"
+    by (rule diff_chain_at)
   have eq: "(L \<circ> (\<lambda>r. r *\<^sub>R v)) = (\<lambda>r. r *\<^sub>R L v)"
     by (rule ext) (simp add: linear.scaleR[OF bounded_linear.linear[OF L]])
-  have comp': "((L \<circ> F) has_derivative (\<lambda>r. r *\<^sub>R L v)) (at s)"
+  have "((L \<circ> F) has_derivative (\<lambda>r. r *\<^sub>R L v)) (at s)"
     using comp unfolding eq .
-  show ?thesis
-    using comp' by (simp add: comp_def has_vector_derivative_def)
+  then show ?thesis
+    by (simp add: comp_def has_vector_derivative_def)
 qed
 
 lemma product_normal_coeff_derivative:
   fixes A :: "real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
-  assumes dA: "A differentiable (at (t,y))"
+  assumes "A differentiable (at (t,y))"
   shows "((\<lambda>s. product_normal_coeff A s y) has_vector_derivative
     product_normal_derivative A t y) (at t)"
   unfolding product_normal_coeff_def product_normal_derivative_def
   by (rule bounded_linear_after_vector_derivative
-      [OF product_normal_line_derivative[OF dA] bounded_linear_fst])
+      [OF product_normal_line_derivative[OF assms] bounded_linear_fst])
 
 lemma product_tangential_coeff_derivative:
   fixes A :: "real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
     and v :: "'a \<Rightarrow> real"
-  assumes dA: "A differentiable (at (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
-    and b: "b \<in> Basis"
+  assumes "A differentiable (at (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
+    and "b \<in> Basis"
   shows "((\<lambda>u. product_tangential_coeff A b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
       has_vector_derivative product_tangential_derivative A b t
           (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
 proof -
-  have inner: "bounded_linear (\<lambda>p::real \<times> 'a. snd p \<bullet> b)"
+  have "bounded_linear (\<lambda>p::real \<times> 'a. snd p \<bullet> b)"
     by (rule bounded_linear_compose
         [OF bounded_linear_inner_left bounded_linear_snd])
-  have L: "bounded_linear (\<lambda>p::real \<times> 'a. - (snd p \<bullet> b))"
-    by (rule bounded_linear_minus[OF inner])
+  then have L: "bounded_linear (\<lambda>p::real \<times> 'a. - (snd p \<bullet> b))"
+    by (rule bounded_linear_minus)
   show ?thesis
     unfolding product_tangential_coeff_def
       product_tangential_derivative_def
     by (rule bounded_linear_after_vector_derivative
-        [OF product_tangential_line_derivative[OF dA b] L])
+        [OF product_tangential_line_derivative[OF assms] L])
 qed
 
 lemma halfspace_ambient_derivative_unique:
   fixes F G :: "real \<times> 'a::euclidean_space \<Rightarrow> 'b::real_normed_vector"
-  assumes t: "0 \<le> t"
+  assumes "0 \<le> t"
     and dF: "F differentiable (at (t,y))"
     and dG: "G differentiable (at (t,y))"
     and eq: "\<And>p. 0 \<le> fst p \<Longrightarrow> F p = G p"
@@ -408,10 +408,10 @@ proof -
       \<exists>\<delta>::real. 0 < \<bar>\<delta>\<bar> \<and> \<bar>\<delta>\<bar> < \<epsilon> \<and> ?x + \<delta> *\<^sub>R i \<in> ?H"
   proof -
     fix i :: "real \<times> 'a" and \<epsilon> :: real
-    assume i: "i \<in> Basis" and \<epsilon>: "0 < \<epsilon>"
+    assume "i \<in> Basis" and "0 < \<epsilon>"
     show "\<exists>\<delta>::real. 0 < \<bar>\<delta>\<bar> \<and> \<bar>\<delta>\<bar> < \<epsilon> \<and> ?x + \<delta> *\<^sub>R i \<in> ?H"
       by (rule exI[of _ "\<epsilon>/2"])
-         (use i \<epsilon> t in \<open>auto simp: Basis_prod_def\<close>)
+         (use \<open>i \<in> Basis\<close> \<open>0 < \<epsilon>\<close> \<open>0 \<le> t\<close> in \<open>auto simp: Basis_prod_def\<close>)
   qed
   have Fh: "(F has_derivative frechet_derivative F (at ?x)) (at ?x within ?H)"
     by (rule has_derivative_at_withinI
@@ -421,15 +421,15 @@ proof -
         [OF frechet_derivative_works[THEN iffD1, OF dG]])
   have Gf: "(G has_derivative frechet_derivative F (at ?x)) (at ?x within ?H)"
     by (rule has_derivative_transform_within[OF Fh, of 1])
-       (use t eq in auto)
+       (use \<open>0 \<le> t\<close> eq in auto)
   show ?thesis
     by (rule frechet_derivative_unique_within[OF Gf Gh near])
 qed
 
 lemma halfspace_ambient_derivative_unique_local:
   fixes F G :: "real \<times> 'a::euclidean_space \<Rightarrow> 'b::real_normed_vector"
-  assumes openU: "open U" and pU: "(t,y) \<in> U"
-    and t: "0 \<le> t"
+  assumes "open U" and pU: "(t,y) \<in> U"
+    and "0 \<le> t"
     and dF: "F differentiable (at (t,y))"
     and dG: "G differentiable (at (t,y))"
     and eq: "\<And>p. p \<in> U \<Longrightarrow> 0 \<le> fst p \<Longrightarrow> F p = G p"
@@ -438,26 +438,26 @@ proof -
   let ?H = "{p::real \<times> 'a. 0 \<le> fst p}"
   let ?S = "U \<inter> ?H"
   let ?x = "(t,y)"
-  obtain r where r: "0 < r" "ball ?x r \<subseteq> U"
-    using openE[OF openU pU] by blast
+  obtain r where "0 < r" and ball_subset: "ball ?x r \<subseteq> U"
+    using openE[OF \<open>open U\<close> pU] by blast
   have near: "\<And>i \<epsilon>. i \<in> (Basis::(real \<times> 'a) set) \<Longrightarrow> \<epsilon> > 0 \<Longrightarrow>
       \<exists>\<delta>::real. 0 < \<bar>\<delta>\<bar> \<and> \<bar>\<delta>\<bar> < \<epsilon> \<and> ?x + \<delta> *\<^sub>R i \<in> ?S"
   proof -
     fix i :: "real \<times> 'a" and \<epsilon> :: real
-    assume i: "i \<in> Basis" and \<epsilon>: "0 < \<epsilon>"
+    assume "i \<in> Basis" and "0 < \<epsilon>"
     let ?\<delta> = "min \<epsilon> r / 2"
     have \<delta>: "0 < ?\<delta>" "?\<delta> < \<epsilon>" "?\<delta> < r"
-      using \<epsilon> r by auto
-    have nonneg: "0 \<le> fst i"
-      using i by (auto simp: Basis_prod_def)
+      using \<open>0 < \<epsilon>\<close> \<open>0 < r\<close> ball_subset by auto
+    have "0 \<le> fst i"
+      using \<open>i \<in> Basis\<close> by (auto simp: Basis_prod_def)
     have "norm i = 1"
-      using i by simp
+      using \<open>i \<in> Basis\<close> by simp
     have h: "?x + ?\<delta> *\<^sub>R i \<in> ?H"
-      using t nonneg \<delta>
+      using \<open>0 \<le> t\<close> \<open>0 \<le> fst i\<close> \<delta>
       by (simp add: add_nonneg_nonneg mult_nonneg_nonneg)
     have u: "?x + ?\<delta> *\<^sub>R i \<in> U"
-      using r \<delta> \<open>norm i = 1\<close>
-      by (auto simp: dist_norm intro: subsetD[OF r(2)])
+      using \<open>0 < r\<close> ball_subset \<delta> \<open>norm i = 1\<close>
+      by (auto simp: dist_norm intro: subsetD[OF ball_subset])
     show "\<exists>\<delta>::real. 0 < \<bar>\<delta>\<bar> \<and> \<bar>\<delta>\<bar> < \<epsilon> \<and> ?x + \<delta> *\<^sub>R i \<in> ?S"
       by (rule exI[of _ ?\<delta>])
          (use \<delta> h u in auto)
@@ -470,7 +470,7 @@ proof -
         [OF frechet_derivative_works[THEN iffD1, OF dG]])
   have Gf: "(G has_derivative frechet_derivative F (at ?x)) (at ?x within ?S)"
     by (rule has_derivative_transform_within[OF Fh, of 1])
-       (use pU t eq in auto)
+       (use pU \<open>0 \<le> t\<close> eq in auto)
   show ?thesis
     by (rule frechet_derivative_unique_within[OF Gf Gh near])
 qed
@@ -526,13 +526,13 @@ lemma halfspace_form_eq_restrict:
 
 lemma halfspace_form_eq_exterior:
   fixes A B :: "real \<times> 'a::euclidean_space \<Rightarrow> real \<times> 'a"
-  assumes openU: "open U" and pU: "(t,y) \<in> U"
-    and t: "0 \<le> t"
+  assumes "open U" and pU: "(t,y) \<in> U"
+    and "0 \<le> t"
     and dA: "A differentiable (at (t,y))"
     and dB: "B differentiable (at (t,y))"
     and eq: "halfspace_form_eq U A B"
   shows "product_exterior_top A (t,y) = product_exterior_top B (t,y)"
-  by (rule product_exterior_top_halfspace_local_extension[OF openU pU t dA dB])
+  by (rule product_exterior_top_halfspace_local_extension[OF \<open>open U\<close> pU \<open>0 \<le> t\<close> dA dB])
      (use eq in \<open>auto simp: halfspace_form_eq_def\<close>)
 
 lemma product_restrict_near_top_in [simp]:
@@ -557,10 +557,10 @@ theorem Stokes_product_form_chart_C1:
     and K_Q :: "'a \<Rightarrow> (real \<times> 'a) set"
     and U :: "(real \<times> 'a) set"
   defines "V \<equiv> ({0..} \<times> UNIV) \<inter> U"
-  assumes open_U: "open U"
+  assumes "open U"
     and dA: "\<And>p. p \<in> V \<Longrightarrow> A differentiable (at p)"
-    and compact_P: "compact K_P"
-    and K_P_chart: "K_P \<subseteq> V"
+    and "compact K_P"
+    and "K_P \<subseteq> V"
     and zero_P: "\<And>p. p \<in> V \<Longrightarrow> p \<notin> K_P \<Longrightarrow> fst (A p) = 0"
     and cont_P: "continuous_on V (case_prod (product_normal_derivative A))"
     and compact_Q: "\<And>b. b \<in> Basis \<Longrightarrow> compact (K_Q b)"
@@ -576,9 +576,9 @@ proof -
         (at t within {0..})"
   proof -
     fix t y
-    assume t: "0 \<le> t" and pU: "(t,y) \<in> U"
+    assume "0 \<le> t" and pU: "(t,y) \<in> U"
     have "(t,y) \<in> V"
-      using t pU by (simp add: V_def)
+      using \<open>0 \<le> t\<close> pU by (simp add: V_def)
     then have d: "A differentiable (at (t,y))"
       by (rule dA)
     show "((\<lambda>s. product_normal_coeff A s y) has_vector_derivative
@@ -593,16 +593,16 @@ proof -
             (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
   proof -
     fix b t v s
-    assume b: "b \<in> Basis" and t: "0 \<le> t"
+    assume "b \<in> Basis" and "0 \<le> t"
       and pU: "(t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> U"
     have "(t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j) \<in> V"
-      using t pU by (simp add: V_def)
+      using \<open>0 \<le> t\<close> pU by (simp add: V_def)
     then have d: "A differentiable (at (t, \<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j))"
       by (rule dA)
     show "((\<lambda>u. product_tangential_coeff A b t (\<Sum>j\<in>Basis. (v(b:=u)) j *\<^sub>R j))
         has_vector_derivative product_tangential_derivative A b t
             (\<Sum>j\<in>Basis. (v(b:=s)) j *\<^sub>R j)) (at s)"
-      by (rule product_tangential_coeff_derivative[OF d b])
+      by (rule product_tangential_coeff_derivative[OF d \<open>b \<in> Basis\<close>])
   qed
   show ?thesis
     unfolding V_def
@@ -612,8 +612,8 @@ proof -
           and Q_b="product_tangential_derivative A"
           and d_coeff="product_exterior_top A"
           and boundary_coeff="product_boundary_coeff A" and K_P=K_P and K_Q=K_Q,
-          OF subset_refl open_U compact_P])
-       (use K_P_chart zero_P normal cont_P compact_Q
+          OF subset_refl \<open>open U\<close> \<open>compact K_P\<close>])
+       (use \<open>K_P \<subseteq> V\<close> zero_P normal cont_P compact_Q
           K_Q_chart zero_Q tangential cont_Q
         in \<open>auto simp: V_def product_normal_coeff_def
           product_tangential_coeff_def

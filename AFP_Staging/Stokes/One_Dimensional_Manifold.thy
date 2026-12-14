@@ -11,7 +11,7 @@ theorem oriented_real_integral_change_of_variables:
     and \<alpha> \<beta> :: "real \<Rightarrow> real"
   assumes measurable: "S \<in> sets lebesgue"
     and derivative: "\<And>x. x \<in> S \<Longrightarrow> (g has_derivative g' x) (at x within S)"
-    and injective: "inj_on g S"
+    and "inj_on g S"
     and integrable: "\<beta> absolutely_integrable_on (g ` S)"
     and chart_sign: "\<epsilon>_j * \<epsilon>_j = 1"
     and oriented: "\<And>x. x \<in> S \<Longrightarrow> \<bar>eucl.det (g' x)\<bar> = \<epsilon>_i * \<epsilon>_j * eucl.det (g' x)"
@@ -26,19 +26,19 @@ proof -
     show "\<And>x. x \<in> S \<Longrightarrow> (g has_derivative g' x) (at x within S)"
       by (rule derivative)
     show "inj_on g S"
-      by (rule injective)
+      by (rule \<open>inj_on g S\<close>)
     show "\<beta> absolutely_integrable_on g ` S \<or>
         (\<lambda>x. \<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x)) absolutely_integrable_on S"
       using integrable by blast
   qed
   have pointwise: "\<epsilon>_i * \<alpha> x = \<epsilon>_j * (\<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x))"
-    if x: "x \<in> S" for x
+    if "x \<in> S" for x
   proof -
     have "\<epsilon>_j * \<bar>eucl.det (g' x)\<bar> = \<epsilon>_i * eucl.det (g' x)"
-      using oriented[OF x] chart_sign
+      using oriented[OF that] chart_sign
       by (simp add: mult_ac)
     then show ?thesis
-      by (simp add: compatible[OF x] mult_ac)
+      by (simp add: compatible[OF that] mult_ac)
   qed
   have "integral S (\<lambda>x. \<epsilon>_i * \<alpha> x) =
       integral S (\<lambda>x. \<epsilon>_j * (\<bar>eucl.det (g' x)\<bar> *\<^sub>R \<beta> (g x)))"
@@ -89,26 +89,26 @@ definition transition where
   "transition i j t = to_chart j (from_chart i t)"
 
 lemma overlap_subset_codomain:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "overlap i j \<subseteq> C i"
-  using halfline_chart.chart_image[OF chart[OF i]]
+  using halfline_chart.chart_image[OF chart[OF assms]]
   by (auto simp: overlap_def)
 
 lemma overlap_preimage:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "overlap i j = {t\<in>C i. from_chart i t \<in> D j}"
 proof
   show "overlap i j \<subseteq> {t\<in>C i. from_chart i t \<in> D j}"
-    using halfline_chart.chart_image[OF chart[OF i]]
-      halfline_chart.to_from[OF chart[OF i]]
+    using halfline_chart.chart_image[OF chart[OF assms]]
+      halfline_chart.to_from[OF chart[OF assms]]
     by (auto simp: overlap_def)
   show "{t\<in>C i. from_chart i t \<in> D j} \<subseteq> overlap i j"
   proof
     fix t assume t: "t \<in> {t\<in>C i. from_chart i t \<in> D j}"
-    have p: "from_chart i t \<in> D i"
-      using t halfline_chart.inverse_image[OF chart[OF i]] by auto
+    then have p: "from_chart i t \<in> D i"
+      using halfline_chart.inverse_image[OF chart[OF assms]] by auto
     have "to_chart i (from_chart i t) = t"
-      by (rule halfline_chart.from_to[OF chart[OF i]])
+      by (rule halfline_chart.from_to[OF chart[OF assms]])
          (use t in auto)
     moreover have
       "to_chart i (from_chart i t) \<in> to_chart i ` (D i \<inter> D j)"
@@ -121,87 +121,84 @@ proof
 qed
 
 lemma overlap_open:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "openin (top_of_set (C i)) (overlap i j)"
 proof -
-  have di: "D i \<subseteq> M"
-    by (rule halfline_chart.domain_subset_carrier[OF chart[OF i]])
-  have dj: "openin (top_of_set M) (D j)"
-    by (rule halfline_chart.open_D[OF chart[OF j]])
-  have rel: "openin (top_of_set (D i)) (D i \<inter> D j)"
-    using di dj
+  have "D i \<subseteq> M"
+    by (rule halfline_chart.domain_subset_carrier[OF chart[OF \<open>i \<in> I\<close>]])
+  moreover have "openin (top_of_set M) (D j)"
+    by (rule halfline_chart.open_D[OF chart[OF \<open>j \<in> I\<close>]])
+  ultimately have rel: "openin (top_of_set (D i)) (D i \<inter> D j)"
     by (auto simp: openin_open)
   show ?thesis
     by (rule homeomorphism_imp_open_map
-      [OF halfline_chart.homeo[OF chart[OF i]] rel, folded overlap_def])
+      [OF halfline_chart.homeo[OF chart[OF \<open>i \<in> I\<close>]] rel, folded overlap_def])
 qed
 
 lemma overlap_measurable:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "overlap i j \<in> sets lebesgue"
 proof -
   have measurable_halfline: "{0::real..} \<in> sets lebesgue"
     by (simp add: sets_completionI_sets sets_lborel)
-  have measurable_C: "C i \<in> sets lebesgue"
-    by (rule lebesgue_openin[OF halfline_chart.open_C[OF chart[OF i]]
+  have "C i \<in> sets lebesgue"
+    by (rule lebesgue_openin[OF halfline_chart.open_C[OF chart[OF \<open>i \<in> I\<close>]]
         measurable_halfline])
-  show ?thesis
-    using overlap_open[OF i j] measurable_C
-    by (rule lebesgue_openin)
+  with overlap_open[OF assms] show ?thesis by (rule lebesgue_openin)
 qed
 
 lemma transition_overlap:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and t: "t \<in> overlap i j"
+  assumes "i \<in> I" and "j \<in> I"
+    and "t \<in> overlap i j"
   shows "transition i j t \<in> overlap j i"
 proof -
-  have p: "from_chart i t \<in> D i \<inter> D j"
-    using t overlap_preimage[OF i]
-      halfline_chart.inverse_image[OF chart[OF i]]
+  have "from_chart i t \<in> D i \<inter> D j"
+    using \<open>t \<in> overlap i j\<close> overlap_preimage[OF \<open>i \<in> I\<close>]
+      halfline_chart.inverse_image[OF chart[OF \<open>i \<in> I\<close>]]
     by auto
-  show ?thesis
-    using p by (auto simp: transition_def overlap_def)
+  then show ?thesis
+    by (auto simp: transition_def overlap_def)
 qed
 
 lemma transition_inverse:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and t: "t \<in> overlap i j"
+  assumes i: "i \<in> I" and "j \<in> I"
+    and "t \<in> overlap i j"
   shows "transition j i (transition i j t) = t"
 proof -
-  have tC: "t \<in> C i"
-    using t overlap_subset_codomain[OF i] by auto
+  have "t \<in> C i"
+    using \<open>t \<in> overlap i j\<close> overlap_subset_codomain[OF i] by auto
   have p: "from_chart i t \<in> D j"
-    using t overlap_preimage[OF i] by auto
+    using \<open>t \<in> overlap i j\<close> overlap_preimage[OF i] by auto
   show ?thesis
-    using halfline_chart.to_from[OF chart[OF j] p]
-      halfline_chart.from_to[OF chart[OF i] tC]
+    using halfline_chart.to_from[OF chart[OF \<open>j \<in> I\<close>] p]
+      halfline_chart.from_to[OF chart[OF i] \<open>t \<in> C i\<close>]
     by (simp add: transition_def)
 qed
 
 lemma transition_point:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and t: "t \<in> overlap i j"
+  assumes "i \<in> I" and "j \<in> I"
+    and "t \<in> overlap i j"
   shows "from_chart j (transition i j t) = from_chart i t"
 proof -
   have p: "from_chart i t \<in> D j"
-    using t overlap_preimage[OF i] by auto
+    using \<open>t \<in> overlap i j\<close> overlap_preimage[OF \<open>i \<in> I\<close>] by auto
   show ?thesis
-    using halfline_chart.to_from[OF chart[OF j] p]
+    using halfline_chart.to_from[OF chart[OF \<open>j \<in> I\<close>] p]
     by (simp add: transition_def)
 qed
 
 lemma transition_injective:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "inj_on (transition i j) (overlap i j)"
 proof (rule inj_onI)
   fix x y
-  assume x: "x \<in> overlap i j"
-    and y: "y \<in> overlap i j"
+  assume "x \<in> overlap i j"
+    and "y \<in> overlap i j"
     and eq: "transition i j x = transition i j y"
   have x_id: "transition j i (transition i j x) = x"
-    by (rule transition_inverse[OF i j x])
+    by (rule transition_inverse[OF assms \<open>x \<in> overlap i j\<close>])
   have y_id: "transition j i (transition i j y) = y"
-    by (rule transition_inverse[OF i j y])
+    by (rule transition_inverse[OF assms \<open>y \<in> overlap i j\<close>])
   have "transition j i (transition i j x) = transition j i (transition i j y)"
     using eq by simp
   then show "x = y"
@@ -209,25 +206,25 @@ proof (rule inj_onI)
 qed
 
 lemma transition_image:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "transition i j ` overlap i j = overlap j i"
 proof
   show "transition i j ` overlap i j \<subseteq> overlap j i"
   proof
     fix t assume "t \<in> transition i j ` overlap i j"
-    then obtain u where u: "u \<in> overlap i j"
+    then obtain u where "u \<in> overlap i j"
       and t: "t = transition i j u"
       by blast
     show "t \<in> overlap j i"
-      unfolding t by (rule transition_overlap[OF i j u])
+      unfolding t by (rule transition_overlap[OF assms \<open>u \<in> overlap i j\<close>])
   qed
   show "overlap j i \<subseteq> transition i j ` overlap i j"
   proof
-    fix t assume t: "t \<in> overlap j i"
-    have p: "transition j i t \<in> overlap i j"
-      by (rule transition_overlap[OF j i t])
+    fix t assume "t \<in> overlap j i"
+    with \<open>j \<in> I\<close> \<open>i \<in> I\<close> have p: "transition j i t \<in> overlap i j"
+      by (rule transition_overlap)
     have "transition i j (transition j i t) = t"
-      by (rule transition_inverse[OF j i t])
+      by (rule transition_inverse[OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> \<open>t \<in> overlap j i\<close>])
     moreover have
       "transition i j (transition j i t) \<in> transition i j ` overlap i j"
       using p by blast
@@ -250,22 +247,22 @@ lemma boundary_subset_carrier:
   by (auto simp: boundary_carrier_def)
 
 lemma boundary_chart_classify:
-  assumes i: "i \<in> I"
-    and p: "p \<in> D i"
+  assumes "i \<in> I"
+    and "p \<in> D i"
   shows "p \<in> boundary_carrier \<longleftrightarrow> to_chart i p = 0"
 proof
   assume "p \<in> boundary_carrier"
-  then obtain j where j: "j \<in> I" "p \<in> D j"
-    "to_chart j p = 0"
+  then obtain j where "j \<in> I" "p \<in> D j"
+    and chart_zero: "to_chart j p = 0"
     by (auto simp: boundary_carrier_def)
   show "to_chart i p = 0"
-    using face_compatible[OF i j(1) p j(2)] j(3) by simp
+    using face_compatible[OF \<open>i \<in> I\<close> \<open>j \<in> I\<close> \<open>p \<in> D i\<close> \<open>p \<in> D j\<close>] chart_zero by simp
 next
   assume "to_chart i p = 0"
   moreover have "p \<in> M"
-    using domain_subset_carrier[OF i] p by auto
+    using domain_subset_carrier[OF \<open>i \<in> I\<close>] \<open>p \<in> D i\<close> by auto
   ultimately show "p \<in> boundary_carrier"
-    using i p by (auto simp: boundary_carrier_def)
+    using assms by (auto simp: boundary_carrier_def)
 qed
 
 lemma boundary_chart_singleton:
@@ -295,26 +292,26 @@ proof
 qed
 
 lemma boundary_singleton_open:
-  assumes p: "p \<in> boundary_carrier"
+  assumes "p \<in> boundary_carrier"
   shows "openin (top_of_set boundary_carrier) {p}"
 proof -
   have "p \<in> M"
-    using boundary_subset_carrier p by auto
+    using boundary_subset_carrier assms by auto
   obtain i where i: "i \<in> I" "p \<in> D i"
     using cover \<open>p \<in> M\<close> by blast
-  have d_open: "openin (top_of_set M) (D i)"
-    by (rule halfline_chart.open_D[OF chart[OF i(1)]])
-  obtain U where U: "open U" "D i = M \<inter> U"
-    using d_open by (auto simp: openin_open)
+  have "openin (top_of_set M) (D i)"
+    by (rule halfline_chart.open_D[OF chart[OF \<open>i \<in> I\<close>]])
+  then obtain U where U: "open U" "D i = M \<inter> U"
+    by (auto simp: openin_open)
   have pDi: "p \<in> boundary_carrier \<inter> D i"
-    using p i by auto
-  have eqD: "boundary_carrier \<inter> D i = {p}"
-    by (rule boundary_chart_singleton[OF i(1) pDi])
-  have eq: "{p} = boundary_carrier \<inter> U"
-    using eqD U boundary_subset_carrier by auto
+    using assms i by auto
+  have "boundary_carrier \<inter> D i = {p}"
+    by (rule boundary_chart_singleton[OF \<open>i \<in> I\<close> pDi])
+  with U boundary_subset_carrier have eq: "{p} = boundary_carrier \<inter> U"
+    by auto
   show ?thesis
     unfolding eq
-    using U(1) by (auto simp: openin_open)
+    using \<open>open U\<close> by (auto simp: openin_open)
 qed
 
 lemma boundary_discrete:
@@ -322,17 +319,16 @@ lemma boundary_discrete:
   by (simp add: discrete_topology_unique boundary_singleton_open)
 
 lemma chart_interior_open:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "openin (top_of_set M) {p\<in>D i. 0 < to_chart i p}"
 proof -
   have d_open: "openin (top_of_set M) (D i)"
-    by (rule halfline_chart.open_D[OF chart[OF i]])
-  have cont: "continuous_on (D i) (to_chart i)"
-    by (rule halfline_chart.chart_continuous[OF chart[OF i]])
-  have U_open: "open ({0<..}::real set)"
+    by (rule halfline_chart.open_D[OF chart[OF assms]])
+  have "continuous_on (D i) (to_chart i)"
+    by (rule halfline_chart.chart_continuous[OF chart[OF assms]])
+  moreover have "open ({0<..}::real set)"
     by simp
-  have rel: "openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` {0<..})"
-    using cont U_open
+  ultimately have rel: "openin (top_of_set (D i)) (D i \<inter> (to_chart i) -` {0<..})"
     by (simp add: continuous_openin_preimage_eq)
   have "openin (top_of_set M) (D i \<inter> (to_chart i) -` {0<..})"
     by (rule openin_trans[OF rel d_open])
@@ -353,11 +349,11 @@ proof
     obtain i where i: "i \<in> I" "p \<in> D i"
       using cover \<open>p \<in> M\<close> by blast
     have nonnegative: "0 \<le> to_chart i p"
-      using halfline_chart.chart_image[OF chart[OF i(1)]]
+      using halfline_chart.chart_image[OF chart[OF \<open>i \<in> I\<close>]]
         halfline_chart.codomain_subset_halfline
-          [OF chart[OF i(1)]] i(2)
+          [OF chart[OF \<open>i \<in> I\<close>]] \<open>p \<in> D i\<close>
       by auto
-    have nonzero: "to_chart i p \<noteq> 0"
+    have "to_chart i p \<noteq> 0"
       using p boundary_chart_classify[OF i]
       by (auto simp: interior_carrier_def)
     with nonnegative show
@@ -389,24 +385,20 @@ lemma carrier_locally_compact:
         halfline_chart.open_C[OF chart]])
 
 lemma compact_boundary_finite:
-  assumes compact: "compact K"
-    and KM: "K \<subseteq> M"
+  assumes "compact K"
+    and "K \<subseteq> M"
   shows "finite (K \<inter> boundary_carrier)"
 proof -
   have compM: "compactin (top_of_set M) K"
-    using compact KM
+    using assms
     by (simp add: compactin_subtopology)
-  have compMB: "compactin (top_of_set M) (K \<inter> boundary_carrier)"
+  have "compactin (top_of_set M) (K \<inter> boundary_carrier)"
     by (rule compact_Int_closedin[OF compM boundary_carrier_closed])
-  have compB: "compactin (top_of_set boundary_carrier) (K \<inter> boundary_carrier)"
-    using compMB
+  then have "compactin (top_of_set boundary_carrier) (K \<inter> boundary_carrier)"
     by (simp add: compactin_subtopology)
-  have comp_discrete:
-      "compactin (discrete_topology boundary_carrier) (K \<inter> boundary_carrier)"
-    using compB
+  then have "compactin (discrete_topology boundary_carrier) (K \<inter> boundary_carrier)"
     by (simp add: boundary_discrete)
-  show ?thesis
-    using comp_discrete
+  then show ?thesis
     by (simp add: compactin_discrete_topology)
 qed
 
@@ -419,7 +411,7 @@ lemma selected_boundary_finite:
   using assms by (simp add: selected_boundary_def)
 
 lemma selected_boundary_subset:
-  assumes FI: "F \<subseteq> I"
+  assumes "F \<subseteq> I"
   shows "selected_boundary F \<subseteq> boundary_carrier"
 proof
   fix p assume "p \<in> selected_boundary F"
@@ -427,45 +419,45 @@ proof
     and p: "p = from_chart i 0"
     by (auto simp: selected_boundary_def)
   have iI: "i \<in> I"
-    using FI i by auto
-  have pD: "p \<in> D i"
+    using assms i by auto
+  have "p \<in> D i"
     using halfline_chart.inverse_image[OF chart[OF iI]]
-      i(2) p by auto
+      \<open>0 \<in> C i\<close> p by auto
   have p0: "to_chart i p = 0"
-    using halfline_chart.from_to[OF chart[OF iI] i(2)]
+    using halfline_chart.from_to[OF chart[OF iI] \<open>0 \<in> C i\<close>]
       p by simp
   have "p \<in> M"
-    using domain_subset_carrier[OF iI] pD by auto
+    using domain_subset_carrier[OF iI] \<open>p \<in> D i\<close> by auto
   then show "p \<in> boundary_carrier"
-    using iI pD p0
+    using iI \<open>p \<in> D i\<close> p0
     by (auto simp: boundary_carrier_def)
 qed
 
 lemma selected_boundary_on_compact_support:
-  assumes FI: "F \<subseteq> I"
+  assumes "F \<subseteq> I"
     and coverF: "K \<subseteq> (\<Union>i\<in>F. D i)"
   shows "K \<inter> selected_boundary F = K \<inter> boundary_carrier"
 proof
   show "K \<inter> selected_boundary F \<subseteq> K \<inter> boundary_carrier"
-    using selected_boundary_subset[OF FI] by auto
+    using selected_boundary_subset[OF \<open>F \<subseteq> I\<close>] by auto
   show "K \<inter> boundary_carrier \<subseteq> K \<inter> selected_boundary F"
   proof
     fix p assume p: "p \<in> K \<inter> boundary_carrier"
     then obtain i where i: "i \<in> F" "p \<in> D i"
       using coverF by auto
     have iI: "i \<in> I"
-      using FI i by auto
+      using \<open>F \<subseteq> I\<close> i by auto
     have p0: "to_chart i p = 0"
-      using boundary_chart_classify[OF iI i(2)]
+      using boundary_chart_classify[OF iI \<open>p \<in> D i\<close>]
         p by auto
-    have zeroC: "0 \<in> C i"
+    then have "0 \<in> C i"
       using halfline_chart.chart_image[OF chart[OF iI]]
-        i(2) p0 by auto
+        \<open>p \<in> D i\<close> by auto
     have "from_chart i 0 = p"
-      using halfline_chart.to_from[OF chart[OF iI] i(2)]
+      using halfline_chart.to_from[OF chart[OF iI] \<open>p \<in> D i\<close>]
         p0 by simp
     then show "p \<in> K \<inter> selected_boundary F"
-      using p i(1) zeroC
+      using p \<open>i \<in> F\<close> \<open>0 \<in> C i\<close>
       by (auto simp: selected_boundary_def)
   qed
 qed
@@ -506,7 +498,7 @@ lemma oriented_transition_integral:
         eucl.det (transition_deriv i j t) * \<beta> (transition i j t)"
   shows "\<epsilon> i * integral (overlap i j) \<alpha> = \<epsilon> j * integral (overlap j i) \<beta>"
 proof -
-  have change: "\<epsilon> i * integral (overlap i j) \<alpha> =
+  have "\<epsilon> i * integral (overlap i j) \<alpha> =
       \<epsilon> j * integral (transition i j ` overlap i j) \<beta>"
     by (rule oriented_real_integral_change_of_variables[where g="transition i j"
         and g'="transition_deriv i j" and S="overlap i j" and \<alpha>=\<alpha>
@@ -515,8 +507,8 @@ proof -
        (use integrable chart_sign[OF j]
          transition_oriented[OF i j] compatible
          transition_image[OF i j] in auto)
-  show ?thesis
-    using change transition_image[OF i j] by simp
+  then show ?thesis
+    using transition_image[OF i j] by simp
 qed
 
 definition boundary_orientation where
@@ -528,13 +520,13 @@ lemma boundary_orientation_chart:
     and i: "i \<in> I" "p \<in> D i"
   shows "boundary_orientation p = - \<epsilon> i"
 proof -
-  have zero: "to_chart i p = 0"
+  have "to_chart i p = 0"
     using boundary_chart_classify[OF i] p by auto
-  have witness: "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> - \<epsilon> i = - \<epsilon> k"
-    using i zero by blast
+  with i have witness: "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> - \<epsilon> i = - \<epsilon> k"
+    by blast
   have unique: "s = - \<epsilon> i"
     if "\<exists>k\<in>I. p \<in> D k \<and> to_chart k p = 0 \<and> s = - \<epsilon> k" for s
-    using that boundary_chart_sign[OF i(1) _ p i(2)] by auto
+    using that boundary_chart_sign[OF \<open>i \<in> I\<close> _ p \<open>p \<in> D i\<close>] by auto
   show ?thesis
     unfolding boundary_orientation_def
     by (rule someI2
@@ -546,7 +538,7 @@ theorem oriented_one_dimensional_finite_atlas_stokes:
   fixes \<omega> :: "'a \<Rightarrow> real"
     and \<phi> :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and G g :: "'i \<Rightarrow> real \<Rightarrow> real"
-  assumes finiteF: "finite F"
+  assumes "finite F"
     and FI: "F \<subseteq> I"
     and coverF: "K \<subseteq> (\<Union>i\<in>F. D i)"
     and \<omega>_support: "\<And>p. p \<in> M \<Longrightarrow> p \<notin> K \<Longrightarrow> \<omega> p = 0"
@@ -565,39 +557,39 @@ theorem oriented_one_dimensional_finite_atlas_stokes:
       (\<lambda>p. boundary_orientation p * \<omega> p)"
 proof -
   let ?B = "selected_boundary F"
-  have finiteB: "finite ?B"
-    by (rule selected_boundary_finite[OF finiteF])
+  have "finite ?B"
+    by (rule selected_boundary_finite[OF \<open>finite F\<close>])
   have subsetB: "?B \<subseteq> boundary_carrier"
     by (rule selected_boundary_subset[OF FI])
   have unity: "(\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = 1"
-    if p: "p \<in> ?B" and nz: "\<omega> p \<noteq> 0" for p
+    if p: "p \<in> ?B" and "\<omega> p \<noteq> 0" for p
   proof -
-    have pM: "p \<in> M"
+    have "p \<in> M"
       using subsetB p boundary_subset_carrier by auto
     have "p \<in> K"
-      using \<omega>_support[OF pM] nz by auto
+      using \<omega>_support[OF \<open>p \<in> M\<close>] \<open>\<omega> p \<noteq> 0\<close> by auto
     have eq: "(if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = \<phi> i p"
-      if iF: "i \<in> F" for i
+      if "i \<in> F" for i
     proof (cases "p \<in> D i")
       case True
       have iI: "i \<in> I"
-        using FI iF by auto
+        using FI that by auto
       have zero: "to_chart i p = 0"
         using boundary_chart_classify[OF iI True]
           subsetB p by auto
-      have zeroC: "0 \<in> C i"
+      then have "0 \<in> C i"
         using halfline_chart.chart_image[OF chart[OF iI]]
-          True zero by auto
+          True by auto
       have "from_chart i 0 = p"
         using halfline_chart.to_from[OF chart[OF iI] True]
           zero by simp
-      then show ?thesis using zeroC by simp
+      then show ?thesis using \<open>0 \<in> C i\<close> by simp
     next
       case False
-      have pM: "p \<in> M"
+      have "p \<in> M"
         using subsetB p boundary_subset_carrier by auto
       then show ?thesis
-        using \<phi>_outside[OF iF pM False] by simp
+        using \<phi>_outside[OF that \<open>p \<in> M\<close> False] by simp
     qed
     have "(\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) =
         (\<Sum>i\<in>F. \<phi> i p)"
@@ -605,17 +597,17 @@ proof -
     then show ?thesis
       using partition[OF \<open>p \<in> K\<close>] by simp
   qed
-  have glued: "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+  have "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
       finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p)"
   proof -
-    have eq: "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
+    have "(\<Sum>i\<in>F. \<epsilon> i * (LINT t : C i | lborel. g i t)) =
       finite_boundary_zero_integral ?B (\<lambda>p. - (- boundary_orientation p) * \<omega> p)"
     proof (rule Stokes_one_dimensional_finite_atlas_gluing[where F=F and B="?B"
         and C=C and K=L and G=G and g=g and \<epsilon>=\<epsilon> and \<phi>=\<phi> and \<omega>=\<omega>
         and face="\<lambda>i. 0 \<in> C i" and point="\<lambda>i. from_chart i 0"
         and \<sigma>="\<lambda>p. - boundary_orientation p"])
-      show "finite F" by (rule finiteF)
-      show "finite ?B" by (rule finiteB)
+      show "finite F" by (rule \<open>finite F\<close>)
+      show "finite ?B" by (rule \<open>finite ?B\<close>)
       show "\<And>i. i \<in> F \<Longrightarrow> openin (top_of_set {0::real..}) (C i)"
         using FI halfline_chart.open_C[OF chart] by auto
       show "\<And>i. i \<in> F \<Longrightarrow> compact (L i)"
@@ -638,18 +630,18 @@ proof -
         by (rule boundary_value)
       show "\<And>i. i \<in> F \<Longrightarrow> 0 \<in> C i \<Longrightarrow> \<epsilon> i = - boundary_orientation (from_chart i 0)"
       proof -
-        fix i assume iF: "i \<in> F"
-          and zero: "0 \<in> C i"
-        have iI: "i \<in> I"
-          using FI iF by auto
+        fix i assume "i \<in> F"
+          and "0 \<in> C i"
+        have "i \<in> I"
+          using FI \<open>i \<in> F\<close> by auto
         have pB: "from_chart i 0 \<in> ?B"
-          using iF zero
+          using \<open>i \<in> F\<close> \<open>0 \<in> C i\<close>
           by (auto simp: selected_boundary_def)
         have pD: "from_chart i 0 \<in> D i"
           using halfline_chart.inverse_image
-            [OF chart[OF iI]] zero by auto
+            [OF chart[OF \<open>i \<in> I\<close>]] \<open>0 \<in> C i\<close> by auto
         have "boundary_orientation (from_chart i 0) = - \<epsilon> i"
-          by (rule boundary_orientation_chart[OF _ iI pD])
+          by (rule boundary_orientation_chart[OF _ \<open>i \<in> I\<close> pD])
              (use subsetB pB in auto)
         then show "\<epsilon> i = - boundary_orientation (from_chart i 0)"
           by simp
@@ -658,18 +650,17 @@ proof -
           (\<Sum>i\<in>F. if 0 \<in> C i \<and> from_chart i 0 = p then \<phi> i p else 0) = 1"
         by (rule unity)
     qed
-    show ?thesis
-      using eq by simp
+    then show ?thesis
+      by simp
   qed
-  have boundary_restrict:
-    "finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p) =
+  moreover have "finite_boundary_zero_integral ?B (\<lambda>p. boundary_orientation p * \<omega> p) =
     finite_boundary_zero_integral (K \<inter> boundary_carrier)
       (\<lambda>p. boundary_orientation p * \<omega> p)"
   proof -
     have sum_eq:
       "(\<Sum>p\<in>?B. boundary_orientation p * \<omega> p) =
         (\<Sum>p\<in>?B \<inter> K. boundary_orientation p * \<omega> p)"
-      by (rule sum.mono_neutral_right[OF finiteB])
+      by (rule sum.mono_neutral_right[OF \<open>finite ?B\<close>])
          (use \<omega>_support subsetB
            boundary_subset_carrier in auto)
     have "?B \<inter> K = K \<inter> boundary_carrier"
@@ -679,7 +670,7 @@ proof -
       using sum_eq
       by (simp add: finite_boundary_zero_integral_def)
   qed
-  show ?thesis using glued boundary_restrict by simp
+  ultimately show ?thesis by simp
 qed
 
 end

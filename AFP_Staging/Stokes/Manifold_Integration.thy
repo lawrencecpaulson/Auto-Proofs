@@ -59,11 +59,11 @@ proof -
   have integrable': "\<beta> absolutely_integrable_on
       (chart_transition c d ` chart_overlap c d)"
     using integrable by (simp add: chart_transition_image)
-  have change: "integral (chart_overlap c d) \<alpha> =
+  have "integral (chart_overlap c d) \<alpha> =
       integral (chart_transition c d ` chart_overlap c d) \<beta>"
     by (rule oriented_chart_overlap_integral[OF measurable differentiable
         chart_transition_inj positive integrable' compatible])
-  show ?thesis using change
+  then show ?thesis
     by (simp add: chart_transition_image)
 qed
 
@@ -71,8 +71,8 @@ context c_manifold
 begin
 
 lemma diff_fun_chart_continuous:
-  assumes c: "c \<in> atlas"
-    and diff: "diff_fun k charts \<rho>"
+  assumes "c \<in> atlas"
+    and "diff_fun k charts \<rho>"
   shows "continuous_on (codomain c) (\<rho> \<circ> inv_chart c)"
 proof (cases "domain c = {}")
   case True
@@ -80,26 +80,26 @@ proof (cases "domain c = {}")
     by (metis continuous_on_topological empty_iff inv_chart_in_domain)
 next
   case False
-  then obtain p where p: "p \<in> domain c" by auto
-  have "k-smooth_on (codomain c) (\<rho> \<circ> inv_chart c)"
-    using c diff diff_fun.diff_fun_between_chartsD p by blast
+  then obtain p where "p \<in> domain c" by auto
+  then have "k-smooth_on (codomain c) (\<rho> \<circ> inv_chart c)"
+    using assms diff_fun.diff_fun_between_chartsD by blast
   then show ?thesis
     by (rule smooth_on_imp_continuous_on)
 qed
 
 lemma chart_transition_differentiable:
-  assumes c: "c \<in> atlas" and d: "d \<in> atlas"
-    and k: "k \<noteq> 0"
+  assumes "c \<in> atlas" and "d \<in> atlas"
+    and "k \<noteq> 0"
     and x: "x \<in> chart_overlap c d"
   shows "chart_transition c d differentiable (at x)"
 proof -
   have smooth: "k-smooth_on (chart_overlap c d) (chart_transition c d)"
     unfolding chart_overlap_def chart_transition_def
-    by (rule smooth_compat_D1[OF atlas_is_atlas[OF c d]])
-  have d_on: "chart_transition c d differentiable_on chart_overlap c d"
-    by (rule smooth_on_imp_differentiable_on[OF smooth k])
-  have d_within: "chart_transition c d differentiable (at x within chart_overlap c d)"
-    using d_on x by (auto simp: differentiable_on_def)
+    by (rule smooth_compat_D1[OF atlas_is_atlas[OF \<open>c \<in> atlas\<close> \<open>d \<in> atlas\<close>]])
+  have "chart_transition c d differentiable_on chart_overlap c d"
+    by (rule smooth_on_imp_differentiable_on[OF smooth \<open>k \<noteq> 0\<close>])
+  with x have d_within: "chart_transition c d differentiable (at x within chart_overlap c d)"
+    by (auto simp: differentiable_on_def)
   have at_eq: "at x within chart_overlap c d = at x"
     by (rule at_within_open[OF x chart_overlap_open])
   show ?thesis
@@ -110,15 +110,15 @@ lemma finite_partition_on_compact:
   fixes K :: "'a set"
   assumes lf: "locally_finite_on carrier I (\<lambda>i. csupport_on carrier (\<phi> i))"
     and unity: "\<And>x. x \<in> carrier \<Longrightarrow> (\<Sum>i\<in>{i\<in>I. \<phi> i x \<noteq> 0}. \<phi> i x) = 1"
-    and compact: "compact K"
+    and "compact K"
     and Kcarrier: "K \<subseteq> carrier"
   obtains F where "finite F" "F \<subseteq> I"
     "\<And>x. x \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i x) = 1"
 proof -
   let ?F = "{i\<in>I. csupport_on carrier (\<phi> i) \<inter> K \<noteq> {}}"
-  have finite: "finite ?F"
-    by (rule locally_finite_compactD[OF lf compact Kcarrier])
-  have subset: "?F \<subseteq> I" by auto
+  have "finite ?F"
+    by (rule locally_finite_compactD[OF lf \<open>compact K\<close> Kcarrier])
+  have "?F \<subseteq> I" by auto
   have support_subset: "{i\<in>I. \<phi> i x \<noteq> 0} \<subseteq> ?F" if "x \<in> K" for x
   proof
     fix i
@@ -131,23 +131,23 @@ proof -
       using closure_subset by blast
     with i that show "i \<in> ?F" by auto
   qed
-  have sum_eq: "(\<Sum>i\<in>?F. \<phi> i x) = 1" if "x \<in> K" for x
+  have "(\<Sum>i\<in>?F. \<phi> i x) = 1" if "x \<in> K" for x
   proof -
     let ?A = "{i\<in>I. \<phi> i x \<noteq> 0}"
     have "(\<Sum>i\<in>?A. \<phi> i x) = (\<Sum>i\<in>?F. \<phi> i x)"
-      by (rule sum.mono_neutral_cong_left[OF finite support_subset[OF that]]) auto
+      by (rule sum.mono_neutral_cong_left[OF \<open>finite ?F\<close> support_subset[OF that]]) auto
     then show ?thesis using unity Kcarrier that by auto
   qed
-  show ?thesis
-    by (rule that[OF finite subset sum_eq])
+  with \<open>finite ?F\<close> \<open>?F \<subseteq> I\<close> show ?thesis
+    by (rule that)
 qed
 
 lemma compact_partition_of_unityE:
   fixes X :: "'i \<Rightarrow> 'a set"
   assumes cover: "carrier \<subseteq> (\<Union>i\<in>I. X i)"
     and openX: "\<And>i. i \<in> I \<Longrightarrow> open (X i)"
-    and compact: "compact K"
-    and Kcarrier: "K \<subseteq> carrier"
+    and "compact K"
+    and "K \<subseteq> carrier"
   shows "\<exists>(\<phi>::'i \<Rightarrow> 'a \<Rightarrow> real) (F::'i set). finite F \<and> F \<subseteq> I \<and>
     (\<forall>x\<in>K. (\<Sum>i\<in>F. \<phi> i x) = 1) \<and> (\<forall>i\<in>F. diff_fun k charts (\<phi> i)) \<and>
     (\<forall>i\<in>F. csupport_on carrier (\<phi> i) \<inter> carrier \<subseteq> X i)"
@@ -160,12 +160,12 @@ proof -
       and support: "\<And>i. i \<in> I \<Longrightarrow> csupport_on carrier (\<phi> i) \<inter> carrier \<subseteq> X i"
       and lf: "locally_finite_on carrier I (\<lambda>i. csupport_on carrier (\<phi> i))"
     show ?thesis
-    proof (rule finite_partition_on_compact[OF lf unity compact Kcarrier])
+    proof (rule finite_partition_on_compact[OF lf unity \<open>compact K\<close> \<open>K \<subseteq> carrier\<close>])
       fix F
-      assume finite: "finite F" and subset: "F \<subseteq> I"
+      assume "finite F" and "F \<subseteq> I"
         and sum: "\<And>x. x \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i x) = 1"
       show ?thesis
-        using finite subset sum diff support by (metis subset_iff[of F I])
+        using \<open>finite F\<close> \<open>F \<subseteq> I\<close> sum diff support by (metis subset_iff[of F I])
     qed
   qed
 qed
@@ -180,7 +180,7 @@ theorem oriented_atlas_overlap_integral:
   assumes manifold: "c_manifold charts k"
     and c: "c \<in> c_manifold.atlas charts k"
     and d: "d \<in> c_manifold.atlas charts k"
-    and k: "k \<noteq> 0"
+    and "k \<noteq> 0"
     and positive: "\<And>x. x \<in> chart_overlap c d \<Longrightarrow>
         0 < eucl.det (frechet_derivative (chart_transition c d) (at x))"
     and integrable: "\<beta> absolutely_integrable_on chart_overlap d c"
@@ -192,7 +192,7 @@ proof -
     by (rule manifold)
   show ?thesis
     by (rule chart_overlap_integral)
-       (use M.chart_transition_differentiable[OF c d k]
+       (use M.chart_transition_differentiable[OF c d \<open>k \<noteq> 0\<close>]
          positive integrable compatible in auto)
 qed
 
@@ -222,7 +222,7 @@ definition weight_top_coeff ::
   where "weight_top_coeff \<rho> \<alpha> c x \<equiv> \<rho> (inv_chart c x) * \<alpha> c x"
 
 lemma weight_top_coeff_compatible:
-  assumes compatible: "top_coeff_compatible \<alpha>"
+  assumes "top_coeff_compatible \<alpha>"
   shows "top_coeff_compatible (weight_top_coeff \<rho> \<alpha>)"
 proof (unfold top_coeff_compatible_def, intro ballI)
   fix c d x
@@ -232,12 +232,11 @@ proof (unfold top_coeff_compatible_def, intro ballI)
   obtain p where p: "p \<in> domain c" "p \<in> domain d"
     "x = c p"
     using x by (auto simp: chart_overlap_def)
-  have coeff: "\<alpha> c x = pull_top (chart_transition c d) (\<alpha> d) x"
-    using compatible c d x
+  have "\<alpha> c x = pull_top (chart_transition c d) (\<alpha> d) x"
+    using assms c d x
     by (auto simp: top_coeff_compatible_def)
-  show "weight_top_coeff \<rho> \<alpha> c x =
+  with p show "weight_top_coeff \<rho> \<alpha> c x =
       pull_top (chart_transition c d) (weight_top_coeff \<rho> \<alpha> d) x"
-    using coeff p
     by (simp add: weight_top_coeff_def pull_top_def chart_transition_def algebra_simps)
 qed
 
@@ -254,23 +253,22 @@ proof -
 qed
 
 lemma top_form_support_weight:
-  assumes compatible: "top_coeff_compatible \<alpha>"
+  assumes "top_coeff_compatible \<alpha>"
   shows "top_form_support (weight_top_coeff \<rho> \<alpha>)
      \<subseteq> top_form_support \<alpha> \<inter> csupport_on carrier \<rho>" (is "?lhs \<subseteq> ?rhs")
 proof
   fix p
-  assume p: "p \<in> ?lhs"
+  assume "p \<in> ?lhs"
   then obtain c where c: "c \<in> oriented_charts"
     "p \<in> domain c"
     "weight_top_coeff \<rho> \<alpha> c (c p) \<noteq> 0"
     by (auto simp: top_form_support_def)
   have coeff: "\<rho> p * \<alpha> c (c p) \<noteq> 0"
     using c by (simp add: weight_top_coeff_def)
-  have "p \<in> top_form_support \<alpha>"
-    using p c coeff
+  with \<open>p \<in> ?lhs\<close> c have "p \<in> top_form_support \<alpha>"
     by (auto simp: top_form_support_def)
   moreover have "p \<in> csupport_on carrier \<rho>"
-    using p coeff
+    using \<open>p \<in> ?lhs\<close> coeff
     by (auto simp: top_form_support_def csupport_on_def support_on_def)
   ultimately show "p \<in> ?rhs"
     by auto
@@ -282,21 +280,20 @@ lemma top_form_support_chart:
     and p: "p \<in> domain c"
   shows "p \<in> top_form_support \<alpha> \<longleftrightarrow> \<alpha> c (c p) \<noteq> 0"
 proof
-  assume p_support: "p \<in> top_form_support \<alpha>"
+  assume "p \<in> top_form_support \<alpha>"
   then obtain d where d: "d \<in> oriented_charts"
     "p \<in> domain d" "\<alpha> d (d p) \<noteq> 0"
     by (auto simp: top_form_support_def)
   have overlap: "c p \<in> chart_overlap c d"
     using p d by (auto simp: chart_overlap_def)
-  have coeff: "\<alpha> c (c p) =
+  with compatible c d p have coeff: "\<alpha> c (c p) =
       eucl.det (frechet_derivative (chart_transition c d) (at (c p))) *
       \<alpha> d (d p)"
-    using compatible c d overlap p
     by (auto simp: top_coeff_compatible_def pull_top_def chart_transition_def)
-  have positive: "0 < eucl.det (frechet_derivative (chart_transition c d) (at (c p)))"
-    by (rule positive_overlap[OF c d(1) overlap])
-  show "\<alpha> c (c p) \<noteq> 0"
-    using coeff positive d by simp
+  have "0 < eucl.det (frechet_derivative (chart_transition c d) (at (c p)))"
+    by (rule positive_overlap[OF c \<open>d \<in> oriented_charts\<close> overlap])
+  with coeff d show "\<alpha> c (c p) \<noteq> 0"
+    by simp
 next
   assume nonzero: "\<alpha> c (c p) \<noteq> 0"
   have "p \<in> carrier"
@@ -308,8 +305,8 @@ qed
 lemma chart_weight_absolutely_integrable:
   assumes c: "c \<in> oriented_charts"
     and compatible: "top_coeff_compatible \<alpha>"
-    and compact: "compact K"
-    and Kcarrier: "K \<subseteq> carrier"
+    and "compact K"
+    and "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "continuous_on (codomain c) (\<alpha> c)"
     and diff: "diff_fun k charts \<rho>"
@@ -317,46 +314,44 @@ lemma chart_weight_absolutely_integrable:
   shows "weight_top_coeff \<rho> \<alpha> c absolutely_integrable_on codomain c"
 proof -
   let ?C = "K \<inter> csupport_on carrier \<rho>"
-  have compactC: "compact ?C"
-    by (rule compact_Int_closed[OF compact]) simp
+  have "compact ?C"
+    by (rule compact_Int_closed[OF \<open>compact K\<close>]) simp
   have continuous_c: "continuous_on ?C c"
     using continuous_on_domain continuous_on_subset \<rho>_loc by blast
   have compact_image: "compact (c ` ?C)"
-    by (rule compact_continuous_image[OF continuous_c compactC])
+    by (rule compact_continuous_image[OF continuous_c \<open>compact ?C\<close>])
   have subset_image: "c ` ?C \<subseteq> codomain c"
     using \<rho>_loc by auto
-  have cont_\<rho>: "continuous_on (codomain c) (\<rho> \<circ> inv_chart c)"
+  have "continuous_on (codomain c) (\<rho> \<circ> inv_chart c)"
     by (rule diff_fun_chart_continuous[OF subsetD[OF oriented_subset c] diff])
-  have cont_weight: "continuous_on (codomain c) (weight_top_coeff \<rho> \<alpha> c)"
-    using cont_\<rho> coeff_cont
+  with coeff_cont have cont_weight: "continuous_on (codomain c) (weight_top_coeff \<rho> \<alpha> c)"
     by (auto simp: weight_top_coeff_def o_def intro!: continuous_intros)
   have cont_image: "continuous_on (c ` ?C) (weight_top_coeff \<rho> \<alpha> c)"
     by (rule continuous_on_subset[OF cont_weight subset_image])
-  have zero: "weight_top_coeff \<rho> \<alpha> c x = 0"
-    if x: "x \<in> codomain c" "x \<notin> c ` ?C" for x
+  have "weight_top_coeff \<rho> \<alpha> c x = 0"
+    if "x \<in> codomain c" "x \<notin> c ` ?C" for x
   proof -
     let ?p = "inv_chart c x"
-    have p: "?p \<in> domain c" and cp: "c ?p = x"
-      using x by auto
-    have carrier: "?p \<in> carrier"
-      using c p oriented_subset by auto
-    have notC: "?p \<notin> ?C"
-      using cp x(2) by (metis imageI)
+    have "?p \<in> domain c" and "c ?p = x"
+      using that by auto
+    have "?p \<in> carrier"
+      using c \<open>?p \<in> domain c\<close> oriented_subset by auto
+    have "?p \<notin> ?C"
+      using \<open>c ?p = x\<close> \<open>x \<notin> c ` ?C\<close> by (metis imageI)
     show ?thesis
     proof (cases "?p \<in> K")
       case False
       then show ?thesis
-        using support top_form_support_chart[OF compatible c p] cp
+        using support top_form_support_chart[OF compatible c \<open>?p \<in> domain c\<close>] \<open>c ?p = x\<close>
         by (auto simp: weight_top_coeff_def)
     next
       case True
       then show ?thesis
-      using carrier notC not_in_csupportD weight_top_coeff_def by auto
+      using \<open>?p \<in> carrier\<close> \<open>?p \<notin> ?C\<close> not_in_csupportD weight_top_coeff_def by auto
     qed
   qed
-  show ?thesis
-    by (rule absolutely_integrable_compact_support
-      [OF compact_image cont_image subset_image zero])
+  with compact_image cont_image subset_image show ?thesis
+    by (rule absolutely_integrable_compact_support)
 qed
 
 lemma compatible_overlap_integral:
@@ -389,18 +384,19 @@ lemma chart_integral_localized:
     integral (chart_overlap c d) (weight_top_coeff \<rho> \<alpha> c)" (is "?lhs = ?rhs")
 proof -
   have zero: "weight_top_coeff \<rho> \<alpha> c x = 0"
-    if x: "x \<in> codomain c" "x \<notin> chart_overlap c d" for x
+    if "x \<in> codomain c" "x \<notin> chart_overlap c d" for x
   proof -
     let ?p = "inv_chart c x"
-    have p: "?p \<in> domain c" and c_p: "c ?p = x"
-      using x by auto
-    have carrier: "?p \<in> carrier"
-      using c p oriented_subset
+    have "?p \<in> domain c" and "c ?p = x"
+      using that by auto
+    have "?p \<in> carrier"
+      using c \<open>?p \<in> domain c\<close> oriented_subset
       by (auto intro: in_carrier_atlasI)
-    have not_d: "?p \<notin> domain d"
-    using c_p p x(2) by (metis IntI chart_overlap_def image_eqI)
-    have "\<rho> ?p = 0"
-      using localized[OF carrier] not_d by auto
+    have "?p \<notin> domain d"
+      using \<open>c ?p = x\<close> \<open>?p \<in> domain c\<close> \<open>x \<notin> chart_overlap c d\<close>
+      by (metis IntI chart_overlap_def image_eqI)
+    then have "\<rho> ?p = 0"
+      using localized[OF \<open>?p \<in> carrier\<close>] by auto
     then show ?thesis
       by (simp add: weight_top_coeff_def)
   qed
@@ -440,12 +436,12 @@ lemma chart_integral_localized_form:
     integral (chart_overlap c d) (weight_top_coeff \<rho> \<alpha> c)"
 proof -
   have zero: "weight_top_coeff \<rho> \<alpha> c x = 0"
-    if x: "x \<in> codomain c" "x \<notin> chart_overlap c d" for x
+    if "x \<in> codomain c" "x \<notin> chart_overlap c d" for x
   proof -
     have "inv_chart c x \<notin> domain d"
-      using chart_overlap_def image_domain_eq x by fastforce
+      using chart_overlap_def image_domain_eq that by fastforce
     then show ?thesis
-      using localized top_form_support_chart[OF compatible c] x
+      using localized top_form_support_chart[OF compatible c] that
       by (force simp: weight_top_coeff_def)
   qed
   have subset: "chart_overlap c d \<subseteq> codomain c"
@@ -480,14 +476,14 @@ qed
 
 lemma weight_top_coeff_partition:
   assumes c: "c \<in> oriented_charts"
-    and x: "x \<in> codomain c"
+    and "x \<in> codomain c"
     and compatible: "top_coeff_compatible \<alpha>"
     and unity: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>J. \<psi> j p) = 1"
   shows "weight_top_coeff \<rho> \<alpha> c x = (\<Sum>j\<in>J. weight_top_coeff (\<lambda>p. \<rho> p * \<psi> j p) \<alpha> c x)"
 proof (cases "\<alpha> c x = 0")
   case False
   have "inv_chart c x \<in> top_form_support \<alpha>"
-    using top_form_support_chart[OF compatible c] x False by simp
+    using top_form_support_chart[OF compatible c] \<open>x \<in> codomain c\<close> False by simp
   with unity show ?thesis
     by (simp add: weight_top_coeff_def
         sum_distrib_left[symmetric] sum_distrib_right[symmetric] algebra_simps)
@@ -495,7 +491,7 @@ qed (simp add: weight_top_coeff_def)
 
 lemma chart_integral_partition:
   assumes c: "c \<in> oriented_charts"
-    and finite: "finite J"
+    and "finite J"
     and compatible: "top_coeff_compatible \<alpha>"
     and unity: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>J. \<psi> j p) = 1"
     and integrable: "\<And>j. j \<in> J \<Longrightarrow>
@@ -508,7 +504,7 @@ proof -
     by (rule integral_cong)
        (use weight_top_coeff_partition[OF c _ compatible unity] in auto)
   also have "\<dots> = (\<Sum>j\<in>J. integral (codomain c) (weight_top_coeff (\<lambda>p. \<rho> p * \<psi> j p) \<alpha> c))"
-    by (rule integral_sum[OF finite integrable])
+    by (rule integral_sum[OF \<open>finite J\<close> integrable])
   finally show ?thesis .
 qed
 
@@ -520,7 +516,7 @@ definition chart_partition_integral ::
 
 theorem chart_partition_integral_independent:
   assumes compatible: "top_coeff_compatible \<alpha>"
-    and finiteF: "finite F" and finiteG: "finite G"
+    and "finite F" and "finite G"
     and F: "F \<subseteq> oriented_charts"
     and G: "G \<subseteq> oriented_charts"
     and unityF: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>c\<in>F. \<phi> c p) = 1"
@@ -535,10 +531,10 @@ theorem chart_partition_integral_independent:
 proof -
   let ?weight = "\<lambda>c d p. \<phi> c p * \<psi> d p"
   let ?piece = "\<lambda>c d e. integral (codomain e) (weight_top_coeff (?weight c d) \<alpha> e)"
-  have local: "?piece c d c = ?piece c d d" if c: "c \<in> F" and d: "d \<in> G" for c d
+  have local: "?piece c d c = ?piece c d d" if "c \<in> F" and "d \<in> G" for c d
   proof -
     have loc: "\<And>p. p \<in> carrier \<Longrightarrow> ?weight c d p \<noteq> 0 \<Longrightarrow> p \<in> domain c \<inter> domain d"
-      using supportF[OF c] supportG[OF d] by auto
+      using supportF[OF \<open>c \<in> F\<close>] supportG[OF \<open>d \<in> G\<close>] by auto
     have measurable: "chart_overlap d c \<in> sets lebesgue"
       using chart_overlap_open[of d c]
       by (metis borel_open sets_lborel sets_completionI_sets)
@@ -547,9 +543,9 @@ proof -
     have abs_overlap: "weight_top_coeff (?weight c d) \<alpha> d
         absolutely_integrable_on chart_overlap d c"
       using set_integrable_subset[OF
-        integrableG[OF c d] measurable subset] .
+        integrableG[OF that] measurable subset] .
     show ?thesis
-      by (rule localized_chart_integral_eq[OF subsetD[OF F c] subsetD[OF G d]
+      by (rule localized_chart_integral_eq[OF subsetD[OF F \<open>c \<in> F\<close>] subsetD[OF G \<open>d \<in> G\<close>]
           compatible loc abs_overlap])
   qed
   have intF: "weight_top_coeff (?weight c d) \<alpha> c integrable_on codomain c"
@@ -566,7 +562,7 @@ proof -
       (\<Sum>d\<in>G. \<Sum>c\<in>F. integral (codomain d) (weight_top_coeff (\<lambda>p. \<psi> d p * \<phi> c p) \<alpha> d))"
       unfolding chart_partition_integral_def
       by (rule sum.cong[OF refl])
-         (use G finiteF compatible unityF intG in
+         (use G \<open>finite F\<close> compatible unityF intG in
           \<open>auto intro: chart_integral_partition\<close>)
     also have "\<dots> = (\<Sum>d\<in>G. \<Sum>c\<in>F. ?piece c d d)"
       by (simp add: weight_top_coeff_def mult.commute)
@@ -575,7 +571,7 @@ proof -
   have "chart_partition_integral \<alpha> \<phi> F = (\<Sum>c\<in>F. \<Sum>d\<in>G. ?piece c d c)"
     unfolding chart_partition_integral_def
     by (rule sum.cong[OF refl])
-       (use F finiteG compatible unityG intF in
+       (use F \<open>finite G\<close> compatible unityG intF in
         \<open>auto intro: chart_integral_partition\<close>)
   also have "\<dots> = (\<Sum>c\<in>F. \<Sum>d\<in>G. ?piece c d d)"
     by (rule sum.cong[OF refl], rule sum.cong[OF refl]) (use local in auto)
@@ -587,11 +583,11 @@ qed
 
 theorem chart_partition_integral_independent_smooth:
   assumes compatible: "top_coeff_compatible \<alpha>"
-    and compact: "compact K"
+    and "compact K"
     and Kcarrier: "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
-    and finiteF: "finite F" and finiteG: "finite G"
+    and "finite F" and "finite G"
     and F: "F \<subseteq> oriented_charts"
     and G: "G \<subseteq> oriented_charts"
     and unityF: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>c\<in>F. \<phi> c p) = 1"
@@ -602,7 +598,7 @@ theorem chart_partition_integral_independent_smooth:
     and locG: "\<And>d. d \<in> G \<Longrightarrow> csupport_on carrier (\<psi> d) \<inter> carrier \<subseteq> domain d"
   shows "chart_partition_integral \<alpha> \<phi> F = chart_partition_integral \<alpha> \<psi> G"
 proof (rule chart_partition_integral_independent
-    [OF compatible finiteF finiteG F G unityF unityG])
+    [OF compatible \<open>finite F\<close> \<open>finite G\<close> F G unityF unityG])
   show "\<And>c p. c \<in> F \<Longrightarrow> p \<in> carrier \<Longrightarrow> \<phi> c p \<noteq> 0 \<Longrightarrow> p \<in> domain c"
     using locF
     by (auto simp: csupport_on_def support_on_def intro: in_closureI)
@@ -624,11 +620,11 @@ proof (rule chart_partition_integral_independent
     by auto
   show "weight_top_coeff (\<lambda>p. \<phi> c p * \<psi> d p) \<alpha> c absolutely_integrable_on codomain c"
     by (rule chart_weight_absolutely_integrable
-      [OF subsetD[OF F c] compatible compact Kcarrier support
+      [OF subsetD[OF F c] compatible \<open>compact K\<close> Kcarrier support
         coeff_cont[OF subsetD[OF F c]] diff loc_c])
   show "weight_top_coeff (\<lambda>p. \<phi> c p * \<psi> d p) \<alpha> d absolutely_integrable_on codomain d"
     by (rule chart_weight_absolutely_integrable
-      [OF subsetD[OF G d] compatible compact Kcarrier support
+      [OF subsetD[OF G d] compatible \<open>compact K\<close> Kcarrier support
         coeff_cont[OF subsetD[OF G d]] diff loc_d])
 qed
 
@@ -652,7 +648,8 @@ lemma chart_partition_on_subset:
 lemma oriented_partition_for_support:
   assumes "compact K" "K \<subseteq> carrier" "top_form_support \<alpha> \<subseteq> K"
   shows "\<exists>\<phi> F. chart_partition_on (top_form_support \<alpha>) \<phi> F"
-  using oriented_compact_partition[OF assms(1,2)] chart_partition_on_subset assms(3) by blast
+  using oriented_compact_partition[OF \<open>compact K\<close> \<open>K \<subseteq> carrier\<close>]
+    chart_partition_on_subset \<open>top_form_support \<alpha> \<subseteq> K\<close> by blast
 
 definition admissible_top_partition where
   "admissible_top_partition \<alpha> \<phi> F \<longleftrightarrow> chart_partition_on (top_form_support \<alpha>) \<phi> F"
@@ -662,8 +659,8 @@ lemmas admissible_top_partition_exists = oriented_partition_for_support[folded a
 
 lemma admissible_top_partition_integral_unique:
   assumes compatible: "top_coeff_compatible \<alpha>"
-    and compact: "compact K"
-    and Kcarrier: "K \<subseteq> carrier"
+    and "compact K"
+    and "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
     and \<phi>: "admissible_top_partition \<alpha> \<phi> F"
@@ -672,7 +669,7 @@ lemma admissible_top_partition_integral_unique:
   using \<phi> \<psi>
   unfolding admissible_top_partition_iff
   by (intro chart_partition_integral_independent_smooth
-    [OF compatible compact Kcarrier support coeff_cont])
+    [OF compatible \<open>compact K\<close> \<open>K \<subseteq> carrier\<close> support coeff_cont])
      auto
 
 definition integral_top :: "(('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real"
@@ -680,9 +677,9 @@ definition integral_top :: "(('a, 'e) chart \<Rightarrow> 'e \<Rightarrow> real)
     chart_partition_integral \<alpha> \<phi> F)"
 
 lemma top_form_support_cong:
-  assumes eq: "\<And>c x. c \<in> oriented_charts \<Longrightarrow> x \<in> codomain c \<Longrightarrow> \<alpha> c x = \<beta> c x"
+  assumes "\<And>c x. c \<in> oriented_charts \<Longrightarrow> x \<in> codomain c \<Longrightarrow> \<alpha> c x = \<beta> c x"
   shows "top_form_support \<alpha> = top_form_support \<beta>"
-using eq top_form_support_def by auto
+using assms top_form_support_def by auto
 
 lemma chart_partition_integral_cong:
   assumes eq: "\<And>c x. c \<in> oriented_charts \<Longrightarrow> x \<in> codomain c \<Longrightarrow> \<alpha> c x = \<beta> c x"
@@ -691,25 +688,25 @@ lemma chart_partition_integral_cong:
   unfolding chart_partition_integral_def
 proof (rule sum.cong[OF refl])
   fix c
-  assume c: "c \<in> F"
+  assume "c \<in> F"
   show "integral (codomain c) (weight_top_coeff (\<phi> c) \<alpha> c) =
       integral (codomain c) (weight_top_coeff (\<phi> c) \<beta> c)"
     by (rule integral_cong)
-       (use eq[OF subsetD[OF F c]] in
+       (use eq[OF subsetD[OF F \<open>c \<in> F\<close>]] in
         \<open>auto simp: weight_top_coeff_def\<close>)
 qed
 
 theorem integral_top_ext:
-  assumes eq: "\<And>c x. c \<in> oriented_charts \<Longrightarrow> x \<in> codomain c \<Longrightarrow> \<alpha> c x = \<beta> c x"
+  assumes "\<And>c x. c \<in> oriented_charts \<Longrightarrow> x \<in> codomain c \<Longrightarrow> \<alpha> c x = \<beta> c x"
   shows "integral_top \<alpha> = integral_top \<beta>"
 proof -
   have support: "top_form_support \<alpha> = top_form_support \<beta>"
-    by (rule top_form_support_cong[OF eq])
+    by (rule top_form_support_cong[OF assms])
   have adm: "admissible_top_partition \<alpha> \<phi> F = admissible_top_partition \<beta> \<phi> F" for \<phi> F
     by (simp add: admissible_top_partition_iff support)
   have term_eq: "admissible_top_partition \<alpha> \<phi> F \<Longrightarrow>
       chart_partition_integral \<alpha> \<phi> F = chart_partition_integral \<beta> \<phi> F" for \<phi> F
-    using chart_partition_integral_cong[OF eq]
+    using chart_partition_integral_cong[OF assms]
     by (auto simp: admissible_top_partition_iff)
   have P: "(\<exists>\<phi> F. admissible_top_partition \<alpha> \<phi> F \<and>
       I = chart_partition_integral \<alpha> \<phi> F) =
@@ -746,8 +743,8 @@ qed
 
 theorem integral_top_eq_partition:
   assumes compatible: "top_coeff_compatible \<alpha>"
-    and compact: "compact K"
-    and Kcarrier: "K \<subseteq> carrier"
+    and "compact K"
+    and "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
     and partition: "admissible_top_partition \<alpha> \<phi> F"
@@ -764,16 +761,16 @@ proof -
   show ?thesis
     unfolding integral_top_def
     using eq admissible_top_partition_integral_unique
-      [OF compatible compact Kcarrier support coeff_cont
+      [OF compatible \<open>compact K\<close> \<open>K \<subseteq> carrier\<close> support coeff_cont
         \<psi> partition]
     by simp
 qed
 
 lemma top_coeff_compatible_add:
-  assumes \<alpha>: "top_coeff_compatible \<alpha>"
-    and \<beta>: "top_coeff_compatible \<beta>"
+  assumes "top_coeff_compatible \<alpha>"
+    and "top_coeff_compatible \<beta>"
   shows "top_coeff_compatible (\<lambda>c x. \<alpha> c x + \<beta> c x)"
-  using \<alpha> \<beta>
+  using assms
   by (auto simp: top_coeff_compatible_def pull_top_def algebra_simps)
 
 lemma top_form_support_add:
@@ -781,11 +778,11 @@ lemma top_form_support_add:
   by (auto simp: top_form_support_def)
 
 lemma chart_partition_integral_add:
-  assumes finite: "finite F"
+  assumes "finite F"
     and F: "F \<subseteq> oriented_charts"
     and compatible_\<alpha>: "top_coeff_compatible \<alpha>"
     and compatible_\<beta>: "top_coeff_compatible \<beta>"
-    and compact: "compact K"
+    and "compact K"
     and Kcarrier: "K \<subseteq> carrier"
     and support_\<alpha>: "top_form_support \<alpha> \<subseteq> K"
     and support_\<beta>: "top_form_support \<beta> \<subseteq> K"
@@ -799,21 +796,21 @@ proof -
   have eq: "integral (codomain c) (weight_top_coeff (\<phi> c) (\<lambda>c x. \<alpha> c x + \<beta> c x) c) =
     integral (codomain c) (weight_top_coeff (\<phi> c) \<alpha> c) +
       integral (codomain c) (weight_top_coeff (\<phi> c) \<beta> c)"
-    if c: "c \<in> F" for c
+    if "c \<in> F" for c
   proof -
     have locK: "K \<inter> csupport_on carrier (\<phi> c) \<subseteq> domain c"
-      using loc[OF c] Kcarrier by auto
+      using loc[OF that] Kcarrier by auto
     have ia: "weight_top_coeff (\<phi> c) \<alpha> c integrable_on codomain c"
       using chart_weight_absolutely_integrable
-        [OF subsetD[OF F c] compatible_\<alpha> compact Kcarrier
-          support_\<alpha> cont_\<alpha>[OF subsetD[OF F c]]
-          diff[OF c] locK]
+        [OF subsetD[OF F that] compatible_\<alpha> \<open>compact K\<close> Kcarrier
+          support_\<alpha> cont_\<alpha>[OF subsetD[OF F that]]
+          diff[OF that] locK]
       by (simp add: absolutely_integrable_on_def)
     have ib: "weight_top_coeff (\<phi> c) \<beta> c integrable_on codomain c"
       using chart_weight_absolutely_integrable
-        [OF subsetD[OF F c] compatible_\<beta> compact Kcarrier
-          support_\<beta> cont_\<beta>[OF subsetD[OF F c]]
-          diff[OF c] locK]
+        [OF subsetD[OF F that] compatible_\<beta> \<open>compact K\<close> Kcarrier
+          support_\<beta> cont_\<beta>[OF subsetD[OF F that]]
+          diff[OF that] locK]
       by (simp add: absolutely_integrable_on_def)
     have coeff: "weight_top_coeff (\<phi> c) (\<lambda>c x. \<alpha> c x + \<beta> c x) c =
         (\<lambda>x. weight_top_coeff (\<phi> c) \<alpha> c x + weight_top_coeff (\<phi> c) \<beta> c x)"
@@ -823,16 +820,16 @@ proof -
       by (rule integral_add[OF ia ib])
   qed
   show ?thesis
-    by (simp add: eq chart_partition_integral_def sum.distrib finite)
+    by (simp add: eq chart_partition_integral_def sum.distrib \<open>finite F\<close>)
 qed
 
 theorem integral_top_add:
   assumes compatible_\<alpha>: "top_coeff_compatible \<alpha>"
     and compatible_\<beta>: "top_coeff_compatible \<beta>"
-    and compactA: "compact KA"
-    and compactB: "compact KB"
-    and KA: "KA \<subseteq> carrier"
-    and KB: "KB \<subseteq> carrier"
+    and "compact KA"
+    and "compact KB"
+    and "KA \<subseteq> carrier"
+    and "KB \<subseteq> carrier"
     and supportA: "top_form_support \<alpha> \<subseteq> KA"
     and supportB: "top_form_support \<beta> \<subseteq> KB"
     and contA: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
@@ -841,9 +838,9 @@ theorem integral_top_add:
 proof -
   let ?K = "KA \<union> KB"
   have compact: "compact ?K"
-    by (rule compact_Un[OF compactA compactB])
+    by (rule compact_Un[OF \<open>compact KA\<close> \<open>compact KB\<close>])
   have Kcarrier: "?K \<subseteq> carrier"
-    using KA KB by auto
+    using \<open>KA \<subseteq> carrier\<close> \<open>KB \<subseteq> carrier\<close> by auto
   have support_sum: "top_form_support (\<lambda>c x. \<alpha> c x + \<beta> c x) \<subseteq> ?K"
     using supportA supportB top_form_support_add by blast
   obtain \<phi> :: "('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real"
@@ -868,18 +865,18 @@ proof -
     if "c \<in> oriented_charts" for c
     using contA[OF that] contB[OF that]
     by (auto intro!: continuous_intros)
-  have i_sum: "integral_top (\<lambda>c x. \<alpha> c x + \<beta> c x) =
+  have "integral_top (\<lambda>c x. \<alpha> c x + \<beta> c x) =
       chart_partition_integral (\<lambda>c x. \<alpha> c x + \<beta> c x) \<phi> F"
     by (rule integral_top_eq_partition[OF compatible_sum compact Kcarrier support_sum
         cont_sum part_sum])
-  have ia: "integral_top \<alpha> = chart_partition_integral \<alpha> \<phi> F"
-    using KA compactA compatible_\<alpha> contA integral_top_eq_partition part_a
+  moreover have "integral_top \<alpha> = chart_partition_integral \<alpha> \<phi> F"
+    using \<open>KA \<subseteq> carrier\<close> \<open>compact KA\<close> compatible_\<alpha> contA integral_top_eq_partition part_a
           supportA by blast
-  have ib: "integral_top \<beta> = chart_partition_integral \<beta> \<phi> F"
-    using KB compactB compatible_\<beta> contB integral_top_eq_partition part_b
+  moreover have "integral_top \<beta> = chart_partition_integral \<beta> \<phi> F"
+    using \<open>KB \<subseteq> carrier\<close> \<open>compact KB\<close> compatible_\<beta> contB integral_top_eq_partition part_b
           supportB by blast
-  show ?thesis
-    using i_sum ia ib diff loc supportA supportB contA contB
+  ultimately show ?thesis
+    using diff loc supportA supportB contA contB
       chart_partition_integral_add
         [OF finite F compatible_\<alpha> compatible_\<beta> compact Kcarrier]
     by force
@@ -890,43 +887,43 @@ theorem integral_top_local_chart:
     and compatible: "top_coeff_compatible \<alpha>"
     and compact: "compact K"
     and Kcarrier: "K \<subseteq> carrier"
-    and Kdomain: "K \<subseteq> domain c"
+    and "K \<subseteq> domain c"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>d. d \<in> oriented_charts \<Longrightarrow> continuous_on (codomain d) (\<alpha> d)"
   shows "integral_top \<alpha> = integral (codomain c) (\<alpha> c)"
 proof -
   obtain \<phi> F where partition: "admissible_top_partition \<alpha> \<phi> F"
     using admissible_top_partition_exists[OF compact Kcarrier support] by blast
-  have finite: "finite F"
+  then have "finite F"
     and F: "F \<subseteq> oriented_charts"
     and unity: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>d\<in>F. \<phi> d p) = 1"
     and diff: "\<And>d. d \<in> F \<Longrightarrow> diff_fun k charts (\<phi> d)"
     and loc: "\<And>d. d \<in> F \<Longrightarrow> csupport_on carrier (\<phi> d) \<inter> carrier \<subseteq> domain d"
-    using partition by (auto simp: admissible_top_partition_iff)
+    by (auto simp: admissible_top_partition_iff)
   have int_c: "weight_top_coeff (\<phi> d) \<alpha> c absolutely_integrable_on codomain c"
-    if d: "d \<in> F" for d
+    if "d \<in> F" for d
   proof -
     have locK: "K \<inter> csupport_on carrier (\<phi> d) \<subseteq> domain c"
-      using Kdomain by auto
+      using \<open>K \<subseteq> domain c\<close> by auto
     show ?thesis
       by (rule chart_weight_absolutely_integrable[OF c compatible compact Kcarrier support
-          coeff_cont[OF c] diff[OF d] locK])
+          coeff_cont[OF c] diff[OF that] locK])
   qed
   have local: "integral (codomain d) (weight_top_coeff (\<phi> d) \<alpha> d) =
       integral (codomain c) (weight_top_coeff (\<phi> d) \<alpha> c)"
     if d: "d \<in> F" for d
   proof -
     have localized: "p \<in> domain d \<inter> domain c"
-      if ps: "p \<in> top_form_support \<alpha>" and nz: "\<phi> d p \<noteq> 0" for p
+      if ps: "p \<in> top_form_support \<alpha>" and "\<phi> d p \<noteq> 0" for p
     proof -
-      have pc: "p \<in> carrier"
+      have "p \<in> carrier"
         using ps by (auto simp: top_form_support_def)
-      have "p \<in> csupport_on carrier (\<phi> d)"
-        using pc nz by (auto simp: csupport_on_def support_on_def intro: in_closureI)
+      with \<open>\<phi> d p \<noteq> 0\<close> have "p \<in> csupport_on carrier (\<phi> d)"
+        by (auto simp: csupport_on_def support_on_def intro: in_closureI)
       then have "p \<in> domain d"
-        using pc loc[OF d] by blast
+        using \<open>p \<in> carrier\<close> loc[OF d] by blast
       moreover have "p \<in> domain c"
-        using ps support Kdomain by auto
+        using ps support \<open>K \<subseteq> domain c\<close> by auto
       ultimately show "p \<in> domain d \<inter> domain c"
         by auto
     qed
@@ -945,12 +942,13 @@ proof -
   have expansion: "integral (codomain c) (\<alpha> c) =
       (\<Sum>d\<in>F. integral (codomain c) (weight_top_coeff (\<phi> d) \<alpha> c))"
   proof -
-    have int: "weight_top_coeff (\<lambda>p. 1 * \<phi> d p) \<alpha> c integrable_on codomain c"
-      if d: "d \<in> F" for d
-      using int_c[OF d] by (simp add: absolutely_integrable_on_def)
+    have "weight_top_coeff (\<lambda>p. 1 * \<phi> d p) \<alpha> c integrable_on codomain c"
+      if "d \<in> F" for d
+      using int_c[OF that] by (simp add: absolutely_integrable_on_def)
+    with c \<open>finite F\<close> compatible unity
     have "integral (codomain c) (weight_top_coeff (\<lambda>_. 1) \<alpha> c) =
       (\<Sum>d\<in>F. integral (codomain c) (weight_top_coeff (\<lambda>p. (1::real) * \<phi> d p) \<alpha> c))"
-      by (rule chart_integral_partition[OF c finite compatible unity int])
+      by (rule chart_integral_partition)
     moreover have "weight_top_coeff (\<lambda>_. 1) \<alpha> c = \<alpha> c"
       by (force simp: weight_top_coeff_def)
     then show ?thesis
@@ -968,9 +966,9 @@ proof -
 qed
 
 lemma top_coeff_compatible_scale:
-  assumes compatible: "top_coeff_compatible \<alpha>"
+  assumes "top_coeff_compatible \<alpha>"
   shows "top_coeff_compatible (\<lambda>c x. r * \<alpha> c x)"
-  using compatible
+  using assms
   by (auto simp: top_coeff_compatible_def pull_top_def algebra_simps)
 
 lemma top_form_support_scale:
@@ -978,7 +976,7 @@ lemma top_form_support_scale:
   by (auto simp: top_form_support_def)
 
 lemma chart_partition_integral_scale:
-  assumes finite: "finite F"
+  assumes "finite F"
   shows "chart_partition_integral (\<lambda>c x. r * \<alpha> c x) \<phi> F =
     r * chart_partition_integral \<alpha> \<phi> F"
 proof -
@@ -986,19 +984,19 @@ proof -
       (\<lambda>x. r * weight_top_coeff (\<phi> c) \<alpha> c x)" for c
     by (force simp add: weight_top_coeff_def algebra_simps)
   show ?thesis
-    by (simp add: eq chart_partition_integral_def sum_distrib_left finite)
+    by (simp add: eq chart_partition_integral_def sum_distrib_left assms)
 qed
 
 theorem integral_top_scale:
   assumes compatible: "top_coeff_compatible \<alpha>"
-    and compact: "compact K"
-    and Kcarrier: "K \<subseteq> carrier"
+    and "compact K"
+    and "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
   shows "integral_top (\<lambda>c x. r * \<alpha> c x) = r * integral_top \<alpha>"
 proof -
   obtain \<phi> F where partition: "admissible_top_partition \<alpha> \<phi> F"
-    using admissible_top_partition_exists[OF compact Kcarrier support] by blast
+    using admissible_top_partition_exists[OF \<open>compact K\<close> \<open>K \<subseteq> carrier\<close> support] by blast
   have supp_scale: "top_form_support (\<lambda>c x. r * \<alpha> c x) \<subseteq> K"
     using support top_form_support_scale by fastforce
   have part_scale: "admissible_top_partition (\<lambda>c x. r * \<alpha> c x) \<phi> F"
@@ -1011,14 +1009,13 @@ proof -
   have i_scale: "integral_top (\<lambda>c x. r * \<alpha> c x) =
       chart_partition_integral (\<lambda>c x. r * \<alpha> c x) \<phi> F"
     by (rule integral_top_eq_partition[OF top_coeff_compatible_scale[OF compatible]
-        compact Kcarrier supp_scale cont_scale part_scale])
+        \<open>compact K\<close> \<open>K \<subseteq> carrier\<close> supp_scale cont_scale part_scale])
   have i_\<alpha>: "integral_top \<alpha> = chart_partition_integral \<alpha> \<phi> F"
-    by (rule integral_top_eq_partition[OF compatible compact Kcarrier support
-        coeff_cont partition])
-  have finite: "finite F"
+    by (rule integral_top_eq_partition[OF assms partition])
+  have "finite F"
     using partition by (simp add: admissible_top_partition_iff)
   show ?thesis
-    using i_scale i_\<alpha> chart_partition_integral_scale[OF finite] by simp
+    using i_scale i_\<alpha> chart_partition_integral_scale[OF \<open>finite F\<close>] by simp
 qed
 
 lemma integral_top_zero:
@@ -1028,10 +1025,9 @@ proof -
     by (simp add: top_coeff_compatible_def pull_top_def)
   have support: "top_form_support (\<lambda>c x. 0) = {}"
     by (simp add: top_form_support_def)
-  have partition: "admissible_top_partition (\<lambda>c x. 0) (\<lambda>c p. 0) {}"
+  have "admissible_top_partition (\<lambda>c x. 0) (\<lambda>c p. 0) {}"
     by (simp add: admissible_top_partition_iff support)
-  have "integral_top (\<lambda>c x. 0) = chart_partition_integral (\<lambda>c x. 0) (\<lambda>c p. 0) {}"
-    using support partition
+  with support have "integral_top (\<lambda>c x. 0) = chart_partition_integral (\<lambda>c x. 0) (\<lambda>c p. 0) {}"
     by (intro integral_top_eq_partition [OF compatible]) auto
   then show ?thesis
     by (simp add: chart_partition_integral_def)
@@ -1041,9 +1037,9 @@ lemma linear_top_functional_sum:
   fixes L :: "(('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real)"
   assumes add: "\<And>\<alpha> \<beta>. L (\<lambda>c x. \<alpha> c x + \<beta> c x) = L \<alpha> + L \<beta>"
     and zero: "L (\<lambda>c x. 0) = 0"
-    and finite: "finite F"
+    and "finite F"
   shows "L (\<lambda>c x. \<Sum>i\<in>F. \<beta> i c x) = (\<Sum>i\<in>F. L (\<beta> i))"
-  using finite
+  using \<open>finite F\<close>
   by (induction F) (use zero add in auto)
 
 definition agrees_with_chart_integrals where
@@ -1072,36 +1068,36 @@ theorem integral_top_unique:
 proof -
   obtain \<phi> F where partition: "admissible_top_partition \<alpha> \<phi> F"
     using admissible_top_partition_exists[OF compact Kcarrier support] by blast
-  have finite: "finite F"
+  then have "finite F"
     and F: "F \<subseteq> oriented_charts"
     and unity: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>c\<in>F. \<phi> c p) = 1"
     and diff: "\<And>c. c \<in> F \<Longrightarrow> diff_fun k charts (\<phi> c)"
     and loc: "\<And>c. c \<in> F \<Longrightarrow> csupport_on carrier (\<phi> c) \<inter> carrier \<subseteq> domain c"
-    using partition by (auto simp: admissible_top_partition_iff)
+    by (auto simp: admissible_top_partition_iff)
   have \<alpha>_eq: "\<alpha> d x = (\<Sum>c\<in>F. weight_top_coeff (\<phi> c) \<alpha> d x)"
-    if d: "d \<in> oriented_charts" and x: "x \<in> codomain d" for d x
+    if "d \<in> oriented_charts" and "x \<in> codomain d" for d x
   proof -
     have "weight_top_coeff (\<lambda>_. 1) \<alpha> d x =
         (\<Sum>c\<in>F. weight_top_coeff (\<lambda>p. (1::real) * \<phi> c p) \<alpha> d x)"
-      by (rule weight_top_coeff_partition [OF d x compatible unity])
+      by (rule weight_top_coeff_partition [OF that compatible unity])
     then show ?thesis
       by (simp add: weight_top_coeff_def)
   qed
-  have L_eq: "L \<alpha> = L (\<lambda>d x. \<Sum>c\<in>F. weight_top_coeff (\<phi> c) \<alpha> d x)"
+  have "L \<alpha> = L (\<lambda>d x. \<Sum>c\<in>F. weight_top_coeff (\<phi> c) \<alpha> d x)"
     by (rule ext) (use \<alpha>_eq in auto)
-  have L_sum: "L (\<lambda>d x. \<Sum>c\<in>F. weight_top_coeff (\<phi> c) \<alpha> d x) =
+  moreover have "L (\<lambda>d x. \<Sum>c\<in>F. weight_top_coeff (\<phi> c) \<alpha> d x) =
       (\<Sum>c\<in>F. L (weight_top_coeff (\<phi> c) \<alpha>))"
-    by (rule linear_top_functional_sum[OF add zero finite])
-  have L_piece: "L (weight_top_coeff (\<phi> c) \<alpha>) =
+    by (rule linear_top_functional_sum[OF add zero \<open>finite F\<close>])
+  moreover have "L (weight_top_coeff (\<phi> c) \<alpha>) =
       integral (codomain c) (weight_top_coeff (\<phi> c) \<alpha> c)"
     if c: "c \<in> F" for c
   proof -
     let ?C = "K \<inter> csupport_on carrier (\<phi> c)"
-    have compactC: "compact ?C"
+    have "compact ?C"
       by (rule compact_Int_closed[OF compact]) simp
-    have Ccarrier: "?C \<subseteq> carrier"
+    have "?C \<subseteq> carrier"
       using Kcarrier by auto
-    have Cdomain: "?C \<subseteq> domain c"
+    have "?C \<subseteq> domain c"
       using Kcarrier loc[OF c] by auto
     have support_piece: "top_form_support (weight_top_coeff (\<phi> c) \<alpha>) \<subseteq> ?C"
       using top_form_support_weight[OF compatible, of "\<phi> c"]
@@ -1112,10 +1108,10 @@ proof -
     show ?thesis
       by (rule local[unfolded agrees_with_chart_integrals_def, rule_format, where C="?C"])
          (use F c weight_top_coeff_compatible[OF compatible, of "\<phi> c"]
-            compactC Ccarrier Cdomain support_piece cont_piece in auto)
+            \<open>compact ?C\<close> \<open>?C \<subseteq> carrier\<close> \<open>?C \<subseteq> domain c\<close> support_piece cont_piece in auto)
   qed
-  have "L \<alpha> = (\<Sum>c\<in>F. integral (codomain c) (weight_top_coeff (\<phi> c) \<alpha> c))"
-    using L_eq L_sum L_piece by simp
+  ultimately have "L \<alpha> = (\<Sum>c\<in>F. integral (codomain c) (weight_top_coeff (\<phi> c) \<alpha> c))"
+    by simp
   also have "\<dots> = integral_top \<alpha>"
     using integral_top_eq_partition
       [OF compatible compact Kcarrier support coeff_cont partition]

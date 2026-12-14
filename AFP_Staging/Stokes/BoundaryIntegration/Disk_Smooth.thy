@@ -15,7 +15,7 @@ lemma halfspace_to_complex_Basis:
 
 lemma product_complex_det_linear:
   fixes L :: "real \<times> (real ^ 1) \<Rightarrow> real \<times> (real ^ 1)"
-  assumes L: "linear L"
+  assumes "linear L"
   shows "eucl.det L =
     eucl.det (halfspace_to_complex \<circ> L \<circ> complex_to_halfspace)"
 proof -
@@ -36,7 +36,7 @@ proof -
     by (rule ext)
       (metis inj_h inv_f_f
         halfspace_complex_inverse)
-  have det: "eucl.det L =
+  have "eucl.det L =
       eucl.det (halfspace_to_complex \<circ> L \<circ> inv halfspace_to_complex)"
   proof (rule finite_dimensional_vector_space_pair.det_basis_change)
     show "finite_dimensional_vector_space_pair (scaleR :: real \<Rightarrow>
@@ -52,19 +52,19 @@ proof -
         (Basis :: (real \<times> (real ^ 1)) set) (Basis :: complex set)"
       by (rule basis_h)
   qed
-  show ?thesis
-    using det by (simp only: inv_h)
+  then show ?thesis
+    by (simp only: inv_h)
 qed
 
 lemma disk_transition_extension_has_derivative:
   fixes x :: "real \<times> (real ^ 1)"
-  assumes x: "x \<noteq> 0"
+  assumes "x \<noteq> 0"
   defines "w \<equiv> halfspace_to_complex x"
   shows "(disk_transition_extension has_derivative (\<lambda>h. complex_to_halfspace
       (- (inverse w * halfspace_to_complex h * inverse w)))) (at x)"
 proof -
-  have wn: "w \<noteq> 0"
-    using x halfspace_to_complex_nonzero
+  have "w \<noteq> 0"
+    using assms halfspace_to_complex_nonzero
     by (simp add: w_def)
   have dh: "(halfspace_to_complex has_derivative halfspace_to_complex) (at x)"
     by (rule bounded_linear.has_derivative
@@ -72,7 +72,7 @@ proof -
       simp
   have dinv: "(inverse has_derivative
       (\<lambda>h. - (inverse w * h * inverse w))) (at w)"
-    by (rule Deriv.has_derivative_inverse'[OF wn])
+    by (rule Deriv.has_derivative_inverse'[OF \<open>w \<noteq> 0\<close>])
   have di: "((\<lambda>y. inverse (halfspace_to_complex y)) has_derivative
       (\<lambda>h. - (inverse w * halfspace_to_complex h * inverse w))) (at x)"
     using has_derivative_compose[OF dh dinv[unfolded w_def]]
@@ -95,20 +95,20 @@ lemma complex_multiplication_det:
 
 lemma disk_transition_extension_positive_det:
   fixes x :: "real \<times> (real ^ 1)"
-  assumes x: "x \<noteq> 0"
+  assumes "x \<noteq> 0"
   shows "0 < eucl.det (frechet_derivative disk_transition_extension (at x))"
 proof -
   let ?w = "halfspace_to_complex x"
   let ?a = "- (inverse ?w * inverse ?w)"
-  have wn: "?w \<noteq> 0"
-    by (rule halfspace_to_complex_nonzero[OF x])
-  have an: "?a \<noteq> 0"
-    using wn by simp
+  have "?w \<noteq> 0"
+    by (rule halfspace_to_complex_nonzero[OF assms])
+  then have "?a \<noteq> 0"
+    by simp
   have d: "frechet_derivative disk_transition_extension (at x) =
       (\<lambda>h. complex_to_halfspace
         (- (inverse ?w * halfspace_to_complex h * inverse ?w)))"
     by (rule frechet_derivative_at[symmetric])
-      (rule disk_transition_extension_has_derivative[OF x, simplified])
+      (rule disk_transition_extension_has_derivative[OF assms, simplified])
   have eq: "halfspace_to_complex \<circ>
       frechet_derivative disk_transition_extension (at x) \<circ>
       complex_to_halfspace = ((*) ?a)"
@@ -116,10 +116,10 @@ proof -
       (simp add: d o_def mult_ac)
   have lin: "linear (frechet_derivative disk_transition_extension (at x))"
     using d by (auto intro: has_derivative_linear
-      disk_transition_extension_has_derivative[OF x])
+      disk_transition_extension_has_derivative[OF assms])
   show ?thesis
     using product_complex_det_linear[OF lin]
-      complex_multiplication_det[of ?a] an
+      complex_multiplication_det[of ?a] \<open>?a \<noteq> 0\<close>
     by (simp add: eq)
 qed
 
@@ -141,13 +141,13 @@ lemma disk_overlap_open:
 lemmas disk_overlap_interior_open = open_Int_open_halfspace[OF disk_overlap_open]
 
 lemma disk_interior_transition_eq:
-  assumes x: "x \<in> disk_overlap i j \<inter> open_halfspace"
+  assumes "x \<in> disk_overlap i j \<inter> open_halfspace"
   shows "disk_transition i j x =
     (if i = j then x else disk_transition_extension x)"
 proof (cases "i = j")
   case True
   have xc: "x \<in> closed_halfspace"
-    using x by (auto simp: open_halfspace_def
+    using assms by (auto simp: open_halfspace_def
       closed_halfspace_def)
   show ?thesis
     using disk_to_from[OF xc] True
@@ -156,7 +156,7 @@ proof (cases "i = j")
 next
   case False
   have xc: "x \<in> closed_halfspace"
-    using x by (auto simp: open_halfspace_def
+    using assms by (auto simp: open_halfspace_def
       closed_halfspace_def)
   show ?thesis
     using disk_other_chart_transition[OF xc, of i] False
@@ -208,11 +208,11 @@ next
     by (rule frechet_derivative_transform_within_open
       [OF disk_overlap_interior_open x])
       (use False disk_interior_transition_eq in auto)
-  have nz: "x \<noteq> 0"
+  have "x \<noteq> 0"
     using x by (auto simp: open_halfspace_def
       zero_prod_def)
   show ?thesis
-    using disk_transition_extension_positive_det[OF nz]
+    using disk_transition_extension_positive_det[OF \<open>x \<noteq> 0\<close>]
     by (simp add: eq)
 qed
 

@@ -80,9 +80,9 @@ lemma disk_puncture_outside:
   by (auto simp: disk_domain_iff disk_puncture_def add_eq_0_iff2 neg_eq_iff_add_eq_0)
 
 lemma disk_mobius_involutive:
-  assumes nz: "1 + z \<noteq> 0"
+  assumes "1 + z \<noteq> 0"
   shows "disk_mobius (disk_mobius z) = z"
-  using nz by (simp add: disk_mobius_def divide_simps)
+  using assms by (simp add: disk_mobius_def divide_simps)
 
 lemma disk_cayley_as_mobius:
   "disk_cayley b z = disk_mobius (if b then - z else z)"
@@ -115,55 +115,54 @@ proof -
 qed
 
 lemma disk_cayley_in_halfplane:
-  assumes z: "z \<in> disk_domain b"
+  assumes "z \<in> disk_domain b"
   shows "0 \<le> Re (disk_cayley b z)"
 proof -
-  have norm: "norm z \<le> 1"
-    using z by (simp add: disk_domain_iff)
-  have num: "0 \<le> 1 - (norm z)\<^sup>2"
-    using norm by (simp add: abs_square_le_1)
-  show ?thesis
-    using num disk_cayley_Re_true[of z] disk_cayley_Re_false[of z]
+  have "norm z \<le> 1"
+    using assms by (simp add: disk_domain_iff)
+  then have "0 \<le> 1 - (norm z)\<^sup>2"
+    by (simp add: abs_square_le_1)
+  then show ?thesis
+    using disk_cayley_Re_true[of z] disk_cayley_Re_false[of z]
     by (metis divide_nonneg_nonneg norm_ge_zero zero_le_power_eq_numeral)
 qed
 
 lemma disk_mobius_not_minus_one:
-  assumes nz: "1 + w \<noteq> 0"
+  assumes "1 + w \<noteq> 0"
   shows "disk_mobius w \<noteq> -1"
-  using disk_mobius_def disk_mobius_involutive nz by force
+  using disk_mobius_def disk_mobius_involutive assms by force
 
 lemma disk_mobius_norm_le_one:
-  assumes re: "0 \<le> Re w"
+  assumes "0 \<le> Re w"
   shows "norm (disk_mobius w) \<le> 1"
 proof -
-  have nz: "1 + w \<noteq> 0"
-    using right_halfplane_not_minus_one[OF re]
+  have "1 + w \<noteq> 0"
+    using right_halfplane_not_minus_one[OF assms]
     by (simp add: add.commute)
-  have denom: "0 < norm (1 + w)"
-    using nz by simp
-  have eq: "(norm (1 + w))\<^sup>2 - (norm (1 - w))\<^sup>2 = 4 * Re w"
+  then have denom: "0 < norm (1 + w)"
+    by simp
+  have "(norm (1 + w))\<^sup>2 - (norm (1 - w))\<^sup>2 = 4 * Re w"
     by (simp add: cmod_power2; algebra)
-  have sq: "(norm (1 - w))\<^sup>2 \<le> (norm (1 + w))\<^sup>2"
-    using eq re by linarith
-  have le: "norm (1 - w) \<le> norm (1 + w)"
+  with assms have sq: "(norm (1 - w))\<^sup>2 \<le> (norm (1 + w))\<^sup>2"
+    by linarith
+  have "norm (1 - w) \<le> norm (1 + w)"
     by (rule power2_le_imp_le[OF sq norm_ge_zero])
-  show ?thesis
-    using denom le
+  with denom show ?thesis
     by (simp add: disk_mobius_def norm_divide divide_le_eq)
 qed
 
 lemma disk_uncayley_in_domain:
-  assumes re: "0 \<le> Re w"
+  assumes "0 \<le> Re w"
   shows "disk_uncayley b w \<in> disk_domain b"
 proof -
-  have nz: "1 + w \<noteq> 0"
-    using right_halfplane_not_minus_one[OF re]
+  have "1 + w \<noteq> 0"
+    using right_halfplane_not_minus_one[OF assms]
     by (simp add: add.commute)
   have norm: "norm (disk_uncayley b w) \<le> 1"
-    using disk_mobius_norm_le_one[OF re]
+    using disk_mobius_norm_le_one[OF assms]
     by (simp add: disk_uncayley_as_mobius split: if_splits)
   have puncture: "disk_uncayley b w \<noteq> disk_puncture b"
-    using disk_mobius_not_minus_one[OF nz]
+    using disk_mobius_not_minus_one[OF \<open>1 + w \<noteq> 0\<close>]
     by (cases b)
       (auto simp: disk_uncayley_as_mobius
         disk_puncture_def neg_eq_iff_add_eq_0
@@ -276,16 +275,15 @@ lemma disk_halfspace_chart:
       disk_chart_homeomorphism)
 
 lemma disk_chart_face_iff:
-  assumes z: "z \<in> disk_domain b"
+  assumes "z \<in> disk_domain b"
   shows "fst (disk_to_chart b z) = 0 \<longleftrightarrow> norm z = 1"
 proof -
-  have nz: "0 < (norm (if b then 1 - z else 1 + z))\<^sup>2"
-    using disk_puncture_outside[OF z]
+  have "0 < (norm (if b then 1 - z else 1 + z))\<^sup>2"
+    using disk_puncture_outside[OF assms]
     by (cases b) auto
-  have eq: "1 - (norm z)\<^sup>2 = 0 \<longleftrightarrow> norm z = 1"
+  moreover have "1 - (norm z)\<^sup>2 = 0 \<longleftrightarrow> norm z = 1"
     by (simp add: abs_square_eq_1)
-  show ?thesis
-    using nz eq
+  ultimately show ?thesis
     by (cases b)
       (simp_all add: disk_to_chart_def
         complex_to_halfspace_def
@@ -313,13 +311,13 @@ proof
   show "sphere 0 1 \<subseteq> disk.boundary_carrier"
   proof
     fix z :: complex
-    assume z: "z \<in> sphere 0 1"
-    have carrier: "z \<in> disk_carrier"
-      using z by (simp add: disk_carrier_def dist_norm)
-    obtain b where b: "z \<in> disk_domain b"
-      using disk_domain_cover carrier by blast
+    assume "z \<in> sphere 0 1"
+    then have carrier: "z \<in> disk_carrier"
+      by (simp add: disk_carrier_def dist_norm)
+    with disk_domain_cover obtain b where b: "z \<in> disk_domain b"
+      by blast
     have face: "fst (disk_to_chart b z) = 0"
-      using disk_chart_face_iff[OF b] z
+      using disk_chart_face_iff[OF b] \<open>z \<in> sphere 0 1\<close>
       by (simp add: dist_norm)
     show "z \<in> disk.boundary_carrier"
       unfolding disk.boundary_carrier_def
@@ -337,11 +335,11 @@ definition disk_transition_extension ::
   "disk_transition_extension x \<equiv> complex_to_halfspace (inverse (halfspace_to_complex x))"
 
 lemma disk_other_chart_transition:
-  assumes x: "x \<in> closed_halfspace"
+  assumes "x \<in> closed_halfspace"
   shows "disk_to_chart (\<not> b) (disk_from_chart b x) = disk_transition_extension x"
 proof -
   have re: "0 \<le> Re (halfspace_to_complex x)"
-    using x by (simp add: closed_halfspace_def halfspace_to_complex_def)
+    using assms by (simp add: closed_halfspace_def halfspace_to_complex_def)
   show ?thesis
     using disk_cayley_uncayley[OF re, of b]
     by (simp add: disk_to_chart_def disk_from_chart_def
@@ -380,10 +378,11 @@ qed
 lemma disk_transition_extension_C2:
   "Ck_on 2 disk_transition_extension (UNIV - {0})"
 proof -
-  have openU: "open (UNIV - {0} :: (real \<times> (real ^ 1)) set)"
+  have "open (UNIV - {0} :: (real \<times> (real ^ 1)) set)"
     by (intro open_Diff) simp_all
+  with halfspace_to_complex_bounded_linear
   have lin: "Ck_on 2 halfspace_to_complex (UNIV - {0})"
-    by (rule Ck_on_bounded_linear[OF halfspace_to_complex_bounded_linear openU])
+    by (rule Ck_on_bounded_linear)
   have inv: "Ck_on 2 (\<lambda>x. inverse (halfspace_to_complex x)) (UNIV - {0})"
     by (rule Ck_on_inverse[OF lin])
       (metis DiffD2 singletonI
@@ -405,7 +404,7 @@ proof -
 qed
 
 lemma disk_boundary_overlap_nonzero:
-  assumes ij: "i \<noteq> j"
+  assumes "i \<noteq> j"
     and y: "y \<in> disk.boundary_overlap i j"
   shows "((0::real),y) \<noteq> 0"
 proof -
@@ -415,15 +414,15 @@ proof -
   proof
     assume "((0::real),y) = 0"
     then show False
-      using ij disk_domain_iff disk_from_chart_zero in_j by force
+      using \<open>i \<noteq> j\<close> disk_domain_iff disk_from_chart_zero in_j by force
   qed
 qed
 
 lemma complex_inverse_face_coefficient:
   fixes u :: real
-  assumes u: "u \<noteq> 0"
+  assumes "u \<noteq> 0"
   shows "- (inverse (Complex 0 u) * inverse (Complex 0 u)) = inverse (u\<^sup>2)"
-  using u
+  using assms
   by (simp add: complex_eq_iff inverse_complex.sel power2_eq_square divide_inverse)
 
 lemma complex_halfspace_real_scale:
@@ -437,7 +436,7 @@ lemma complex_halfspace_real_scale:
 
 lemma disk_transition_face_has_derivative:
   fixes u :: real
-  assumes u: "u \<noteq> 0"
+  assumes "u \<noteq> 0"
   shows "(disk_transition_extension has_derivative
     (\<lambda>h. inverse (u\<^sup>2) *\<^sub>R h)) (at (0, vec u))"
 proof -
@@ -445,13 +444,13 @@ proof -
   let ?w = "halfspace_to_complex ?x"
   have w: "?w = Complex 0 u"
     by (simp add: halfspace_to_complex_def)
-  have wn: "?w \<noteq> 0"
-    using u by (simp add: w complex_eq_iff)
+  have "?w \<noteq> 0"
+    using assms by (simp add: w complex_eq_iff)
   have dh: "(halfspace_to_complex has_derivative halfspace_to_complex) (at ?x)"
     by (rule bounded_linear.has_derivative[OF halfspace_to_complex_bounded_linear])
       simp
   have dinv: "(inverse has_derivative (\<lambda>h. - (inverse ?w * h * inverse ?w))) (at ?w)"
-    by (rule Deriv.has_derivative_inverse'[OF wn])
+    by (rule Deriv.has_derivative_inverse'[OF \<open>?w \<noteq> 0\<close>])
   have di: "((\<lambda>x. inverse (halfspace_to_complex x)) has_derivative
       (\<lambda>h. - (inverse ?w * halfspace_to_complex h * inverse ?w))) (at ?x)"
     using has_derivative_compose[OF dh dinv]
@@ -464,16 +463,15 @@ proof -
     unfolding disk_transition_extension_def
     using has_derivative_compose[OF di dc]
     by (simp add: o_def)
-  have coeff: "- (inverse ?w * inverse ?w) = inverse (u\<^sup>2)"
-    using complex_inverse_face_coefficient[OF u]
+  have "- (inverse ?w * inverse ?w) = inverse (u\<^sup>2)"
+    using complex_inverse_face_coefficient[OF assms]
     by (simp add: w)
-  have alg: "- (inverse ?w * halfspace_to_complex h * inverse ?w) =
+  then have "- (inverse ?w * halfspace_to_complex h * inverse ?w) =
       inverse (u\<^sup>2) * halfspace_to_complex h" for h
-    using local.coeff
     by (metis mult.commute mult.left_commute mult_minus_right)
-  have "complex_to_halfspace (- (inverse ?w * halfspace_to_complex h * inverse ?w)) =
+  then have "complex_to_halfspace (- (inverse ?w * halfspace_to_complex h * inverse ?w)) =
         inverse (u\<^sup>2) *\<^sub>R h" for h
-    using alg complex_halfspace_real_scale by presburger
+    using complex_halfspace_real_scale by presburger
   then show ?thesis
     using dF by simp
 qed
@@ -489,7 +487,7 @@ lemma disk_carrier_compact: "compact disk_carrier"
   by (simp add: disk_carrier_def)
 
 lemma disk_transition_extension_at_boundary:
-  assumes y: "y \<in> disk.boundary_overlap i j"
+  assumes "y \<in> disk.boundary_overlap i j"
   obtains U F where "Ck_on 2 F U" "(0,y) \<in> U"
     "\<And>x. x \<in> U \<inter> closed_halfspace \<Longrightarrow> F x = disk.coordinate_transition i j x"
     "0 < eucl.det (frechet_derivative F (at (0,y)))"
@@ -500,7 +498,7 @@ proof (cases "i = j")
        (simp_all add: True disk.coordinate_transition_def id_def Ck_on_id)
 next
   case False
-  have nz: "((0::real),y) \<noteq> 0" by (rule disk_boundary_overlap_nonzero[OF False y])
+  have nz: "((0::real),y) \<noteq> 0" by (rule disk_boundary_overlap_nonzero[OF False assms])
   then have "y $ 1 \<noteq> 0" by (metis vec_0 vector_one_nth zero_prod_def)
   then have pos: "0 < eucl.det (frechet_derivative disk_transition_extension (at (0,y)))"
     using disk_transition_face_positive_jacobian[of "y $ 1"] by simp

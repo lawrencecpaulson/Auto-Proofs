@@ -83,11 +83,11 @@ proof -
   have dv: "(vec :: real \<Rightarrow> real ^ 1) differentiable (at (P p))"
     using differentiable_vec[of UNIV]
     by (auto simp: differentiable_on_def)
-  have dvec: "(\<lambda>q. vec (P q) :: real ^ 1) differentiable (at p)"
+  have "(\<lambda>q. vec (P q) :: real ^ 1) differentiable (at p)"
     using differentiable_chain_at[OF P dv]
     by (simp add: o_def)
-  have dneg: "(\<lambda>q. - vec (P q) :: real ^ 1) differentiable (at p)"
-    using dvec by (rule differentiable_minus)
+  then have dneg: "(\<lambda>q. - vec (P q) :: real ^ 1) differentiable (at p)"
+    by (rule differentiable_minus)
   show ?thesis
     unfolding green_chart_field_def
     by (rule differentiable_Pair[OF Q dneg])

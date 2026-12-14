@@ -20,11 +20,11 @@ begin
 
 lemma body_chart_integral_eq_interior:
   fixes f :: "real \<times> 'e \<Rightarrow> real"
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
   shows "integral (C i) f = integral (C i \<inter> open_halfspace) f"
 proof -
   have C_half: "C i \<subseteq> closed_halfspace"
-    by (rule halfspace_chart.codomain_subset_halfspace[OF chart[OF i]])
+    by (rule halfspace_chart.codomain_subset_halfspace[OF chart[OF assms]])
   have negligible_diff: "negligible {x \<in> C i - (C i \<inter> open_halfspace). f x \<noteq> 0}"
     by (rule negligible_subset[OF negligible_product_face])
        (use C_half in
@@ -47,10 +47,10 @@ definition body_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e)
   where "body_overlap i j = coordinate_overlap i j \<inter> open_halfspace"
 
 lemma body_overlap_open:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "open (body_overlap i j)"
   unfolding body_overlap_def
-  by (rule open_Int_open_halfspace[OF coordinate_overlap_open[OF i j]])
+  by (rule open_Int_open_halfspace[OF coordinate_overlap_open[OF assms]])
 
 lemma coordinate_transition_body_overlap:
   assumes i: "i \<in> I" and j: "j \<in> I"
@@ -59,53 +59,53 @@ lemma coordinate_transition_body_overlap:
 proof -
   let ?p = "from_chart i x"
   have overlap: "x \<in> coordinate_overlap i j"
-    and positive_x: "0 < fst x"
+    and "0 < fst x"
     using x by (auto simp: body_overlap_def
       open_halfspace_def)
-  have xi: "x \<in> C i" and pj: "?p \<in> D j"
+  have "x \<in> C i" and "?p \<in> D j"
     using overlap by (auto simp: coordinate_overlap_def)
-  have pi: "?p \<in> D i"
+  have "?p \<in> D i"
     using halfspace_chart.inverse_image[OF chart[OF i]]
-      xi by auto
-  have chart_i: "to_chart i ?p = x"
-    by (rule halfspace_chart.from_to[OF chart[OF i] xi])
-  have not_boundary: "?p \<notin> boundary_carrier"
-    using boundary_chart_classify[OF i pi]
-      chart_i positive_x by auto
+      \<open>x \<in> C i\<close> by auto
+  have "to_chart i ?p = x"
+    by (rule halfspace_chart.from_to[OF chart[OF i] \<open>x \<in> C i\<close>])
+  then have not_boundary: "?p \<notin> boundary_carrier"
+    using boundary_chart_classify[OF i \<open>?p \<in> D i\<close>]
+      \<open>0 < fst x\<close> by auto
   have overlap_ji: "coordinate_transition i j x \<in> coordinate_overlap j i"
     by (rule coordinate_transition_inverse(1) [OF i j overlap])
   have chart_j: "coordinate_transition i j x = to_chart j ?p"
     by (simp add: coordinate_transition_def)
   have zC: "coordinate_transition i j x \<in> C j"
     using overlap_ji by (auto simp: coordinate_overlap_def)
-  have nonzero: "fst (coordinate_transition i j x) \<noteq> 0"
-    using boundary_chart_classify[OF j pj]
+  have "fst (coordinate_transition i j x) \<noteq> 0"
+    using boundary_chart_classify[OF j \<open>?p \<in> D j\<close>]
       not_boundary chart_j by auto
-  have nonnegative: "0 \<le> fst (coordinate_transition i j x)"
+  moreover have "0 \<le> fst (coordinate_transition i j x)"
     using halfspace_chart.codomain_subset_halfspace
       [OF chart[OF j]] zC
     by (auto simp: closed_halfspace_def)
-  show ?thesis
-    using overlap_ji nonzero nonnegative
+  ultimately show ?thesis
+    using overlap_ji
     by (auto simp: body_overlap_def open_halfspace_def)
 qed
 
 lemma coordinate_transition_body_image:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "coordinate_transition i j ` body_overlap i j = body_overlap j i"
 proof
   show "coordinate_transition i j ` body_overlap i j \<subseteq> body_overlap j i"
-    using coordinate_transition_body_overlap[OF i j] by auto
+    using coordinate_transition_body_overlap[OF assms] by auto
   show "body_overlap j i \<subseteq> coordinate_transition i j ` body_overlap i j"
   proof
     fix z
     assume z: "z \<in> body_overlap j i"
-    have zji: "z \<in> coordinate_overlap j i"
-      using z by (simp add: body_overlap_def)
+    then have zji: "z \<in> coordinate_overlap j i"
+      by (simp add: body_overlap_def)
     have x: "coordinate_transition j i z \<in> body_overlap i j"
-      by (rule coordinate_transition_body_overlap[OF j i z])
+      by (rule coordinate_transition_body_overlap[OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> z])
     have eq: "coordinate_transition i j (coordinate_transition j i z) = z"
-      by (rule coordinate_transition_inverse(2) [OF j i zji])
+      by (rule coordinate_transition_inverse(2) [OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> zji])
     show "z \<in> coordinate_transition i j ` body_overlap i j"
     proof -
       have "coordinate_transition i j (coordinate_transition j i z)
@@ -118,7 +118,7 @@ proof
 qed
 
 lemma coordinate_transition_body_inj:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "inj_on (coordinate_transition i j) (body_overlap i j)"
 proof (rule inj_onI)
   fix x y
@@ -129,9 +129,9 @@ proof (rule inj_onI)
     and yij: "y \<in> coordinate_overlap i j"
     using x y by (auto simp: body_overlap_def)
   have inv_x: "coordinate_transition j i (coordinate_transition i j x) = x"
-    by (rule coordinate_transition_inverse(2) [OF i j xij])
+    by (rule coordinate_transition_inverse(2) [OF assms xij])
   have inv_y: "coordinate_transition j i (coordinate_transition i j y) = y"
-    by (rule coordinate_transition_inverse(2) [OF i j yij])
+    by (rule coordinate_transition_inverse(2) [OF assms yij])
   show "x = y"
   proof -
     have "x = coordinate_transition j i (coordinate_transition i j x)"
@@ -146,20 +146,20 @@ qed
 
 lemma body_chart_integral_localized:
   fixes \<alpha> :: "real \<times> 'e \<Rightarrow> real"
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
     and zero: "\<And>x. x \<in> C i \<inter> open_halfspace \<Longrightarrow> x \<notin> body_overlap i j \<Longrightarrow> \<alpha> x = 0"
   shows "integral (C i) \<alpha> = integral (body_overlap i j) \<alpha>"
 proof -
   let ?E = "C i \<inter> open_halfspace"
   let ?S = "body_overlap i j"
-  have subset: "?S \<subseteq> ?E"
+  have "?S \<subseteq> ?E"
     by (auto simp: body_overlap_def coordinate_overlap_def)
   have "integral (C i) \<alpha> = integral ?E \<alpha>"
-    by (rule body_chart_integral_eq_interior[OF i])
+    by (rule body_chart_integral_eq_interior[OF \<open>i \<in> I\<close>])
   also have "\<dots> = integral ?E (\<lambda>x. if x \<in> ?S then \<alpha> x else 0)"
     by (rule integral_cong) (use zero in auto)
   also have "\<dots> = integral ?S \<alpha>"
-    using subset
+    using \<open>?S \<subseteq> ?E\<close>
     by (simp add: integral_restrict_Int inf.absorb1)
   finally show ?thesis .
 qed
@@ -183,9 +183,9 @@ proof -
     by (metis borel_open sets_lborel sets_completionI_sets)
   have smooth1: "Ck_on (Suc 0) ?g ?S"
     by (rule Ck_on_mono[OF smooth]) simp
-  have diff: "?g differentiable (at x)" if x: "x \<in> ?S" for x
+  have diff: "?g differentiable (at x)" if "x \<in> ?S" for x
     using Ck_on_Suc_iff[of 0 ?g ?S, THEN iffD1,
-      OF smooth1] x by blast
+      OF smooth1] that by blast
   have "integral ?S \<alpha> = integral (?g ` ?S) \<beta>"
     by (rule oriented_chart_overlap_integral[OF measurable diff coordinate_transition_body_inj[OF i j] positive])
        (use integrable compatible in \<open>simp_all add: coordinate_transition_body_image[OF i j] pull_top_def\<close>)
@@ -194,7 +194,7 @@ qed
 
 theorem body_localized_chart_integral_eq:
   fixes \<alpha> \<beta> :: "real \<times> 'e \<Rightarrow> real"
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and smooth: "Ck_on 2 (coordinate_transition i j) (body_overlap i j)"
     and positive: "\<And>x. x \<in> body_overlap i j \<Longrightarrow>
         0 < eucl.det (frechet_derivative (coordinate_transition i j) (at x))"
@@ -206,15 +206,14 @@ theorem body_localized_chart_integral_eq:
     and zero_j: "\<And>x. x \<in> C j \<inter> open_halfspace \<Longrightarrow> x \<notin> body_overlap j i \<Longrightarrow> \<beta> x = 0"
   shows "integral (C i) \<alpha> = integral (C j) \<beta>"
 proof -
-  have left: "integral (C i) \<alpha> = integral (body_overlap i j) \<alpha>"
-    by (rule body_chart_integral_localized[OF i zero_i])
-  have change: "integral (body_overlap i j) \<alpha> = integral (body_overlap j i) \<beta>"
+  have "integral (C i) \<alpha> = integral (body_overlap i j) \<alpha>"
+    by (rule body_chart_integral_localized[OF \<open>i \<in> I\<close> zero_i])
+  also have "\<dots> = integral (body_overlap j i) \<beta>"
     by (rule body_overlap_integral
-      [OF i j smooth positive integrable compatible])
-  have right: "integral (C j) \<beta> = integral (body_overlap j i) \<beta>"
-    by (rule body_chart_integral_localized[OF j zero_j])
-  show ?thesis
-    using left change right by simp
+      [OF \<open>i \<in> I\<close> \<open>j \<in> I\<close> smooth positive integrable compatible])
+  also have "\<dots> = integral (C j) \<beta>"
+    by (rule body_chart_integral_localized[symmetric, OF \<open>j \<in> I\<close> zero_j])
+  finally show ?thesis .
 qed
 
 end

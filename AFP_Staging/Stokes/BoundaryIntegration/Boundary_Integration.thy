@@ -31,20 +31,19 @@ definition weight_boundary_coeff ::
   where "weight_boundary_coeff \<rho> \<alpha> i y = \<rho> (from_chart i (0,y)) * \<alpha> i y"
 
 lemma weight_boundary_coeff_compatible:
-  assumes compatible: "boundary_top_coeff_compatible \<alpha>"
+  assumes "boundary_top_coeff_compatible \<alpha>"
   shows "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
 proof (unfold boundary_top_coeff_compatible_def, intro ballI)
   fix i j y
-  assume i: "i \<in> I" and j: "j \<in> I"
+  assume "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  have coeff: "\<alpha> i y = pull_top (boundary_transition i j) (\<alpha> j) y"
-    using compatible i j y
+  have "\<alpha> i y = pull_top (boundary_transition i j) (\<alpha> j) y"
+    using assms \<open>i \<in> I\<close> \<open>j \<in> I\<close> y
     by (auto simp: boundary_top_coeff_compatible_def)
-  have point: "from_chart j (0,boundary_transition i j y) = from_chart i (0,y)"
-    by (rule boundary_transition_chart_point[OF i j y])
-  show "weight_boundary_coeff \<rho> \<alpha> i y =
+  moreover have "from_chart j (0,boundary_transition i j y) = from_chart i (0,y)"
+    by (rule boundary_transition_chart_point[OF \<open>i \<in> I\<close> \<open>j \<in> I\<close> y])
+  ultimately show "weight_boundary_coeff \<rho> \<alpha> i y =
       pull_top (boundary_transition i j) (weight_boundary_coeff \<rho> \<alpha> j) y"
-    using coeff point
     by (simp add: weight_boundary_coeff_def pull_top_def algebra_simps)
 qed
 
@@ -55,46 +54,44 @@ lemma boundary_form_support_chart:
 proof
   let ?y = "snd (to_chart i p)"
   have pD: "p \<in> D i" using p by auto
-  have i0: "fst (to_chart i p) = 0"
+  have "fst (to_chart i p) = 0"
     using p boundary_chart_classify[OF i pD] by auto
-  have xy: "(0,?y) = to_chart i p"
-    using i0 by (cases "to_chart i p") auto
-  have yi: "(0,?y) \<in> C i"
+  then have xy: "(0,?y) = to_chart i p"
+    by (cases "to_chart i p") auto
+  then have yi: "(0,?y) \<in> C i"
     using halfspace_chart.chart_image[OF chart[OF i]]
-      pD xy by auto
+      pD by auto
   have pfrom: "from_chart i (0,?y) = p"
     using halfspace_chart.to_from[OF chart[OF i] pD]
       xy by simp
-  assume supp: "p \<in> boundary_form_support \<alpha>"
-  then obtain j where j: "j \<in> I" "p \<in> D j"
-    "\<alpha> j (snd (to_chart j p)) \<noteq> 0"
+  assume "p \<in> boundary_form_support \<alpha>"
+  then obtain j where "j \<in> I" "p \<in> D j"
+    and coeff_nonzero: "\<alpha> j (snd (to_chart j p)) \<noteq> 0"
     by (auto simp: boundary_form_support_def)
   have overlap: "?y \<in> boundary_overlap i j"
-    using yi pfrom j(2)
+    using yi pfrom \<open>p \<in> D j\<close>
     by (simp add: boundary_overlap_def halfspace_face_def)
-  have trans: "boundary_transition i j ?y = snd (to_chart j p)"
+  have "boundary_transition i j ?y = snd (to_chart j p)"
     using pfrom by (simp add: boundary_transition_def)
-  have coeff: "\<alpha> i ?y =
+  with compatible i \<open>j \<in> I\<close> overlap have coeff: "\<alpha> i ?y =
       eucl.det (frechet_derivative (boundary_transition i j) (at ?y)) *
       \<alpha> j (snd (to_chart j p))"
-    using compatible i j(1) overlap trans
     by (auto simp: boundary_top_coeff_compatible_def pull_top_def)
-  have positive: "0 < eucl.det
+  have "0 < eucl.det
       (frechet_derivative (boundary_transition i j) (at ?y))"
-    by (rule positive_boundary_transition[OF i j(1) overlap])
-  show "\<alpha> i ?y \<noteq> 0"
-    using coeff positive j(3) by simp
+    by (rule positive_boundary_transition[OF i \<open>j \<in> I\<close> overlap])
+  with coeff coeff_nonzero show "\<alpha> i ?y \<noteq> 0"
+    by simp
 next
-  assume nonzero: "\<alpha> i (snd (to_chart i p)) \<noteq> 0"
-  show "p \<in> boundary_form_support \<alpha>"
-    using p i nonzero
+  assume "\<alpha> i (snd (to_chart i p)) \<noteq> 0"
+  with p i show "p \<in> boundary_form_support \<alpha>"
     by (auto simp: boundary_form_support_def)
 qed
 
 lemma boundary_chart_coeff_absolutely_integrable:
   assumes compatible: "boundary_top_coeff_compatible \<alpha>"
-    and i: "i \<in> I"
-    and compact: "compact K"
+    and "i \<in> I"
+    and "compact K"
     and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     and continuous: "continuous_on (halfspace_face (C i)) (\<alpha> i)"
@@ -104,32 +101,31 @@ proof -
   let ?E = "halfspace_face (C i)"
   have homeo: "homeomorphism
       (boundary_carrier \<inter> D i) ?E ?b (\<lambda>y. from_chart i (0,y))"
-    by (rule boundary_restricted_homeomorphism[OF i])
+    by (rule boundary_restricted_homeomorphism[OF \<open>i \<in> I\<close>])
   have cont: "continuous_on K ?b"
     by (rule continuous_on_subset[OF homeomorphism_cont1[OF homeo] Kchart])
   have compact_image: "compact (?b ` K)"
-    by (rule compact_continuous_image[OF cont compact])
-  have subset_image: "?b ` K \<subseteq> ?E"
+    by (rule compact_continuous_image[OF cont \<open>compact K\<close>])
+  have "?b ` K \<subseteq> ?E"
     using Kchart homeomorphism_image1[OF homeo] by auto
-  have continuous_image: "continuous_on (?b ` K) (\<alpha> i)"
-    by (rule continuous_on_subset[OF continuous subset_image])
-  have zero: "\<alpha> i y = 0" if y: "y \<in> ?E" "y \<notin> ?b ` K" for y
+  with continuous have continuous_image: "continuous_on (?b ` K) (\<alpha> i)"
+    by (rule continuous_on_subset)
+  have "\<alpha> i y = 0" if "y \<in> ?E" "y \<notin> ?b ` K" for y
   proof -
     let ?p = "from_chart i (0,y)"
     have p: "?p \<in> boundary_carrier \<inter> D i"
-      using homeomorphism_image2[OF homeo] y(1) by auto
-    have py: "?b ?p = y"
-      by (rule homeomorphism_apply2[OF homeo y(1)])
-    have pnot: "?p \<notin> K"
-      using y(2) py by (metis imageI)
-    have "?p \<notin> boundary_form_support \<alpha>"
-      using support pnot by blast
+      using homeomorphism_image2[OF homeo] \<open>y \<in> ?E\<close> by auto
+    have "?b ?p = y"
+      by (rule homeomorphism_apply2[OF homeo \<open>y \<in> ?E\<close>])
+    with \<open>y \<notin> ?b ` K\<close> have "?p \<notin> K"
+      by (metis imageI)
+    with support have "?p \<notin> boundary_form_support \<alpha>"
+      by blast
     then show ?thesis
-      using boundary_form_support_chart[OF compatible i p] py by auto
+      using boundary_form_support_chart[OF compatible \<open>i \<in> I\<close> p] \<open>?b ?p = y\<close> by auto
   qed
-  show ?thesis
-    by (rule absolutely_integrable_compact_support
-      [OF compact_image continuous_image subset_image zero])
+  with compact_image continuous_image \<open>?b ` K \<subseteq> ?E\<close> show ?thesis
+    by (rule absolutely_integrable_compact_support)
 qed
 
 lemma boundary_form_support_weight:
@@ -138,31 +134,31 @@ lemma boundary_form_support_weight:
 proof
   fix p
   assume p: "p \<in> boundary_form_support (weight_boundary_coeff \<rho> \<alpha>)"
-  then obtain i where i: "i \<in> I" "p \<in> D i"
-    "weight_boundary_coeff \<rho> \<alpha> i (snd (to_chart i p)) \<noteq> 0"
+  then obtain i where "i \<in> I" "p \<in> D i"
+    and coeff_nonzero: "weight_boundary_coeff \<rho> \<alpha> i (snd (to_chart i p)) \<noteq> 0"
     by (auto simp: boundary_form_support_def)
   have pB: "p \<in> boundary_carrier"
     using p by (simp add: boundary_form_support_def)
-  have i0: "fst (to_chart i p) = 0"
-    using boundary_chart_classify[OF i(1,2)] pB by simp
-  have pfrom: "from_chart i (0,snd (to_chart i p)) = p"
+  then have i0: "fst (to_chart i p) = 0"
+    using boundary_chart_classify[OF \<open>i \<in> I\<close> \<open>p \<in> D i\<close>] by simp
+  have "from_chart i (0,snd (to_chart i p)) = p"
   proof -
     have "(0,snd (to_chart i p)) = to_chart i p"
       using i0 by (cases "to_chart i p") auto
     then show ?thesis
       using halfspace_chart.to_from[OF
-        chart[OF i(1)] i(2)]
+        chart[OF \<open>i \<in> I\<close>] \<open>p \<in> D i\<close>]
       by simp
   qed
-  have nz: "\<rho> p * \<alpha> i (snd (to_chart i p)) \<noteq> 0"
-    using i(3) pfrom
+  with coeff_nonzero have "\<rho> p * \<alpha> i (snd (to_chart i p)) \<noteq> 0"
     by (simp add: weight_boundary_coeff_def)
+  with pB \<open>i \<in> I\<close> \<open>p \<in> D i\<close> coeff_nonzero
   show "p \<in> boundary_form_support \<alpha> \<inter> {p\<in>boundary_carrier. \<rho> p \<noteq> 0}"
-    using pB i nz by (auto simp: boundary_form_support_def)
+    by (auto simp: boundary_form_support_def)
 qed
 
 lemma weight_boundary_coeff_continuous:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
     and \<rho>_cont: "continuous_on boundary_carrier \<rho>"
     and \<alpha>_cont: "continuous_on (halfspace_face (C i)) (\<alpha> i)"
   shows "continuous_on (halfspace_face (C i)) (weight_boundary_coeff \<rho> \<alpha> i)"
@@ -170,24 +166,23 @@ proof -
   let ?E = "halfspace_face (C i)"
   have homeo: "homeomorphism (boundary_carrier \<inter> D i) ?E
       (\<lambda>p. snd (to_chart i p)) (\<lambda>y. from_chart i (0,y))"
-    by (rule boundary_restricted_homeomorphism[OF i])
-  have inverse_cont: "continuous_on ?E (\<lambda>y. from_chart i (0,y))"
-    by (rule homeomorphism_cont2[OF homeo])
+    by (rule boundary_restricted_homeomorphism[OF \<open>i \<in> I\<close>])
+  then have inverse_cont: "continuous_on ?E (\<lambda>y. from_chart i (0,y))"
+    by (rule homeomorphism_cont2)
   have image: "(\<lambda>y. from_chart i (0,y)) ` ?E \<subseteq> boundary_carrier"
     using homeomorphism_image2[OF homeo] by auto
-  have \<rho>_chart: "continuous_on ?E (\<lambda>y. \<rho> (from_chart i (0,y)))"
+  have "continuous_on ?E (\<lambda>y. \<rho> (from_chart i (0,y)))"
     by (rule continuous_on_compose2[OF \<rho>_cont inverse_cont image])
-  show ?thesis
-    using \<rho>_chart \<alpha>_cont
+  with \<alpha>_cont show ?thesis
     by (auto simp: weight_boundary_coeff_def intro!: continuous_intros)
 qed
 
 lemma boundary_weight_absolutely_integrable:
   assumes compatible: "boundary_top_coeff_compatible \<alpha>"
-    and i: "i \<in> I"
-    and compactK: "compact K"
+    and "i \<in> I"
+    and "compact K"
     and supportK: "boundary_form_support \<alpha> \<subseteq> K"
-    and closedL: "closed L"
+    and "closed L"
     and supportL: "{p\<in>boundary_carrier. \<rho> p \<noteq> 0} \<subseteq> L"
     and local: "K \<inter> L \<subseteq> boundary_carrier \<inter> D i"
     and \<rho>_cont: "continuous_on boundary_carrier \<rho>"
@@ -196,51 +191,50 @@ lemma boundary_weight_absolutely_integrable:
     absolutely_integrable_on halfspace_face (C i)"
 proof -
   have compactKL: "compact (K \<inter> L)"
-    by (rule compact_Int_closed[OF compactK closedL])
+    by (rule compact_Int_closed[OF \<open>compact K\<close> \<open>closed L\<close>])
   have support: "boundary_form_support (weight_boundary_coeff \<rho> \<alpha>) \<subseteq> K \<inter> L"
     using boundary_form_support_weight[of \<rho> \<alpha>]
       supportK supportL by auto
   have compatible': "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
     by (rule weight_boundary_coeff_compatible[OF compatible])
-  have cont: "continuous_on (halfspace_face (C i))
+  have "continuous_on (halfspace_face (C i))
       (weight_boundary_coeff \<rho> \<alpha> i)"
     using weight_boundary_coeff_continuous
       [where i=i and \<rho>=\<rho> and \<alpha>=\<alpha>]
-      i \<rho>_cont \<alpha>_cont by blast
-  show ?thesis
-    by (rule boundary_chart_coeff_absolutely_integrable
-      [OF compatible' i compactKL local support cont])
+      \<open>i \<in> I\<close> \<rho>_cont \<alpha>_cont by blast
+  with compatible' \<open>i \<in> I\<close> compactKL local support show ?thesis
+    by (rule boundary_chart_coeff_absolutely_integrable)
 qed
 
 lemma boundary_transition_image:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "boundary_transition i j ` boundary_overlap i j = boundary_overlap j i"
-  by (rule homeomorphism_image1[OF boundary_transition_homeomorphism[OF i j]])
+  by (rule homeomorphism_image1[OF boundary_transition_homeomorphism[OF assms]])
 
 lemma boundary_transition_inj:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
   shows "inj_on (boundary_transition i j) (boundary_overlap i j)"
 proof (rule inj_onI)
   fix x y
   assume x: "x \<in> boundary_overlap i j"
     and y: "y \<in> boundary_overlap i j"
     and eq: "boundary_transition i j x = boundary_transition i j y"
-  have ix: "boundary_transition j i (boundary_transition i j x) = x"
+  have "boundary_transition j i (boundary_transition i j x) = x"
     by (rule homeomorphism_apply1
-      [OF boundary_transition_homeomorphism[OF i j] x])
-  have iy: "boundary_transition j i (boundary_transition i j y) = y"
+      [OF boundary_transition_homeomorphism[OF assms] x])
+  moreover have "boundary_transition j i (boundary_transition i j y) = y"
     by (rule homeomorphism_apply1
-      [OF boundary_transition_homeomorphism[OF i j] y])
-  show "x = y" using eq ix iy by metis
+      [OF boundary_transition_homeomorphism[OF assms] y])
+  ultimately show "x = y" using eq by metis
 qed
 
 lemma boundary_transition_differentiable:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
   shows "boundary_transition i j differentiable (at y)"
 proof -
   have C2: "Ck_on 2 (boundary_transition i j) (boundary_overlap i j)"
-    by (rule boundary_transition_C2[OF i j])
+    by (rule boundary_transition_C2[OF \<open>i \<in> I\<close> \<open>j \<in> I\<close>])
   have C1: "Ck_on (Suc 0) (boundary_transition i j) (boundary_overlap i j)"
     by (rule Ck_on_mono[OF C2]) simp
   show ?thesis
@@ -263,14 +257,14 @@ proof -
   have integrable': "\<beta> absolutely_integrable_on
       (boundary_transition i j ` boundary_overlap i j)"
     using integrable by (simp add: boundary_transition_image[OF i j])
-  have change: "integral (boundary_overlap i j) \<alpha> =
+  have "integral (boundary_overlap i j) \<alpha> =
       integral (boundary_transition i j ` boundary_overlap i j) \<beta>"
     by (rule oriented_chart_overlap_integral
       [OF measurable boundary_transition_differentiable[OF i j]
         boundary_transition_inj[OF i j] positive_boundary_transition[OF i j]
         integrable' compatible])
-  show ?thesis
-    using change by (simp add: boundary_transition_image[OF i j])
+  then show ?thesis
+    by (simp add: boundary_transition_image[OF i j])
 qed
 
 lemma boundary_chart_integral_localized:
@@ -281,22 +275,21 @@ lemma boundary_chart_integral_localized:
 proof -
   let ?E = "halfspace_face (C i)"
   have zero: "weight_boundary_coeff \<rho> \<alpha> i y = 0"
-    if y: "y \<in> ?E" "y \<notin> boundary_overlap i j" for y
+    if "y \<in> ?E" "y \<notin> boundary_overlap i j" for y
   proof -
     let ?p = "from_chart i (0,y)"
     have xi: "(0,y) \<in> C i"
-      using y by (simp add: halfspace_face_def)
-    have pi: "?p \<in> D i"
-      using halfspace_chart.inverse_image[OF chart[OF i]]
-        xi by auto
+      using that by (simp add: halfspace_face_def)
+    then have "?p \<in> D i"
+      using halfspace_chart.inverse_image[OF chart[OF i]] by auto
     have pB: "?p \<in> boundary_carrier"
-      using boundary_chart_classify[OF i pi]
+      using boundary_chart_classify[OF i \<open>?p \<in> D i\<close>]
         halfspace_chart.from_to[OF chart[OF i] xi]
       by simp
-    have pj: "?p \<notin> D j"
-      using y by (simp add: boundary_overlap_def)
-    have "\<rho> ?p = 0"
-      using localized[OF pB] pj by auto
+    have "?p \<notin> D j"
+      using that by (simp add: boundary_overlap_def)
+    then have "\<rho> ?p = 0"
+      using localized[OF pB] by auto
     then show ?thesis
       by (simp add: weight_boundary_coeff_def)
   qed
@@ -320,11 +313,10 @@ lemma boundary_localized_chart_integral_eq:
   shows "integral (halfspace_face (C i)) (weight_boundary_coeff \<rho> \<alpha> i) =
     integral (halfspace_face (C j)) (weight_boundary_coeff \<rho> \<alpha> j)"
 proof -
-  have compatible': "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
+  have "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
     by (rule weight_boundary_coeff_compatible[OF compatible])
-  have coeff: "\<And>y. y \<in> boundary_overlap i j \<Longrightarrow> weight_boundary_coeff \<rho> \<alpha> i y =
+  with i j have coeff: "\<And>y. y \<in> boundary_overlap i j \<Longrightarrow> weight_boundary_coeff \<rho> \<alpha> i y =
       pull_top (boundary_transition i j) (weight_boundary_coeff \<rho> \<alpha> j) y"
-    using compatible' i j
     by (auto simp: boundary_top_coeff_compatible_def)
   have localized': "\<And>p. p \<in> boundary_carrier \<Longrightarrow> \<rho> p \<noteq> 0 \<Longrightarrow> p \<in> D j \<inter> D i"
     using localized by auto
@@ -347,22 +339,21 @@ lemma boundary_chart_integral_localized_form:
 proof -
   let ?E = "halfspace_face (C i)"
   have zero: "weight_boundary_coeff \<rho> \<alpha> i y = 0"
-    if y: "y \<in> ?E" "y \<notin> boundary_overlap i j" for y
+    if "y \<in> ?E" "y \<notin> boundary_overlap i j" for y
   proof -
     let ?p = "from_chart i (0,y)"
     have xi: "(0,y) \<in> C i"
-      using y by (simp add: halfspace_face_def)
-    have pi: "?p \<in> D i"
-      using halfspace_chart.inverse_image[OF chart[OF i]]
-        xi by auto
+      using that by (simp add: halfspace_face_def)
+    then have "?p \<in> D i"
+      using halfspace_chart.inverse_image[OF chart[OF i]] by auto
     have pB: "?p \<in> boundary_carrier"
-      using boundary_chart_classify[OF i pi]
+      using boundary_chart_classify[OF i \<open>?p \<in> D i\<close>]
         halfspace_chart.from_to[OF chart[OF i] xi]
       by simp
     have py: "snd (to_chart i ?p) = y"
       using halfspace_chart.from_to[OF chart[OF i] xi] by simp
-    have pj: "?p \<notin> D j"
-      using y by (simp add: boundary_overlap_def)
+    have "?p \<notin> D j"
+      using that by (simp add: boundary_overlap_def)
     show ?thesis
     proof (cases "\<alpha> i y = 0")
       case True
@@ -372,9 +363,9 @@ proof -
       case False
       have supp: "?p \<in> boundary_form_support \<alpha>"
         using boundary_form_support_chart[OF compatible i]
-          pB pi py False by auto
+          pB \<open>?p \<in> D i\<close> py False by auto
       have "\<rho> ?p = 0"
-        using localized[OF supp] pj by auto
+        using localized[OF supp] \<open>?p \<notin> D j\<close> by auto
       then show ?thesis
         by (simp add: weight_boundary_coeff_def)
     qed
@@ -399,11 +390,10 @@ lemma boundary_localized_chart_integral_eq_form:
   shows "integral (halfspace_face (C i)) (weight_boundary_coeff \<rho> \<alpha> i) =
     integral (halfspace_face (C j)) (weight_boundary_coeff \<rho> \<alpha> j)"
 proof -
-  have compatible': "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
+  have "boundary_top_coeff_compatible (weight_boundary_coeff \<rho> \<alpha>)"
     by (rule weight_boundary_coeff_compatible[OF compatible])
-  have coeff: "\<And>y. y \<in> boundary_overlap i j \<Longrightarrow> weight_boundary_coeff \<rho> \<alpha> i y =
+  with i j have coeff: "\<And>y. y \<in> boundary_overlap i j \<Longrightarrow> weight_boundary_coeff \<rho> \<alpha> i y =
       pull_top (boundary_transition i j) (weight_boundary_coeff \<rho> \<alpha> j) y"
-    using compatible' i j
     by (auto simp: boundary_top_coeff_compatible_def)
   have loc_i: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> \<rho> p \<noteq> 0 \<Longrightarrow> p \<in> D j"
     using localized by auto
@@ -421,7 +411,7 @@ proof -
 qed
 
 lemma weight_boundary_coeff_partition:
-  assumes i: "i \<in> I"
+  assumes "i \<in> I"
     and y: "y \<in> halfspace_face (C i)"
     and compatible: "boundary_top_coeff_compatible \<alpha>"
     and unity: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>J. \<psi> j p) = 1"
@@ -431,7 +421,7 @@ proof -
   let ?p = "from_chart i (0,y)"
   have homeo: "homeomorphism (boundary_carrier \<inter> D i) (halfspace_face (C i))
       (\<lambda>p. snd (to_chart i p)) (\<lambda>z. from_chart i (0,z))"
-    by (rule boundary_restricted_homeomorphism[OF i])
+    by (rule boundary_restricted_homeomorphism[OF \<open>i \<in> I\<close>])
   have p: "?p \<in> boundary_carrier \<inter> D i"
     using homeomorphism_image2[OF homeo] y by auto
   have py: "snd (to_chart i ?p) = y"
@@ -444,7 +434,7 @@ proof -
   next
     case False
     have "?p \<in> boundary_form_support \<alpha>"
-      using boundary_form_support_chart[OF compatible i p]
+      using boundary_form_support_chart[OF compatible \<open>i \<in> I\<close> p]
         py False by simp
     then have "(\<Sum>j\<in>J. \<psi> j ?p) = 1"
       by (rule unity)
@@ -455,7 +445,7 @@ proof -
 qed
 
 lemma boundary_chart_integral_partition:
-  assumes i: "i \<in> I" and finite: "finite J"
+  assumes "i \<in> I" and "finite J"
     and compatible: "boundary_top_coeff_compatible \<alpha>"
     and unity: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>J. \<psi> j p) = 1"
     and integrable: "\<And>j. j \<in> J \<Longrightarrow> weight_boundary_coeff (\<lambda>p. \<rho> p * \<psi> j p)
@@ -469,10 +459,10 @@ proof -
         weight_boundary_coeff (\<lambda>p. \<rho> p * \<psi> j p) \<alpha> i y)"
     by (rule integral_cong)
        (use weight_boundary_coeff_partition
-         [OF i _ compatible unity] in auto)
+         [OF \<open>i \<in> I\<close> _ compatible unity] in auto)
   also have "\<dots> = (\<Sum>j\<in>J. integral (halfspace_face (C i)) (weight_boundary_coeff
         (\<lambda>p. \<rho> p * \<psi> j p) \<alpha> i))"
-    by (rule integral_sum[OF finite integrable])
+    by (rule integral_sum[OF \<open>finite J\<close> integrable])
   finally show ?thesis .
 qed
 
@@ -483,7 +473,7 @@ definition boundary_chart_partition_integral ::
 
 theorem boundary_chart_partition_integral_independent:
   assumes compatible: "boundary_top_coeff_compatible \<alpha>"
-    and finiteF: "finite F" and finiteG: "finite G"
+    and "finite F" and "finite G"
     and F: "F \<subseteq> I" and G: "G \<subseteq> I"
     and unityF: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and unityG: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>G. \<psi> j p) = 1"
@@ -512,7 +502,7 @@ proof -
     have abs_overlap: "weight_boundary_coeff
         (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j absolutely_integrable_on boundary_overlap j i"
       using set_integrable_subset
-        [OF integrableG[OF ii jj] measurable subset] .
+        [OF integrableG[OF that] measurable subset] .
     show ?thesis
       by (rule boundary_localized_chart_integral_eq
         [OF subsetD[OF F ii] subsetD[OF G jj] compatible loc abs_overlap])
@@ -538,7 +528,7 @@ proof -
           (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i))"
     unfolding boundary_chart_partition_integral_def
     by (rule sum.cong[OF refl])
-       (use F finiteG compatible unityG intF in
+       (use F \<open>finite G\<close> compatible unityG intF in
         \<open>auto intro: boundary_chart_integral_partition\<close>)
   have right: "boundary_chart_partition_integral \<alpha> \<psi> G =
     (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (halfspace_face (C j)) (weight_boundary_coeff
@@ -549,7 +539,7 @@ proof -
             (\<lambda>p. \<psi> j p * \<phi> i p) \<alpha> j))"
       unfolding boundary_chart_partition_integral_def
       by (rule sum.cong[OF refl])
-         (use G finiteF compatible unityF intG in
+         (use G \<open>finite F\<close> compatible unityF intG in
           \<open>auto intro: boundary_chart_integral_partition\<close>)
     also have "\<dots> = (\<Sum>j\<in>G. \<Sum>i\<in>F. integral (halfspace_face (C j))
           (weight_boundary_coeff (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j))"
@@ -577,7 +567,7 @@ definition admissible_boundary_partition ::
 
 theorem boundary_partition_integral_independent_admissible:
   assumes compatible: "boundary_top_coeff_compatible \<alpha>"
-    and compact: "compact K"
+    and "compact K"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>i. i \<in> I \<Longrightarrow> continuous_on (halfspace_face (C i)) (\<alpha> i)"
     and \<phi>: "admissible_boundary_partition \<alpha> \<phi> F"
@@ -598,43 +588,43 @@ proof (rule boundary_chart_partition_integral_independent[OF compatible])
   show "\<And>j p. j \<in> G \<Longrightarrow> p \<in> boundary_carrier \<Longrightarrow> \<psi> j p \<noteq> 0 \<Longrightarrow> p \<in> D j"
     using \<psi> unfolding admissible_boundary_partition_def by blast
   fix i j
-  assume ii: "i \<in> F" and jj: "j \<in> G"
-  obtain L where L: "closed L"
-    "{p\<in>boundary_carrier. \<phi> i p \<noteq> 0} \<subseteq> L"
-    "L \<subseteq> boundary_carrier \<inter> D i"
+  assume "i \<in> F" and "j \<in> G"
+  obtain L where "closed L"
+    and weight_support: "{p\<in>boundary_carrier. \<phi> i p \<noteq> 0} \<subseteq> L"
+    and chart_support: "L \<subseteq> boundary_carrier \<inter> D i"
     and cont_\<phi>: "continuous_on boundary_carrier (\<phi> i)"
-    using \<phi> ii
+    using \<phi> \<open>i \<in> F\<close>
     by (auto simp: admissible_boundary_partition_def)
-  obtain N where N: "closed N"
-    "{p\<in>boundary_carrier. \<psi> j p \<noteq> 0} \<subseteq> N"
-    "N \<subseteq> boundary_carrier \<inter> D j"
+  obtain N where "closed N"
+    and second_support: "{p\<in>boundary_carrier. \<psi> j p \<noteq> 0} \<subseteq> N"
+    and second_chart: "N \<subseteq> boundary_carrier \<inter> D j"
     and cont_\<psi>: "continuous_on boundary_carrier (\<psi> j)"
-    using \<psi> jj
+    using \<psi> \<open>j \<in> G\<close>
     by (auto simp: admissible_boundary_partition_def)
   have closedLN: "closed (L \<inter> N)"
-    by (rule closed_Int[OF L(1) N(1)])
+    by (rule closed_Int[OF \<open>closed L\<close> \<open>closed N\<close>])
   have supportLN: "{p\<in>boundary_carrier. \<phi> i p * \<psi> j p \<noteq> 0} \<subseteq> L \<inter> N"
-    using L(2) N(2) by auto
+    using weight_support second_support by auto
   have cont: "continuous_on boundary_carrier (\<lambda>p. \<phi> i p * \<psi> j p)"
     using cont_\<phi> cont_\<psi> by (auto intro!: continuous_intros)
   have local_i: "K \<inter> (L \<inter> N) \<subseteq> boundary_carrier \<inter> D i"
-    using L(3) by auto
+    using chart_support by auto
   have local_j: "K \<inter> (L \<inter> N) \<subseteq> boundary_carrier \<inter> D j"
-    using N(3) by auto
-  have iI: "i \<in> I"
-    using \<phi> ii by (auto simp: admissible_boundary_partition_def)
-  have jI: "j \<in> I"
-    using \<psi> jj by (auto simp: admissible_boundary_partition_def)
+    using second_chart by auto
+  have "i \<in> I"
+    using \<phi> \<open>i \<in> F\<close> by (auto simp: admissible_boundary_partition_def)
+  have "j \<in> I"
+    using \<psi> \<open>j \<in> G\<close> by (auto simp: admissible_boundary_partition_def)
   show "weight_boundary_coeff
       (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> i absolutely_integrable_on halfspace_face (C i)"
     by (rule boundary_weight_absolutely_integrable
-      [OF compatible iI compact support closedLN supportLN
-        local_i cont coeff_cont[OF iI]])
+      [OF compatible \<open>i \<in> I\<close> \<open>compact K\<close> support closedLN supportLN
+        local_i cont coeff_cont[OF \<open>i \<in> I\<close>]])
   show "weight_boundary_coeff
       (\<lambda>p. \<phi> i p * \<psi> j p) \<alpha> j absolutely_integrable_on halfspace_face (C j)"
     by (rule boundary_weight_absolutely_integrable
-      [OF compatible jI compact support closedLN supportLN
-        local_j cont coeff_cont[OF jI]])
+      [OF compatible \<open>j \<in> I\<close> \<open>compact K\<close> support closedLN supportLN
+        local_j cont coeff_cont[OF \<open>j \<in> I\<close>]])
 qed
 
 definition integral_boundary_top :: "('i \<Rightarrow> 'e \<Rightarrow> real) \<Rightarrow> real"
@@ -644,7 +634,7 @@ definition integral_boundary_top :: "('i \<Rightarrow> 'e \<Rightarrow> real) \<
 
 theorem integral_boundary_top_eq_partition:
   assumes compatible: "boundary_top_coeff_compatible \<alpha>"
-    and compact: "compact K"
+    and "compact K"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>i. i \<in> I \<Longrightarrow> continuous_on (halfspace_face (C i)) (\<alpha> i)"
     and partition: "admissible_boundary_partition \<alpha> \<phi> F"
@@ -662,39 +652,39 @@ proof -
   show ?thesis
     unfolding integral_boundary_top_def
     using eq boundary_partition_integral_independent_admissible
-      [OF compatible compact support coeff_cont \<psi> partition]
+      [OF compatible \<open>compact K\<close> support coeff_cont \<psi> partition]
     by simp
 qed
 
 theorem integral_boundary_top_local_chart:
   assumes i: "i \<in> I"
     and compatible: "boundary_top_coeff_compatible \<alpha>"
-    and compact: "compact K"
+    and "compact K"
     and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>j. j \<in> I \<Longrightarrow> continuous_on (halfspace_face (C j)) (\<alpha> j)"
     and partition: "admissible_boundary_partition \<alpha> \<phi> F"
   shows "integral_boundary_top \<alpha> = integral (halfspace_face (C i)) (\<alpha> i)"
 proof -
-  have finite: "finite F"
-    and FI: "F \<subseteq> I"
+  have "finite F"
+    and "F \<subseteq> I"
     and unity: "\<And>p. p \<in> boundary_form_support \<alpha> \<Longrightarrow> (\<Sum>j\<in>F. \<phi> j p) = 1"
     using partition by (auto simp: admissible_boundary_partition_def)
   have int_i: "weight_boundary_coeff (\<phi> j) \<alpha> i
       absolutely_integrable_on halfspace_face (C i)"
-    if jj: "j \<in> F" for j
+    if "j \<in> F" for j
   proof -
-    obtain L where L: "closed L"
-      "{p\<in>boundary_carrier. \<phi> j p \<noteq> 0} \<subseteq> L"
-      "L \<subseteq> boundary_carrier \<inter> D j"
+    obtain L where "closed L"
+      and weight_support: "{p\<in>boundary_carrier. \<phi> j p \<noteq> 0} \<subseteq> L"
       and cont: "continuous_on boundary_carrier (\<phi> j)"
-      using partition jj
+      using partition \<open>j \<in> F\<close>
       by (auto simp: admissible_boundary_partition_def)
     have local: "K \<inter> L \<subseteq> boundary_carrier \<inter> D i"
       using Kchart by auto
     show ?thesis
       by (rule boundary_weight_absolutely_integrable
-        [OF compatible i compact support L(1,2) local cont coeff_cont[OF i]])
+        [OF compatible i \<open>compact K\<close> support \<open>closed L\<close>
+          weight_support local cont coeff_cont[OF i]])
   qed
   have local: "integral (halfspace_face (C j))
       (weight_boundary_coeff (\<phi> j) \<alpha> j) =
@@ -710,7 +700,7 @@ proof -
       using L support Kchart
       by (auto simp: boundary_form_support_def)
     have measurable: "boundary_overlap i j \<in> sets lebesgue"
-      using boundary_overlap_open[OF i subsetD[OF FI jj]]
+      using boundary_overlap_open[OF i subsetD[OF \<open>F \<subseteq> I\<close> jj]]
       by (metis borel_open sets_lborel sets_completionI_sets)
     have subset: "boundary_overlap i j \<subseteq> halfspace_face (C i)"
       by (auto simp: boundary_overlap_def)
@@ -719,15 +709,15 @@ proof -
       by (rule set_integrable_subset[OF int_i[OF jj] measurable subset])
     show ?thesis
       by (rule boundary_localized_chart_integral_eq_form
-        [OF subsetD[OF FI jj] i compatible loc int_overlap])
+        [OF subsetD[OF \<open>F \<subseteq> I\<close> jj] i compatible loc int_overlap])
   qed
   have expansion: "integral (halfspace_face (C i)) (\<alpha> i) =
       (\<Sum>j\<in>F. integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> j) \<alpha> i))"
   proof -
     have int: "weight_boundary_coeff
       (\<lambda>p. (1::real) * \<phi> j p) \<alpha> i integrable_on halfspace_face (C i)"
-      if jj: "j \<in> F" for j
-      using int_i[OF jj]
+      if "j \<in> F" for j
+      using int_i[OF that]
       by (simp add: absolutely_integrable_on_def)
     have eq: "weight_boundary_coeff (\<lambda>_. 1) \<alpha> i = \<alpha> i"
       by (rule ext) (simp add: weight_boundary_coeff_def)
@@ -735,13 +725,13 @@ proof -
     (\<Sum>j\<in>F. integral (halfspace_face (C i)) (weight_boundary_coeff
         (\<lambda>p. (1::real) * \<phi> j p) \<alpha> i))"
       by (rule boundary_chart_integral_partition
-        [OF i finite compatible unity int])
+        [OF i \<open>finite F\<close> compatible unity int])
     then show ?thesis
       by (simp add: eq weight_boundary_coeff_def)
   qed
   have "integral_boundary_top \<alpha> = boundary_chart_partition_integral \<alpha> \<phi> F"
     by (rule integral_boundary_top_eq_partition
-      [OF compatible compact support coeff_cont partition])
+      [OF compatible \<open>compact K\<close> support coeff_cont partition])
   also have "\<dots> =
       (\<Sum>j\<in>F. integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> j) \<alpha> i))"
     unfolding boundary_chart_partition_integral_def
@@ -752,12 +742,12 @@ proof -
 qed
 
 theorem boundary_single_chart_integral_independent:
-  assumes i: "i \<in> I" and j: "j \<in> I"
+  assumes "i \<in> I" and j: "j \<in> I"
     and compatible: "boundary_top_coeff_compatible \<alpha>"
-    and compact_i: "compact K_i"
+    and "compact K_i"
     and K_i_chart: "K_i \<subseteq> boundary_carrier \<inter> D i"
     and support_i: "boundary_form_support \<alpha> \<subseteq> K_i"
-    and compact_j: "compact K_j"
+    and "compact K_j"
     and K_j_chart: "K_j \<subseteq> boundary_carrier \<inter> D j"
     and support_j: "boundary_form_support \<alpha> \<subseteq> K_j"
     and cont_j: "continuous_on (halfspace_face (C j)) (\<alpha> j)"
@@ -769,26 +759,26 @@ proof -
     using K_i_chart support_i K_j_chart support_j by auto
   have int_j: "\<alpha> j absolutely_integrable_on halfspace_face (C j)"
     by (rule boundary_chart_coeff_absolutely_integrable
-      [OF compatible j compact_j K_j_chart support_j cont_j])
+      [OF compatible j \<open>compact K_j\<close> K_j_chart support_j cont_j])
   have measurable: "boundary_overlap j i \<in> sets lebesgue"
-    using boundary_overlap_open[OF j i]
+    using boundary_overlap_open[OF j \<open>i \<in> I\<close>]
     by (metis borel_open sets_lborel sets_completionI_sets)
-  have subset: "boundary_overlap j i \<subseteq> halfspace_face (C j)"
+  have "boundary_overlap j i \<subseteq> halfspace_face (C j)"
     by (auto simp: boundary_overlap_def)
+  with int_j measurable
   have int_overlap: "\<alpha> j absolutely_integrable_on boundary_overlap j i"
-    by (rule set_integrable_subset[OF int_j measurable subset])
+    by (rule set_integrable_subset)
   have weight_eq: "\<And>k. weight_boundary_coeff (\<lambda>_. 1) \<alpha> k = \<alpha> k"
     by (rule ext) (simp add: weight_boundary_coeff_def)
-  have int_overlap_weight: "weight_boundary_coeff
+  have "weight_boundary_coeff
       (\<lambda>_. 1) \<alpha> j absolutely_integrable_on boundary_overlap j i"
     using int_overlap by (simp only: weight_eq)
-  have eq: "integral (halfspace_face (C i))
+  with \<open>i \<in> I\<close> j compatible localized have "integral (halfspace_face (C i))
       (weight_boundary_coeff (\<lambda>_. 1) \<alpha> i) =
     integral (halfspace_face (C j)) (weight_boundary_coeff (\<lambda>_. 1) \<alpha> j)"
-    by (rule boundary_localized_chart_integral_eq_form
-      [OF i j compatible localized int_overlap_weight])
-  show ?thesis
-    using eq by (simp only: weight_eq)
+    by (rule boundary_localized_chart_integral_eq_form)
+  then show ?thesis
+    by (simp only: weight_eq)
 qed
 
 definition admissible_boundary_single_chart ::
@@ -812,28 +802,27 @@ proof -
       integral (halfspace_face (C j)) (\<alpha> j)"
   have ex: "\<exists>j K. admissible_boundary_single_chart \<alpha> j K"
     using chart_i by blast
-  have some: "?P (SOME z. ?P z)"
+  have "?P (SOME z. ?P z)"
     by (rule someI_ex) (use chart_i in blast)
   then obtain j L where chart_j: "admissible_boundary_single_chart \<alpha> j L"
     and eq: "(SOME z. ?P z) = integral (halfspace_face (C j)) (\<alpha> j)"
     by blast
-  have i: "i \<in> I" and compact_i: "compact K"
+  have "i \<in> I" and "compact K"
     and K_i_chart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support_i: "boundary_form_support \<alpha> \<subseteq> K"
     using chart_i
     by (auto simp: admissible_boundary_single_chart_def)
-  have j: "j \<in> I" and compact_j: "compact L"
+  have "j \<in> I" and "compact L"
     and K_j_chart: "L \<subseteq> boundary_carrier \<inter> D j"
     and support_j: "boundary_form_support \<alpha> \<subseteq> L"
     using chart_j
     by (auto simp: admissible_boundary_single_chart_def)
-  have chart_eq: "integral (halfspace_face (C j)) (\<alpha> j) =
+  have "integral (halfspace_face (C j)) (\<alpha> j) =
       integral (halfspace_face (C i)) (\<alpha> i)"
     by (rule boundary_single_chart_integral_independent
-      [OF j i compatible compact_j K_j_chart support_j
-        compact_i K_i_chart support_i coeff_cont[OF i]])
-  show ?thesis
-    using eq chart_eq ex
+      [OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> compatible \<open>compact L\<close> K_j_chart support_j
+        \<open>compact K\<close> K_i_chart support_i coeff_cont[OF \<open>i \<in> I\<close>]])
+  with eq ex show ?thesis
     by (simp only: integral_boundary_single_top_def if_True)
 qed
 
@@ -844,20 +833,20 @@ theorem integral_boundary_single_top_eq_partition:
     and partition: "admissible_boundary_partition \<alpha> \<phi> F"
   shows "integral_boundary_single_top \<alpha> = integral_boundary_top \<alpha>"
 proof -
-  have i: "i \<in> I" and compact: "compact K"
+  have "i \<in> I" and "compact K"
     and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     using chart_i
     by (auto simp: admissible_boundary_single_chart_def)
-  have local: "integral_boundary_single_top \<alpha> =
+  have "integral_boundary_single_top \<alpha> =
       integral (halfspace_face (C i)) (\<alpha> i)"
     by (rule integral_boundary_single_top_local_chart
       [OF chart_i compatible coeff_cont])
-  have global: "integral_boundary_top \<alpha> = integral (halfspace_face (C i)) (\<alpha> i)"
+  moreover have "integral_boundary_top \<alpha> = integral (halfspace_face (C i)) (\<alpha> i)"
     by (rule integral_boundary_top_local_chart
-      [OF i compatible compact Kchart support coeff_cont partition])
-  show ?thesis
-    using local global by simp
+      [OF \<open>i \<in> I\<close> compatible \<open>compact K\<close> Kchart support coeff_cont partition])
+  ultimately show ?thesis
+    by simp
 qed
 
 lemma boundary_single_chart_lborel_eq_integral:
@@ -867,30 +856,29 @@ lemma boundary_single_chart_lborel_eq_integral:
   shows "(LINT y : halfspace_face (C i) | lborel. \<alpha> i y) =
     integral (halfspace_face (C i)) (\<alpha> i)"
 proof -
-  have i: "i \<in> I" and compact: "compact K"
+  have "i \<in> I" and "compact K"
     and Kchart: "K \<subseteq> boundary_carrier \<inter> D i"
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     using chart_i
     by (auto simp: admissible_boundary_single_chart_def)
   have abs_i: "\<alpha> i absolutely_integrable_on halfspace_face (C i)"
     by (rule boundary_chart_coeff_absolutely_integrable
-      [OF compatible i compact Kchart support continuous])
-  have open_face: "open (halfspace_face (C i))"
+      [OF compatible \<open>i \<in> I\<close> \<open>compact K\<close> Kchart support continuous])
+  have "open (halfspace_face (C i))"
     by (rule halfspace_face_open)
-       (rule halfspace_chart.open_C[OF chart[OF i]])
-  have face_borel: "halfspace_face (C i) \<in> sets borel"
-    using open_face by (rule borel_open)
-  have measurable: "(\<lambda>y. indicator
+       (rule halfspace_chart.open_C[OF chart[OF \<open>i \<in> I\<close>]])
+  then have face_borel: "halfspace_face (C i) \<in> sets borel"
+    by (rule borel_open)
+  have "(\<lambda>y. indicator
       (halfspace_face (C i)) y *\<^sub>R \<alpha> i y) \<in> borel_measurable lborel"
     using borel_measurable_continuous_on_indicator
       [OF face_borel continuous]
     by (simp add: sets_lborel)
-  have lborel_int: "set_integrable lborel (halfspace_face (C i)) (\<alpha> i)"
-    using abs_i measurable
+  with abs_i have lborel_int: "set_integrable lborel (halfspace_face (C i)) (\<alpha> i)"
     by (simp add: absolutely_integrable_on_def
       set_integrable_def integrable_completion)
   show ?thesis
-    by (rule set_borel_integral_eq_integral(2) [OF lborel_int])
+    by (rule set_borel_integral_eq_integral[OF lborel_int])
 qed
 
 lemma integral_boundary_single_top_zero_coeff:
@@ -903,12 +891,12 @@ next
   case True
   let ?P = "\<lambda>z. \<exists>i K. admissible_boundary_single_chart (\<lambda>j y. 0) i K \<and> z =
       integral (halfspace_face (C i)) ((\<lambda>j y. 0) i)"
-  have ex: "\<exists>z. ?P z"
+  have "\<exists>z. ?P z"
     using True by blast
-  have some: "?P (SOME z. ?P z)"
-    by (rule someI_ex[OF ex])
-  have eq: "(SOME z. ?P z) = 0"
-    using some by auto
+  then have "?P (SOME z. ?P z)"
+    by (rule someI_ex)
+  then have eq: "(SOME z. ?P z) = 0"
+    by auto
   show ?thesis
     unfolding integral_boundary_single_top_def
     using True eq by simp
@@ -924,12 +912,12 @@ proof -
   have continuous: "\<And>j. j \<in> I \<Longrightarrow>
       continuous_on (halfspace_face (C j)) ((\<lambda>j y. 0) j)"
     by (intro continuous_intros)
-  have partition: "admissible_boundary_partition (\<lambda>j y. 0) (\<lambda>j p. 0) {}"
+  have "admissible_boundary_partition (\<lambda>j y. 0) (\<lambda>j p. 0) {}"
     by (simp add: admissible_boundary_partition_def boundary_form_support_def)
+  with compatible compact_empty support continuous
   have "integral_boundary_top (\<lambda>j y. 0) =
       boundary_chart_partition_integral (\<lambda>j y. 0) (\<lambda>j p. 0) {}"
-    by (rule integral_boundary_top_eq_partition
-      [OF compatible compact_empty support continuous partition])
+    by (rule integral_boundary_top_eq_partition)
   then show ?thesis
     by (simp add: boundary_chart_partition_integral_def)
 qed
@@ -946,10 +934,10 @@ proof -
   have compatible: "boundary_top_coeff_compatible \<alpha>"
   proof (unfold boundary_top_coeff_compatible_def, intro ballI)
     fix i j y
-    assume i: "i \<in> I" and "j \<in> I"
+    assume "i \<in> I" and "j \<in> I"
       and y: "y \<in> boundary_overlap i j"
     have "boundary_overlap i j = {}"
-      using boundary_overlap_image[OF i]
+      using boundary_overlap_image[OF \<open>i \<in> I\<close>]
       by (simp add: empty)
     with y show "\<alpha> i y = pull_top (boundary_transition i j) (\<alpha> j) y"
       by simp
@@ -957,11 +945,11 @@ proof -
   have support: "boundary_form_support \<alpha> \<subseteq> {}"
     by (simp add: boundary_form_support_def empty)
   have coeff_cont: "continuous_on (halfspace_face (C i)) (\<alpha> i)"
-    if i: "i \<in> I" for i
+    if "i \<in> I" for i
   proof -
     have "halfspace_face (C i) = {}"
       using homeomorphism_image1
-        [OF boundary_restricted_homeomorphism[OF i]]
+        [OF boundary_restricted_homeomorphism[OF that]]
       by (simp add: empty)
     then show ?thesis by simp
   qed
