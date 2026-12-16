@@ -10,9 +10,8 @@ proof -
   have plane: "{p::real \<times> 'e. (1::real, 0::'e) \<bullet> p = 0} = {p. fst p = 0}"
     by (auto simp: inner_Pair_0)
   show ?thesis
-    using negligible_hyperplane[of "(1::real, 0::'e)" 0]
-      nonzero
-    by (simp only: plane) simp
+    using negligible_hyperplane[of "(1::real, 0::'e)" 0] nonzero
+    using plane by argo
 qed
 
 context halfspace_atlas
@@ -28,23 +27,15 @@ proof -
   have negligible_diff: "negligible {x \<in> C i - (C i \<inter> open_halfspace). f x \<noteq> 0}"
     by (rule negligible_subset[OF negligible_product_face])
        (use C_half in
-         \<open>auto simp: closed_halfspace_def
-           open_halfspace_def\<close>)
-  have negligible_reverse: "negligible {x \<in> (C i \<inter> open_halfspace) - C i.
-        f x \<noteq> 0}"
-  proof -
-    have "{x \<in> (C i \<inter> open_halfspace) - C i. f x \<noteq> 0} = {}"
-      by blast
-    then show ?thesis
-      by (simp only: negligible_empty)
-  qed
-  show ?thesis
-    by (rule integral_spike_set[where S="C i" and T="C i \<inter> open_halfspace"
-        and f=f, OF negligible_diff negligible_reverse])
+         \<open>auto simp: closed_halfspace_def open_halfspace_def\<close>)
+  have "{x \<in> (C i \<inter> open_halfspace) - C i. f x \<noteq> 0} = {}"
+    by blast
+  with integral_spike_set[OF negligible_diff] show ?thesis
+        by (metis negligible_empty)
 qed
 
 definition body_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
-  where "body_overlap i j = coordinate_overlap i j \<inter> open_halfspace"
+  where "body_overlap i j \<equiv> coordinate_overlap i j \<inter> open_halfspace"
 
 lemma body_overlap_open:
   assumes "i \<in> I" and "j \<in> I"
@@ -107,13 +98,7 @@ proof
     have eq: "coordinate_transition i j (coordinate_transition j i z) = z"
       by (rule coordinate_transition_inverse(2) [OF \<open>j \<in> I\<close> \<open>i \<in> I\<close> zji])
     show "z \<in> coordinate_transition i j ` body_overlap i j"
-    proof -
-      have "coordinate_transition i j (coordinate_transition j i z)
-          \<in> coordinate_transition i j ` body_overlap i j"
-        by (rule imageI[OF x])
-      then show ?thesis
-        by (simp only: eq)
-    qed
+      using eq x by (metis image_iff)
   qed
 qed
 
@@ -128,20 +113,8 @@ proof (rule inj_onI)
   have xij: "x \<in> coordinate_overlap i j"
     and yij: "y \<in> coordinate_overlap i j"
     using x y by (auto simp: body_overlap_def)
-  have inv_x: "coordinate_transition j i (coordinate_transition i j x) = x"
-    by (rule coordinate_transition_inverse(2) [OF assms xij])
-  have inv_y: "coordinate_transition j i (coordinate_transition i j y) = y"
-    by (rule coordinate_transition_inverse(2) [OF assms yij])
   show "x = y"
-  proof -
-    have "x = coordinate_transition j i (coordinate_transition i j x)"
-      by (simp only: inv_x)
-    also have "\<dots> = coordinate_transition j i (coordinate_transition i j y)"
-      by (simp only: eq)
-    also have "\<dots> = y"
-      by (simp only: inv_y)
-    finally show ?thesis .
-  qed
+    using assms coordinate_transition_inverse eq xij yij by metis
 qed
 
 lemma body_chart_integral_localized:
