@@ -7,15 +7,13 @@ context smooth_oriented_C2_halfspace_atlas
 begin
 
 definition chartwise_C1_scalar :: "('a \<Rightarrow> real) \<Rightarrow> bool"
-  where chartwise_C1_scalar_iff: "chartwise_C1_scalar \<rho> \<longleftrightarrow> chartwise_C1_scalar_on I C from_chart \<rho>"
+  where chartwise_C1_scalar_iff: "chartwise_C1_scalar \<rho> \<equiv> chartwise_C1_scalar_on I C from_chart \<rho>"
 
 lemmas chartwise_C1_scalar_def = chartwise_C1_scalar_iff[unfolded chartwise_C1_scalar_on_def]
 
-lemma chartwise_C1_scalar_const:
-  "chartwise_C1_scalar (\<lambda>_. c)"
+lemma chartwise_C1_scalar_const: "chartwise_C1_scalar (\<lambda>_. c)"
   unfolding chartwise_C1_scalar_def
-  by (intro ballI exI[where x=UNIV] exI[where x="\<lambda>_. c"])
-     (auto intro: Ck_on_const)
+  using Ck_on_const by blast
 
 lemma chartwise_C1_scalar_binary:
   fixes h :: "real \<Rightarrow> real \<Rightarrow> real"
@@ -30,19 +28,19 @@ lemma chartwise_C1_scalar_add:
   assumes "chartwise_C1_scalar a"
     and "chartwise_C1_scalar b"
   shows "chartwise_C1_scalar (\<lambda>p. a p + b p)"
-  by (rule chartwise_C1_scalar_binary[OF assms]) (rule Ck_on_add; assumption)
+  using Ck_on_add chartwise_C1_scalar_binary assms by blast
 
 lemma chartwise_C1_scalar_sub:
   assumes "chartwise_C1_scalar a"
     and "chartwise_C1_scalar b"
   shows "chartwise_C1_scalar (\<lambda>p. a p - b p)"
-  by (rule chartwise_C1_scalar_binary[OF assms]) (rule Ck_on_sub; assumption)
+  using Ck_on_sub chartwise_C1_scalar_binary assms by blast
 
 lemma chartwise_C1_scalar_mult:
   assumes "chartwise_C1_scalar a"
     and "chartwise_C1_scalar b"
   shows "chartwise_C1_scalar (\<lambda>p. a p * b p)"
-  by (rule chartwise_C1_scalar_binary[OF assms]) (rule Ck_on_mult; assumption)
+  using Ck_on_mult chartwise_C1_scalar_binary assms by blast
 
 interpretation scalar_partition: scalar_partition_algebra chartwise_C1_scalar
   by unfold_locales
@@ -58,16 +56,14 @@ lemma local_coordinate_transition_C2:
 proof (cases "0 < fst x")
   case True
   have xb: "x \<in> body_overlap j i"
-    using x True by (auto simp: body_overlap_def
-      open_halfspace_def)
+    using x True by (auto simp: body_overlap_def open_halfspace_def)
   have openb: "open (body_overlap j i)"
     by (rule body_overlap_open[OF j i])
   have C2: "Ck_on 2 (coordinate_transition j i) (body_overlap j i)"
     using smooth_interior_transition[OF j i]
     by (simp add: body_overlap_def)
   show ?thesis
-    by (rule that[where U="body_overlap j i" and F="coordinate_transition j i"])
-       (use openb xb C2 in auto)
+    using C2 openb that xb by blast
 next
   case False
   have "x \<in> C j"
@@ -91,8 +87,7 @@ next
     using transition_eq that
     by (auto simp: coordinate_overlap_def coordinate_transition_def)
   show ?thesis
-    by (rule that[where U=U and F=F])
-       (use \<open>open U\<close> \<open>(0,snd x) \<in> U\<close> smooth_F x_pair agree in auto)
+    using \<open>(0, snd x) \<in> U\<close> \<open>open U\<close> agree smooth_F that x_pair by auto
 qed
 
 lemma chartwise_C1_scalar_of_local_cutoff:
@@ -117,12 +112,7 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
       and smooth_F: "Ck_on 2 F U"
       and transition_eq: "\<And>y. y \<in> U \<inter> coordinate_overlap j i \<Longrightarrow>
           F y = coordinate_transition j i y"
-    proof (rule local_coordinate_transition_C2[OF j \<open>i \<in> I\<close> xoverlap])
-      fix U F
-      assume U: "open U" "x \<in> U" "Ck_on 2 F U"
-        "\<And>y. y \<in> U \<inter> coordinate_overlap j i \<Longrightarrow> F y = coordinate_transition j i y"
-      show thesis by (rule that[OF U])
-    qed
+      using  \<open>i \<in> I\<close> j local_coordinate_transition_C2 xoverlap by blast
     obtain W where "open W"
       and overlap_W: "coordinate_overlap j i = closed_halfspace \<inter> W"
       using coordinate_overlap_open[OF j \<open>i \<in> I\<close>]
@@ -144,18 +134,10 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
     have gF: "Ck_on 1 (\<lambda>y. g (F y)) ?V"
       by (rule Ck_on_compose[OF smooth F1]) auto
     have eq: "g (F y) = \<rho> (from_chart j y)" if "y \<in> ?V \<inter> C j" for y
-    proof -
-      have over: "y \<in> coordinate_overlap j i"
-        using that W_eq by auto
-      then have "F y = to_chart i (from_chart j y)"
-        using transition_eq[of y] that
-        by (simp add: coordinate_transition_def)
-      with over show ?thesis
-        by (simp add: \<rho> coordinate_overlap_def)
-    qed
+      using W_eq \<rho> coordinate_overlap_def coordinate_transition_def that 
+            transition_eq by auto
     show ?thesis
-      by (rule exI[where x="?V"], rule exI[where x="\<lambda>y. g (F y)"])
-         (use gF \<open>x \<in> ?V\<close> eq in auto)
+      using \<open>x \<in> U \<inter> W\<close> eq gF by blast
   next
     case False
     have "?p \<notin> L"
@@ -174,8 +156,7 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
       have "from_chart j y \<notin> L"
         using overlap_W that by auto
       moreover have "from_chart j y \<in> M"
-        using halfspace_chart.inverse_image
-          [OF chart[OF j]] that
+        using halfspace_chart.inverse_image [OF chart[OF j]] that
           domain_subset_carrier[OF j]
         by auto
       ultimately show ?thesis using support by auto
@@ -183,8 +164,7 @@ proof (unfold chartwise_C1_scalar_def, intro ballI)
     have const: "Ck_on 1 (\<lambda>_. 0::real) W"
       by (rule Ck_on_const[OF \<open>open W\<close>])
     show ?thesis
-      by (rule exI[where x=W], rule exI[where x="\<lambda>_. 0::real"])
-         (use const \<open>x \<in> W\<close> zero in auto)
+      using \<open>x \<in> W\<close> const zero by metis
   qed
 qed
 
@@ -291,26 +271,19 @@ proof -
       then have "p \<in> D i"
         by (auto split: if_splits)
       then have "to_chart i p \<in> C i"
-        using halfspace_chart.chart_image
-          [OF chart[OF i]] by auto
+        using halfspace_chart.chart_image [OF chart[OF i]] by auto
       with p \<open>p \<in> D i\<close> gT Ci have "to_chart i p \<in> ?S"
         by auto
-      then have "from_chart i (to_chart i p) \<in> ?L"
-        by (rule imageI)
       then show "p \<in> ?L"
-        using halfspace_chart.to_from
-          [OF chart[OF i] \<open>p \<in> D i\<close>] by simp
+        using halfspace_chart.to_from [OF chart[OF i] \<open>p \<in> D i\<close>] by force
     qed
     have oneK: "?\<rho> p = 1" if "p \<in> K" for p
-      using one[of "to_chart i p"] Kchart that by auto
-    have nonneg_\<rho>: "0 \<le> ?\<rho> p" for p
-      using nonneg[of "to_chart i p"] by auto
-    have le_one_\<rho>: "?\<rho> p \<le> 1" for p
-      using le_one[of "to_chart i p"] by auto
+      using Kchart one that by auto
+    have \<rho>: "0 \<le> ?\<rho> p" "?\<rho> p \<le> 1" for p
+      using nonneg le_one by auto
     show thesis
-      by (rule that[where \<rho>="?\<rho>" and L="?L" and g=g])
-         (use smooth \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK
-           nonneg_\<rho> le_one_\<rho> in auto)
+      by (rule that[where \<rho>="?\<rho>"])
+         (use smooth \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK \<rho> in auto)
   qed
 qed
 
@@ -328,8 +301,7 @@ lemma carrier_single_chart_C1_cutoff:
     "\<And>p. \<rho> p \<le> 1"
 proof -
   show thesis
-  proof (rule carrier_single_chart_smooth_cutoff_data
-      [where k=1, OF assms])
+  proof (rule carrier_single_chart_smooth_cutoff_data [OF assms])
     fix \<rho> :: "'a \<Rightarrow> real"
       and L :: "'a set"
       and g :: "real \<times> 'e \<Rightarrow> real"
@@ -350,9 +322,7 @@ proof -
       by (rule chartwise_C1_scalar_of_local_cutoff
         [OF \<open>i \<in> I\<close> smooth \<rho> \<open>closed L\<close> LD support])
     show thesis
-      by (rule that[where \<rho>=\<rho> and L=L])
-         (use cont C1 \<open>compact L\<close> LD support one
-           nonneg le_one in auto)
+      using C1 LD \<open>compact L\<close> cont le_one nonneg one support that by presburger
   qed
 qed
 
@@ -401,9 +371,8 @@ proof -
       have "closed L"
         by (rule compact_imp_closed[OF \<open>compact L\<close>])
       show ?thesis
-        apply (rule exI[where x=r])
-        apply (rule exI[where x=L])
-        using cont C1 \<open>closed L\<close> \<open>L \<subseteq> D i\<close> nonzero one nonneg le_one by auto
+        using cont C1 \<open>closed L\<close> \<open>L \<subseteq> D i\<close> nonzero one nonneg le_one
+        by meson 
     qed
   qed
   show ?thesis
@@ -418,9 +387,7 @@ proof -
       using F unity cont local support
       by (auto simp: admissible_body_partition_def)
     show ?thesis
-      apply (rule exI[where x=\<phi>])
-      apply (rule exI[where x=F])
-      using part unity C1 bounds by auto
+      using C1 bounds local.part unity by metis
   qed
 qed
 
@@ -482,17 +449,12 @@ proof -
     and unity: "\<forall>p\<in>K. (\<Sum>i\<in>F. \<phi> i p) = 1"
     and C1: "\<forall>i\<in>F. chartwise_C1_scalar (\<phi> i)"
     and bounds: "\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
-    using body_C1_partition_exists
-      [OF \<open>compact K\<close> \<open>K \<subseteq> M\<close> body_support]
+    using body_C1_partition_exists [OF \<open>compact K\<close> \<open>K \<subseteq> M\<close> body_support]
     by blast
   have "(\<Sum>i\<in>F. \<phi> i p) = 1" if "p \<in> boundary_form_support \<beta>" for p
     using unity boundary_support that by auto
-  with partition have partitionB: "admissible_boundary_partition \<beta> \<phi> F"
-    by (rule body_partition_restrict_boundary)
-  show ?thesis
-    apply (rule exI[where x=\<phi>])
-    apply (rule exI[where x=F])
-    using partition partitionB unity C1 bounds by auto
+  then show ?thesis
+   using C1 body_partition_restrict_boundary bounds partition unity by blast
 qed
 
 theorem boundary_C1_partition_exists:
@@ -508,8 +470,7 @@ proof -
   moreover have "boundary_form_support \<alpha> \<subseteq> K \<inter> boundary_carrier"
     using support KB by blast
   ultimately show ?thesis
-    using body_boundary_C1_partition_exists[OF \<open>compact K\<close>, where \<alpha>="\<lambda>_ _. 0" and \<beta>=\<alpha>]
-    by blast
+    using \<open>compact K\<close> body_boundary_C1_partition_exists by metis
 qed
 
 end

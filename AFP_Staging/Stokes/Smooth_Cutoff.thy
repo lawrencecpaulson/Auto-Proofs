@@ -482,21 +482,11 @@ next
   qed
   have support: "?\<phi> j p \<noteq> 0 \<Longrightarrow> r j p \<noteq> 0" if "j \<in> insert i F" for j p
   proof -
-    assume nz: "?\<phi> j p \<noteq> 0"
-    show "r j p \<noteq> 0"
-    proof (cases "j = i")
-      case True
-      then show ?thesis using nz by simp
-    next
-      case False
-      have "j \<in> F" using that False by auto
-      with \<psi>_support have "\<psi> j p \<noteq> 0 \<Longrightarrow> r j p \<noteq> 0"
-        by auto
-      with False nz show ?thesis
-        by auto
-    qed
-  qed
-  have bounds_\<phi>: "0 \<le> ?\<phi> j p \<and> ?\<phi> j p \<le> 1" if "j \<in> insert i F" for j p
+    assume "?\<phi> j p \<noteq> 0"
+    then show "r j p \<noteq> 0"
+      using \<psi>_support that by (metis insert_iff mult_eq_0_iff)
+    have bounds_\<phi>: "0 \<le> ?\<phi> j p \<and> ?\<phi> j p \<le> 1" if "j \<in> insert i F" for j p
+      using that boundsi \<psi>_bounds
   proof (cases "j = i")
     case True
     then show ?thesis using boundsi by simp
@@ -548,7 +538,7 @@ lemma finite_C1_chart_partition:
     "\<And>i p. i \<in> F \<Longrightarrow> 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
 proof -
   obtain r L where data: "\<And>i. i \<in> F \<Longrightarrow> ?cutoff i (r i) (L i)"
-    by (erule bchoice_pair[rotated]) (fact cutoff)
+  using cutoff by (metis (no_types, lifting) ext) 
   have C1r: "smooth (r i)" if "i \<in> F" for i
     using data[OF that] by simp
   have contr: "continuous_on X (r i)" if "i \<in> F" for i
@@ -571,8 +561,7 @@ proof -
     have "r i p = 1"
       using data[OF \<open>i \<in> F\<close>] \<open>p \<in> Q i\<close> by auto
     have "(\<Prod>j\<in>F. (1 - r j p)) = 0"
-      by (rule prod_zero[OF \<open>finite F\<close>])
-         (use \<open>i \<in> F\<close> \<open>r i p = 1\<close> in auto)
+      using \<open>i \<in> F\<close> \<open>r i p = 1\<close> \<open>finite F\<close> by fastforce
     with \<phi>_sum show ?thesis by auto
   qed
   have local: "\<exists>L. closed L \<and> {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> E i"
@@ -580,12 +569,8 @@ proof -
   proof -
     have "\<phi> i p \<noteq> 0 \<Longrightarrow> r i p \<noteq> 0" for p
       using \<phi>_support that by auto
-    moreover have "{p\<in>X. r i p \<noteq> 0} \<subseteq> L i"
-      using data[OF that] by simp
-    ultimately have "{p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L i"
-      by auto
     then show ?thesis
-      using data[OF that] by blast
+      using data[OF that] by force
   qed
   show thesis
     by (rule that[where \<phi>="\<phi>"])
