@@ -1,5 +1,4 @@
 (*  Title:      Finite_Embedding_Bounds/Structure_Constant_Kernels.thy
-    Author:     OpenAI Codex
 *)
 
 section \<open>Bounded complex-matrix kernels via integral structure constants\<close>

@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Common_Field.thy
-    Author:     OpenAI Codex
 
 Common-field packaging for the standalone Gelfond-Schneider route.  This
 isolates the primitive-element reduction over the rational subfield of

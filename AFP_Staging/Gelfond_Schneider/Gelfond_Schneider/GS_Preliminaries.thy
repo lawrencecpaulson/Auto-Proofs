@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/GS_Preliminaries.thy
-    Author:     OpenAI Codex
 
 Set-valued logarithms and powers, with bridge lemmas from the existing
 Hermite-Lindemann development.

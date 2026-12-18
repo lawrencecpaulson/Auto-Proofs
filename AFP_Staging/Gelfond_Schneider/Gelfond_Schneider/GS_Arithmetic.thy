@@ -1,9 +1,7 @@
 (*  Title:      Gelfond_Schneider/GS_Arithmetic.thy
-    Author:     OpenAI Codex
 
-Arithmetic lower-bound infrastructure for the standalone Gelfond-Schneider
-port. This packages the first nonvanishing derivative into a scaled algebraic
-integer, matching the algebraic half of the direct contradiction argument.
+Scaling the first nonvanishing derivative of the auxiliary function gives
+a nonzero algebraic integer and hence a lower bound on its house.
 *)
 
 theory GS_Arithmetic

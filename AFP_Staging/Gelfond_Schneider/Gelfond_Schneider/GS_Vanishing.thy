@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/GS_Vanishing.thy
-    Author:     OpenAI Codex
 
 Abstract vanishing-order consequences of a solution to the indexed
 Gelfond-Schneider linear system. From Mathlib.

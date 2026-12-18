@@ -1,10 +1,7 @@
 (*  Title:      Gelfond_Schneider/Power_Basis.thy
-    Author:     OpenAI Codex
 
-Qualitative power-basis infrastructure for the standalone Gelfond-Schneider
-route.  This packages the primitive normal field, its indexed Galois family,
-and the resulting monogenic basis values `emb i eta ^ j` at the level needed
-before any quantitative inverse-Vandermonde bounds are introduced.
+The powers of a primitive element form a basis. Evaluating them at the
+Galois embeddings gives the entries of the power-basis matrix.
 *)
 
 theory Power_Basis

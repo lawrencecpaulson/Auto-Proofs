@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Gelfond_Schneider.thy
-    Author:     OpenAI Codex
 
 The public Gelfond-Schneider theorem and its principal corollaries.
 *)

@@ -1,11 +1,8 @@
 (*  Title:      Gelfond_Schneider/GS_Direct.thy
-    Author:     OpenAI Codex
 
-Direct packaging of the completed matrix/order part of the standalone
-Gelfond-Schneider argument. This isolates the witness data that the remaining
-arithmetic lower-bound / analytic upper-bound contradiction will consume,
-following the structure of the Lean `MainAlgSetup`/`MainOrder` path rather
-than the temporary two-logarithm detour.
+A bounded nonzero kernel vector gives the coefficients of an auxiliary
+function whose derivatives vanish at the interpolation nodes to the required
+order. The construction follows MainAlgSetup and MainOrder in the Lean proof.
 *)
 
 theory GS_Direct

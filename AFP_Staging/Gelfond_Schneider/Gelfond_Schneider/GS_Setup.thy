@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/GS_Setup.thy
-    Author:     OpenAI Codex
 
 Normalization data for the Gelfond-Schneider theorem. An alleged algebraic
 counterexample is reduced to a chosen logarithm for the auxiliary-function

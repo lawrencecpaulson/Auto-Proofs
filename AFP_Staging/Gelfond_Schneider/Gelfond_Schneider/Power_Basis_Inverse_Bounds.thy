@@ -1,9 +1,7 @@
 (*  Title:      Gelfond_Schneider/Power_Basis_Inverse_Bounds.thy
-    Author:     OpenAI Codex
 
-Crude inverse-Vandermonde bounds for the power-basis route.  The aim here is
-not sharp constants, only a clean reduction of the remaining `inv_bound` input
-to explicit coefficient and denominator estimates.
+Bounds on the entries of the inverse Vandermonde matrix follow from
+coefficient and denominator estimates for the Lagrange basis polynomials.
 *)
 
 theory Power_Basis_Inverse_Bounds

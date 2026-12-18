@@ -1,5 +1,4 @@
 (*  Title:      Finite_Embedding_Bounds/Embedding_Kernel_Bounds.thy
-    Author:     OpenAI Codex
 *)
 
 section \<open>Uniform finite-embedding house bounds for bounded algebraic kernels.\<close>

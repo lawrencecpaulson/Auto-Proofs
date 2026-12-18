@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Power_Basis_Norm_Target.thy
-    Author:     OpenAI Codex
 
 Power-basis norm estimates, controlled-denominator kernel construction, and
 the verified scaled contradiction.

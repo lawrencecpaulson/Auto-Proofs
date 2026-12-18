@@ -1,10 +1,8 @@
 (*  Title:      Gelfond_Schneider/GS_System.thy
-    Author:     OpenAI Codex
 
-Vector-indexed auxiliary-function lemmas for the standalone Gelfond-Schneider
-port. This mirrors the Lean layer where the finite exponential sum is viewed
-as a function of a `q^2`-tuple of coefficients and its derivatives at the
-interpolation nodes are rewritten into the indexed linear-system coefficients.
+The auxiliary exponential sum has q^2 coefficients. Its derivatives at the
+interpolation nodes are linear forms in these coefficients, giving the
+indexed linear system.
 *)
 
 theory GS_System

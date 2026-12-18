@@ -1,9 +1,8 @@
 (*  Title:      Gelfond_Schneider/Scaled_Bounded.thy
-    Author:     OpenAI Codex
 
-Bounded-kernel packaging for the row-scaled Gelfond-Schneider system matrix.
-This mirrors the existing unscaled bounded-kernel route, but targets the
-row-scaled coefficients that already match the arithmetic normalization.
+Bounds on the integral coefficients of a nonzero kernel vector for the
+row-scaled system give estimates for the scaled first nonvanishing
+derivative of the auxiliary function.
 *)
 
 theory Scaled_Bounded

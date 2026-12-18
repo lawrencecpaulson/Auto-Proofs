@@ -5,7 +5,6 @@ The public theorem `gelfond_schneider` is in
 [`Gelfond_Schneider.thy`](Gelfond_Schneider.thy). The same theory derives the
 principal complex-power and positive real-power corollaries.
 
-The proof is independent of the abandoned Baker two-logarithm development.
 [`ROOT`](../ROOT) selects the public theory and all its transitive imports in the
 `Gelfond_Schneider` session, with `quick_and_dirty = false`.
 
@@ -16,7 +15,7 @@ The proof is independent of the abandoned Baker two-logarithm development.
    `log_values` and `power_values` interfaces and connects them to
    `Hermite_Lindemann`.
    [`GS_Setup.thy`](GS_Setup.thy) turns an
-   algebraic counterexample into `gelfond_schneider_data`.
+   algebraic counterexample into an instance of `gs_normalized_data`.
    The `Algebraic`, `Auxiliary`, `Order`, `System`, `Vanishing`, `Matrix`, and
    `Scaled_Matrix` theories construct the exponential sum, prove its
    non-vanishing and derivative identities, and encode the required vanishing
@@ -53,15 +52,13 @@ The proof is independent of the abandoned Baker two-logarithm development.
    contradiction.
    [`Power_Basis_Norm_Direct.thy`](Power_Basis_Norm_Direct.thy)
    chooses the global parameters in the required order and exports
-   `no_gelfond_schneider_data_scaled`.
+   `normalized_data_contradiction`.
    [`Gelfond_Schneider.thy`](Gelfond_Schneider.thy) applies that result to
    discharge the counterexample and state the public theorem.
 
 `Direct`, `Arithmetic`, `Scaled_Bounded`, `Rho_Bounds`, and
 `Statement_Shell` supply the matrix construction and estimates used by the
-final contradiction. Earlier conditional target locales and their bridge
-theories were removed after the final proof was connected directly to the
-scaled-denominator contradiction.
+final contradiction.
 
 ## Reusable library sessions
 
@@ -88,8 +85,6 @@ With Isabelle2026 and a matching AFP development checkout, from the
 The main session generates its PDF document. The development imports the
 `HOL-New_Algebra` session bundled with Isabelle2026.
 
-The local `Mathlib-GelfondSchneider`, `Mathlib-Numbertheory`, and
-`Transcendental` directories contain ignored Lean reference copies; they
-are not build dependencies. Their split proof suggested parts of the
-auxiliary-function and number-field architecture, while the Isabelle proof
-uses the power-basis and controlled-denominator route described above.
+The auxiliary-function and number-field constructions draw on the Lean
+developments `Mathlib-GelfondSchneider`, `Mathlib-Numbertheory`, and
+`Transcendental`.

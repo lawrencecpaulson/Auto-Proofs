@@ -1,9 +1,8 @@
 (*  Title:      Gelfond_Schneider/Power_Basis_Field_Norm.thy
-    Author:     OpenAI Codex
 
-Absolute field-norm style constructions for the finite normal Galois power-basis
-setup. This packages the product of all Galois conjugates into a reusable
-object for the remaining quantitative Gelfond-Schneider bounds.
+The field norm is the product of the Galois conjugates. Its absolute value
+is at least one for a nonzero algebraic integer. An upper bound uses the
+absolute value at one embedding and the house to bound the other factors.
 *)
 
 theory Power_Basis_Field_Norm

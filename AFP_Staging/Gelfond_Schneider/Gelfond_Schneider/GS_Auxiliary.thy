@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/GS_Auxiliary.thy
-    Author:     OpenAI Codex
 
 Generic auxiliary-function infrastructure for Gelfond-Schneider. 
 This packages (1) finite exponential sums; (2) the derivative

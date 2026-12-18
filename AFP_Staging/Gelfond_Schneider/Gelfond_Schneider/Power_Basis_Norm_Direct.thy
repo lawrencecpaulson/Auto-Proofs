@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Power_Basis_Norm_Direct.thy
-    Author:     OpenAI Codex
 
 Instantiates the scaled-denominator power-basis contradiction for the
 primitive normal common field.

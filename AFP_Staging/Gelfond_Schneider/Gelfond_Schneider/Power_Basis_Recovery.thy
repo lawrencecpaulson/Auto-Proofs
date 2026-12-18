@@ -1,10 +1,8 @@
 (*  Title:      Gelfond_Schneider/Power_Basis_Recovery.thy
-    Author:     OpenAI Codex
 
-Lagrange-interpolation recovery for the indexed Galois power basis.  This
-provides the qualitative biorthogonality data needed by the finite-embedding
-contradiction layers without yet addressing the quantitative inverse-matrix
-bounds.
+Lagrange interpolation recovers power-basis coordinates from values at the
+embeddings. The coefficients of the Lagrange basis polynomials are the
+entries of the inverse basis matrix.
 *)
 
 theory Power_Basis_Recovery

@@ -1,5 +1,4 @@
 (*  Title:      Finite_Embedding_Bounds/Finite_Embedding_House.thy
-    Author:     OpenAI Codex
 
 *)
 

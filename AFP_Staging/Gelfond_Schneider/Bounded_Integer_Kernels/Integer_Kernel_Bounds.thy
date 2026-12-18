@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Integer_Kernels/Integer_Kernel_Bounds.thy
-    Author:     OpenAI Codex
 *)
 
 section \<open>Quantitative nonzero integer kernel vectors for underdetermined matrices\<close>

@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/GS_Matrix.thy
-    Author:     OpenAI Codex
 
 Matrix packaging for the indexed Gelfond-Schneider linear system. This gives
 an AFP-matrix representation of the derivative-vanishing constraints and

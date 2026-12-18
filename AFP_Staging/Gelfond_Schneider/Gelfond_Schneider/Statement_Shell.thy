@@ -1,10 +1,8 @@
 (*  Title:      Gelfond_Schneider/Statement_Shell.thy
-    Author:     OpenAI Codex
 
-Arithmetic shell for the final standalone Gelfond-Schneider contradiction.
-This ports the outer `q`-choice bookkeeping from Lean's `statement` theorem,
-leaving only the concrete analytic bounds on the distinguished quantity `rho`
-as the remaining gap.
+The choice of the grid parameter q makes the upper bounds on the absolute
+norm and its reciprocal incompatible. The choice follows the statement
+theorem in the Lean proof.
 *)
 
 theory Statement_Shell

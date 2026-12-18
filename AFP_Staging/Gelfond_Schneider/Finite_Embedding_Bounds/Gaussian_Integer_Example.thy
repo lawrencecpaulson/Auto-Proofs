@@ -1,5 +1,4 @@
 (*  Title:      Finite_Embedding_Bounds/Gaussian_Integer_Example.thy
-    Author:     OpenAI Codex
 *)
 
 theory Gaussian_Integer_Example

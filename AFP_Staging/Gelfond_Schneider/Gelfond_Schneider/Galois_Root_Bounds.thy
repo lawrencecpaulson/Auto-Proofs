@@ -1,5 +1,4 @@
 (*  Title:      Gelfond_Schneider/Galois_Root_Bounds.thy
-    Author:     OpenAI Codex
 
 Root-bound transfer for algebraic integers inside finite Galois extensions of
 the rational subfield. This is a standalone bridge from "all Galois images of

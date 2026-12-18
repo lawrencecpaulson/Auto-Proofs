@@ -1,12 +1,8 @@
 (*  Title:      Gelfond_Schneider/Scaled_Matrix.thy
-    Author:     OpenAI Codex
 
-Row-scaled matrix packaging for the indexed Gelfond-Schneider linear system.
-This targets the scaling already used in the arithmetic layer: each row is
-multiplied by a nonzero integer depending on the derivative order at that
-interpolation node. The resulting matrix has the same kernel constraints for
-vanishing/min-order purposes, while matching the later quantitative scaling
-more closely than the raw system matrix.
+Multiplying each row by a nonzero integer clears the denominators in that
+row and preserves the kernel. The row multiplier depends on the order of
+the derivative at the interpolation node.
 *)
 
 theory Scaled_Matrix

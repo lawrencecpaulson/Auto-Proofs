@@ -1,9 +1,8 @@
 (*  Title:      Gelfond_Schneider/GS_Order.thy
-    Author:     OpenAI Codex
 
-Analytic order infrastructure for the standalone Gelfond-Schneider port.
-This translates the Lean `analyticOrderAt` layer into Isabelle's native
-`zorder`/`zor_poly` API for the auxiliary exponential sum.
+The order of vanishing of the auxiliary exponential sum at its interpolation
+nodes, expressed using zorder and zor_poly. This is the counterpart of
+analyticOrderAt in the Lean proof.
 *)
 
 theory GS_Order

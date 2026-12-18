@@ -1,9 +1,8 @@
 (*  Title:      Gelfond_Schneider/Rho_Bounds.thy
-    Author:     OpenAI Codex
 
-Bridge from the existing row-scaled witness package to the final q-choice growth
-contradiction. This isolates the remaining Lean port to proving quantitative
-bounds on the distinguished scalar rho.
+Growth estimates for the scaled derivative value rho. The bound at the
+distinguished embedding combines with the house bound for the other
+conjugates to give the exponent in the norm estimate.
 *)
 
 theory Rho_Bounds

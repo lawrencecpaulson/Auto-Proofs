@@ -1,10 +1,7 @@
 (*  Title:      Gelfond_Schneider/GS_Algebraic.thy
-    Author:     OpenAI Codex
 
-The first algebraic coefficient layer for the standalone Gelfond-Schneider
-port. This mirrors the part of the Lean development where the basic auxiliary
-function coefficients are expressed and their denominators are cleared by a
-uniform integer scale.
+The coefficients of the auxiliary linear system are algebraic. An explicit
+integer multiplier clears their denominators.
 *)
 
 theory GS_Algebraic
