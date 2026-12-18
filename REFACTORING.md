@@ -18,7 +18,7 @@ Remove ugly line breaks that don't respect the structure of the expression and b
 
 ## Eliminating needless proofs
 
-A typical development will have either (1) a headline result and perhaps corollaries of that result or (2) a library of useful results. Use `proposition` or `theorem` for end results and `lemma` for supporting facts when that distinction clarifies the presentation. Delete or inline unreferenced internal results that have no clear independent use; retain useful statements regardless of whether the theory file calls them lemmas, propositions, or theorems.
+A typical development will have either (1) a headline result and perhaps corollaries of that result or (2) a library of useful results. Use `proposition` or `theorem` for end results and `lemma` for supporting facts when that distinction clarifies the presentation. Delete or inline unreferenced internal results that have no clear independent use; retain useful statements regardless of whether the theory file calls them lemmas, propositions, or theorems. You can use `unused_thms` to list all theorems proved in a theory and not used.
 
 Within an individual proof, facts that do not take part in the conclusion should be deleted. 
 
