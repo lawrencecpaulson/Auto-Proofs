@@ -773,13 +773,28 @@ locale C2_halfspace_atlas =
       (\<forall>x\<in>U \<inter> C i. from_chart i x \<in> D j \<longrightarrow> F x = to_chart j (from_chart i x))"
 begin
 
-lemma local_transition_extensions_inverse:
-  assumes i: "i \<in> I" and j: "j \<in> I"
-    and y: "y \<in> boundary_overlap i j"
-  shows "\<exists>U V F G. Ck_on 2 F U \<and> (0,y) \<in> U \<and> Ck_on 2 G V \<and>
+definition boundary_transition_extension where
+  "boundary_transition_extension i j y U V F G \<longleftrightarrow>
+    Ck_on 2 F U \<and> (0,y) \<in> U \<and> Ck_on 2 G V \<and>
     (\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
       F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x) \<and>
     (\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0) \<and> (\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0)"
+
+lemma boundary_transition_extensionD:
+  assumes "boundary_transition_extension i j y U V F G"
+  shows "Ck_on 2 F U"
+    and "(0,y) \<in> U"
+    and "Ck_on 2 G V"
+    and "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
+        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
+    and "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
+    and "\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0"
+  using assms unfolding boundary_transition_extension_def by blast+
+
+lemma local_transition_extensions_inverse:
+  assumes i: "i \<in> I" and j: "j \<in> I"
+    and y: "y \<in> boundary_overlap i j"
+  shows "\<exists>U V F G. boundary_transition_extension i j y U V F G"
 proof -
   let ?x = "(0,y)"
   have xij: "?x \<in> coordinate_overlap i j"
@@ -884,7 +899,7 @@ proof -
         [OF j i qji \<open>fst q = 0\<close>] by simp
   qed
   ultimately show ?thesis
-    using C2U \<open>?x \<in> ?U\<close> C2V by blast
+    using C2U \<open>?x \<in> ?U\<close> C2V unfolding boundary_transition_extension_def by blast
 qed
 
 lemma boundary_transition_C2:
@@ -1001,16 +1016,16 @@ qed
 lemma boundary_coefficient_transition_for_extensions:
   assumes "i \<in> I" and "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-    and C2F: "Ck_on 2 F U"
-    and xU: "(0,y) \<in> U"
-    and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
-        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
-    and faceF: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
-    and faceG: "\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0"
+    and ext: "boundary_transition_extension i j y U V F G"
   shows "product_boundary_coeff (product_pull_near_top F G A) y =
     pull_top (boundary_transition i j) (product_boundary_coeff A) y"
 proof -
+  note C2F = boundary_transition_extensionD(1)[OF ext]
+    and xU = boundary_transition_extensionD(2)[OF ext]
+    and C2G = boundary_transition_extensionD(3)[OF ext]
+    and local = boundary_transition_extensionD(4)[OF ext]
+    and faceF = boundary_transition_extensionD(5)[OF ext]
+    and faceG = boundary_transition_extensionD(6)[OF ext]
   have "open U" by (rule Ck_on_open[OF C2F])
   have "open V" by (rule Ck_on_open[OF C2G])
   have "(0,y) \<in> closed_halfspace"
@@ -1064,13 +1079,13 @@ lemma positive_boundary_transition:
     and y: "y \<in> boundary_overlap i j"
   shows "0 < eucl.det (frechet_derivative (boundary_transition i j) (at y))"
 proof -
-  obtain U V F G where C2F: "Ck_on 2 F U"
-    and xU: "(0,y) \<in> U"
-    and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
-        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
-    and face: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
+  obtain U V F G where ext: "boundary_transition_extension i j y U V F G"
     using local_transition_extensions_inverse[OF assms] by blast
+  note C2F = boundary_transition_extensionD(1)[OF ext]
+    and xU = boundary_transition_extensionD(2)[OF ext]
+    and C2G = boundary_transition_extensionD(3)[OF ext]
+    and local = boundary_transition_extensionD(4)[OF ext]
+    and face = boundary_transition_extensionD(5)[OF ext]
   have positive: "0 < eucl.det (frechet_derivative F (at (0,y)))"
     by (rule positive_coordinate_extension [OF assms C2F xU]) (use local in auto)
   have face_pos: "0 < eucl.det (frechet_derivative (\<lambda>z. snd (F (0,z))) (at y))"

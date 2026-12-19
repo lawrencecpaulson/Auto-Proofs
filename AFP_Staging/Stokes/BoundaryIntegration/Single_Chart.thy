@@ -454,13 +454,8 @@ theorem Stokes_chart_supported_near_top_C1:
     and K_chart: "K \<subseteq> D i"
     and support: "near_top_form_support A \<subseteq> K"
     and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_P: "continuous_on (C i)
-      (case_prod (product_normal_derivative (A i)))"
-    and cont_Q: "\<And>b. b \<in> Basis \<Longrightarrow>
-        continuous_on (C i) (case_prod (product_tangential_derivative (A i) b))"
+    and pull: "near_top_pull_compatible A"
+    and derivs: "continuous_near_top_derivatives_on (C i) (A i)"
     and body_coeff: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<inter> open_halfspace \<Longrightarrow> body j x =
         product_exterior_top (A j) x"
     and body_coeff_i: "\<And>x. x \<in> C i \<Longrightarrow> body i x = product_exterior_top (A i) x"
@@ -468,6 +463,8 @@ theorem Stokes_chart_supported_near_top_C1:
         product_boundary_coeff (A j) y"
   shows "integral_body_single_top body = integral_boundary_single_top edge"
 proof -
+  note cont_P = continuous_near_top_derivatives_onD(1)[OF derivs]
+    and cont_Q = continuous_near_top_derivatives_onD(2)[OF derivs]
   let ?Kc = "to_chart i ` K"
   have "K \<subseteq> M"
     using K_chart domain_subset_carrier[OF i] by auto
@@ -549,13 +546,8 @@ corollary Stokes_chart_supported_form_C1:
     and "K \<subseteq> D i"
     and "near_top_form_support A \<subseteq> K"
     and "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and "continuous_on (C i)
-      (case_prod (product_normal_derivative (A i)))"
-    and "\<And>b. b \<in> Basis \<Longrightarrow>
-        continuous_on (C i) (case_prod (product_tangential_derivative (A i) b))"
+    and "near_top_pull_compatible A"
+    and "continuous_near_top_derivatives_on (C i) (A i)"
   shows "integral_body_single_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_single_top (\<lambda>j y. product_boundary_coeff (A j) y)"
   by (rule Stokes_chart_supported_near_top_C1
@@ -569,13 +561,8 @@ corollary Stokes_chart_supported_form_boundary_top_C1:
     and "K \<subseteq> D i"
     and support: "near_top_form_support A \<subseteq> K"
     and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and "continuous_on (C i)
-      (case_prod (product_normal_derivative (A i)))"
-    and "\<And>b. b \<in> Basis \<Longrightarrow>
-        continuous_on (C i) (case_prod (product_tangential_derivative (A i) b))"
+    and pull: "near_top_pull_compatible A"
+    and "continuous_near_top_derivatives_on (C i) (A i)"
   shows "integral_body_single_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)" (is "?lhs = _")
 proof -
@@ -608,17 +595,13 @@ theorem Stokes_chart_supported_form_integrals_C1:
     and compact: "compact K"
     and K_chart: "K \<subseteq> D i"
     and support: "near_top_form_support A \<subseteq> K"
-    and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_P: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (A j)))"
-    and cont_Q: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_tangential_derivative (A j) b))"
+    and pull: "near_top_pull_compatible A"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (A j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)"
 proof -
+  note dA = near_top_regular_differentiable[OF regular]
+    and derivs = near_top_regular_onD(2)[OF regular]
   let ?body = "\<lambda>j x. product_exterior_top (A j) x"
   let ?edge = "\<lambda>j y. product_boundary_coeff (A j) y"
   have body_support: "body_form_support ?body \<subseteq> K"
@@ -628,7 +611,7 @@ proof -
       [OF pull]) (use dA in auto)
   have body_cont: "\<And>j. j \<in> I \<Longrightarrow> continuous_on (C j) (?body j)"
     by (rule product_exterior_top_continuous_on)
-       (use cont_P cont_Q in auto)
+       (use continuous_near_top_derivatives_onD[OF derivs] in auto)
   have "?body i absolutely_integrable_on C i"
     by (rule body_chart_coeff_absolutely_integrable
       [OF i compact K_chart body_support body_cont[OF i]])
@@ -639,7 +622,7 @@ proof -
       [OF body_chart body_compatible body_cont])
   moreover have "integral_body_single_top ?body = integral_boundary_top ?edge"
     by (rule Stokes_chart_supported_form_boundary_top_C1
-      [OF i compact K_chart support dA pull cont_P[OF i] cont_Q[OF i]])
+      [OF i compact K_chart support dA pull derivs[OF i]])
   ultimately show ?thesis by simp
 qed
 

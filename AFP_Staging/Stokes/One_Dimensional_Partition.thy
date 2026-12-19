@@ -255,9 +255,7 @@ proof -
     have le_one_\<rho>: "?\<rho> p \<le> 1" for p
       using le_one[of "to_chart i p"] by auto
     show thesis
-      by (rule that[where \<rho>="?\<rho>" and L="?L" and g=g])
-         (use smooth \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK
-           nonneg_\<rho> le_one_\<rho> in auto)
+      by (rule that[OF smooth _ \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK nonneg_\<rho> le_one_\<rho>]) simp
   qed
 qed
 
@@ -297,7 +295,7 @@ proof -
       by (rule chartwise_C1_scalar_of_local_cutoff
         [OF \<open>i \<in> I\<close> smooth \<rho> \<open>closed L\<close> LD support])
     show thesis
-      by (rule that[where \<rho>=\<rho> and L=L])
+      by (rule that[of \<rho> L])
          (use cont C1 \<open>compact L\<close> LD support one
            nonneg le_one in auto)
   qed

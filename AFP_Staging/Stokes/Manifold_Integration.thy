@@ -567,58 +567,60 @@ proof -
   finally show ?thesis using right by simp
 qed
 
+definition chart_partition_on ::
+    "'a set \<Rightarrow> (('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> ('a, 'e) chart set \<Rightarrow> bool" where
+  "chart_partition_on S \<phi> F \<longleftrightarrow> finite F \<and> F \<subseteq> oriented_charts \<and>
+    (\<forall>p\<in>S. (\<Sum>c\<in>F. \<phi> c p) = 1) \<and> (\<forall>c\<in>F. diff_fun k charts (\<phi> c)) \<and>
+    (\<forall>c\<in>F. csupport_on carrier (\<phi> c) \<inter> carrier \<subseteq> domain c)"
+
+lemma chart_partition_onD:
+  assumes "chart_partition_on S \<phi> F"
+  shows "finite F" "F \<subseteq> oriented_charts"
+    and "p \<in> S \<Longrightarrow> (\<Sum>c\<in>F. \<phi> c p) = 1"
+    and "c \<in> F \<Longrightarrow> diff_fun k charts (\<phi> c)"
+    and "c \<in> F \<Longrightarrow> csupport_on carrier (\<phi> c) \<inter> carrier \<subseteq> domain c"
+  using assms unfolding chart_partition_on_def by auto
+
 theorem chart_partition_integral_independent_smooth:
   assumes compatible: "top_coeff_compatible \<alpha>"
     and "compact K"
     and Kcarrier: "K \<subseteq> carrier"
     and support: "top_form_support \<alpha> \<subseteq> K"
     and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
-    and "finite F" and "finite G"
-    and F: "F \<subseteq> oriented_charts"
-    and G: "G \<subseteq> oriented_charts"
-    and unityF: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>c\<in>F. \<phi> c p) = 1"
-    and unityG: "\<And>p. p \<in> top_form_support \<alpha> \<Longrightarrow> (\<Sum>d\<in>G. \<psi> d p) = 1"
-    and diffF: "\<And>c. c \<in> F \<Longrightarrow> diff_fun k charts (\<phi> c)"
-    and diffG: "\<And>d. d \<in> G \<Longrightarrow> diff_fun k charts (\<psi> d)"
-    and locF: "\<And>c. c \<in> F \<Longrightarrow> csupport_on carrier (\<phi> c) \<inter> carrier \<subseteq> domain c"
-    and locG: "\<And>d. d \<in> G \<Longrightarrow> csupport_on carrier (\<psi> d) \<inter> carrier \<subseteq> domain d"
+    and partF: "chart_partition_on (top_form_support \<alpha>) \<phi> F"
+    and partG: "chart_partition_on (top_form_support \<alpha>) \<psi> G"
+  notes F = chart_partition_onD[OF partF] and G = chart_partition_onD[OF partG]
   shows "chart_partition_integral \<alpha> \<phi> F = chart_partition_integral \<alpha> \<psi> G"
 proof (rule chart_partition_integral_independent
-    [OF compatible \<open>finite F\<close> \<open>finite G\<close> F G unityF unityG])
+    [OF compatible F(1) G(1) F(2) G(2) F(3) G(3)])
   show "\<And>c p. c \<in> F \<Longrightarrow> p \<in> carrier \<Longrightarrow> \<phi> c p \<noteq> 0 \<Longrightarrow> p \<in> domain c"
-    using locF
+    using F(5)
     by (auto simp: csupport_on_def support_on_def intro: in_closureI)
   show "\<And>d p. d \<in> G \<Longrightarrow> p \<in> carrier \<Longrightarrow> \<psi> d p \<noteq> 0 \<Longrightarrow> p \<in> domain d"
-    using locG
+    using G(5)
     by (auto simp: csupport_on_def support_on_def intro: in_closureI)
   fix c d
   assume c: "c \<in> F" and d: "d \<in> G"
   have diff: "diff_fun k charts (\<lambda>p. \<phi> c p * \<psi> d p)"
-    using diff_fun_times[OF diffF[OF c] diffG[OF d]]
+    using diff_fun_times[OF F(4)[OF c] G(4)[OF d]]
     by (simp add: times_fun_def)
   have loc_c: "K \<inter> csupport_on carrier (\<lambda>p. \<phi> c p * \<psi> d p) \<subseteq> domain c"
     using csupport_on_mono[of carrier
-      "\<lambda>p. \<phi> c p * \<psi> d p" "\<phi> c"] locF[OF c] Kcarrier
+      "\<lambda>p. \<phi> c p * \<psi> d p" "\<phi> c"] F(5)[OF c] Kcarrier
     by auto
   have loc_d: "K \<inter> csupport_on carrier (\<lambda>p. \<phi> c p * \<psi> d p) \<subseteq> domain d"
     using csupport_on_mono[of carrier
-      "\<lambda>p. \<phi> c p * \<psi> d p" "\<psi> d"] locG[OF d] Kcarrier
+      "\<lambda>p. \<phi> c p * \<psi> d p" "\<psi> d"] G(5)[OF d] Kcarrier
     by auto
   show "weight_top_coeff (\<lambda>p. \<phi> c p * \<psi> d p) \<alpha> c absolutely_integrable_on codomain c"
     by (rule chart_weight_absolutely_integrable
-      [OF subsetD[OF F c] compatible \<open>compact K\<close> Kcarrier support
-        coeff_cont[OF subsetD[OF F c]] diff loc_c])
+      [OF subsetD[OF F(2) c] compatible \<open>compact K\<close> Kcarrier support
+        coeff_cont[OF subsetD[OF F(2) c]] diff loc_c])
   show "weight_top_coeff (\<lambda>p. \<phi> c p * \<psi> d p) \<alpha> d absolutely_integrable_on codomain d"
     by (rule chart_weight_absolutely_integrable
-      [OF subsetD[OF G d] compatible \<open>compact K\<close> Kcarrier support
-        coeff_cont[OF subsetD[OF G d]] diff loc_d])
+      [OF subsetD[OF G(2) d] compatible \<open>compact K\<close> Kcarrier support
+        coeff_cont[OF subsetD[OF G(2) d]] diff loc_d])
 qed
-
-definition chart_partition_on ::
-    "'a set \<Rightarrow> (('a, 'e) chart \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> ('a, 'e) chart set \<Rightarrow> bool" where
-  "chart_partition_on S \<phi> F \<longleftrightarrow> finite F \<and> F \<subseteq> oriented_charts \<and>
-    (\<forall>p\<in>S. (\<Sum>c\<in>F. \<phi> c p) = 1) \<and> (\<forall>c\<in>F. diff_fun k charts (\<phi> c)) \<and>
-    (\<forall>c\<in>F. csupport_on carrier (\<phi> c) \<inter> carrier \<subseteq> domain c)"
 
 lemma oriented_compact_partition:
   assumes "compact K" "K \<subseteq> carrier"
@@ -643,20 +645,8 @@ definition admissible_top_partition where
 lemmas admissible_top_partition_iff = admissible_top_partition_def[unfolded chart_partition_on_def]
 lemmas admissible_top_partition_exists = oriented_partition_for_support[folded admissible_top_partition_def]
 
-lemma admissible_top_partition_integral_unique:
-  assumes compatible: "top_coeff_compatible \<alpha>"
-    and "compact K"
-    and "K \<subseteq> carrier"
-    and support: "top_form_support \<alpha> \<subseteq> K"
-    and coeff_cont: "\<And>c. c \<in> oriented_charts \<Longrightarrow> continuous_on (codomain c) (\<alpha> c)"
-    and \<phi>: "admissible_top_partition \<alpha> \<phi> F"
-    and \<psi>: "admissible_top_partition \<alpha> \<psi> G"
-  shows "chart_partition_integral \<alpha> \<phi> F = chart_partition_integral \<alpha> \<psi> G"
-  using \<phi> \<psi>
-  unfolding admissible_top_partition_iff
-  by (intro chart_partition_integral_independent_smooth
-    [OF compatible \<open>compact K\<close> \<open>K \<subseteq> carrier\<close> support coeff_cont])
-     auto
+lemmas admissible_top_partition_integral_unique =
+  chart_partition_integral_independent_smooth[folded admissible_top_partition_def]
 
 definition has_top_integral where
   "has_top_integral \<alpha> v \<longleftrightarrow>

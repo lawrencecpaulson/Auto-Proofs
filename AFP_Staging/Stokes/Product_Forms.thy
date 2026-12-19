@@ -200,6 +200,33 @@ definition product_tangential_derivative ::
   where "product_tangential_derivative A b t y =
     - (snd (frechet_derivative A (at (t,y)) (0,b)) \<bullet> b)"
 
+definition continuous_near_top_derivatives_on where
+  "continuous_near_top_derivatives_on U A \<longleftrightarrow>
+    continuous_on U (case_prod (product_normal_derivative A)) \<and>
+    (\<forall>b\<in>Basis. continuous_on U (case_prod (product_tangential_derivative A b)))"
+
+definition near_top_regular_on where
+  "near_top_regular_on U A \<longleftrightarrow>
+    (\<forall>x\<in>U. A differentiable (at x)) \<and> continuous_near_top_derivatives_on U A"
+
+lemma near_top_regular_onD:
+  assumes "near_top_regular_on U A"
+  shows "x \<in> U \<Longrightarrow> A differentiable (at x)"
+    and "continuous_near_top_derivatives_on U A"
+  using assms unfolding near_top_regular_on_def by auto
+
+lemma continuous_near_top_derivatives_onD:
+  assumes "continuous_near_top_derivatives_on U A"
+  shows "continuous_on U (case_prod (product_normal_derivative A))"
+    and "b \<in> Basis \<Longrightarrow> continuous_on U (case_prod (product_tangential_derivative A b))"
+  using assms unfolding continuous_near_top_derivatives_on_def by auto
+
+lemmas near_top_regular_differentiable = near_top_regular_onD(1)
+lemmas near_top_regular_normal_continuous =
+  continuous_near_top_derivatives_onD(1)[OF near_top_regular_onD(2)]
+lemmas near_top_regular_tangential_continuous =
+  continuous_near_top_derivatives_onD(2)[OF near_top_regular_onD(2)]
+
 definition product_restrict_near_top ::
     "(real \<times> 'a::euclidean_space) set \<Rightarrow>
       (real \<times> 'a \<Rightarrow> real \<times> 'a) \<Rightarrow> real \<times> 'a \<Rightarrow> real \<times> 'a"

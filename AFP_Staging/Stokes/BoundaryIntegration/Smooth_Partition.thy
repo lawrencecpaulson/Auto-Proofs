@@ -282,8 +282,7 @@ proof -
     have \<rho>: "0 \<le> ?\<rho> p" "?\<rho> p \<le> 1" for p
       using nonneg le_one by auto
     show thesis
-      by (rule that[where \<rho>="?\<rho>"])
-         (use smooth \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK \<rho> in auto)
+      by (rule that[OF smooth _ \<open>compact ?L\<close> \<open>?L \<subseteq> D i\<close> support oneK \<rho>]) simp
   qed
 qed
 

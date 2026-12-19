@@ -411,29 +411,38 @@ locale scalar_partition_algebra =
     and smooth_mult: "\<And>f g. smooth f \<Longrightarrow> smooth g \<Longrightarrow> smooth (\<lambda>p. f p * g p)"
 begin
 
+definition cutoff_decomposition where
+  "cutoff_decomposition X F r \<phi> \<longleftrightarrow>
+    (\<forall>i\<in>F. smooth (\<phi> i) \<and> continuous_on X (\<phi> i) \<and>
+       (\<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> r i p \<noteq> (0::real)) \<and> (\<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1)) \<and>
+    (\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - r i p)))"
+
+lemma cutoff_decompositionD:
+  assumes "cutoff_decomposition X F r \<phi>"
+  shows "i \<in> F \<Longrightarrow> smooth (\<phi> i)"
+    and "i \<in> F \<Longrightarrow> continuous_on X (\<phi> i)"
+    and "i \<in> F \<Longrightarrow> \<phi> i p \<noteq> 0 \<Longrightarrow> r i p \<noteq> 0"
+    and "i \<in> F \<Longrightarrow> 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
+    and "(\<Sum>j\<in>F. \<phi> j p) = 1 - (\<Prod>j\<in>F. (1 - r j p))"
+  using assms unfolding cutoff_decomposition_def by auto
+
 lemma finite_C1_partition_from_cutoffs:
   fixes r :: "'i \<Rightarrow> 'a \<Rightarrow> real"
     and X :: "'a set"
   assumes "finite F"
     and "\<And>i. i \<in> F \<Longrightarrow> smooth (r i)"
     and "\<And>i p. i \<in> F \<Longrightarrow> 0 \<le> r i p \<and> r i p \<le> 1"
-    and "\<And>i. i \<in> F \<Longrightarrow> continuous_on X (r i)" (*FIXME: should the conclusion formula be defined as a predicate?*)
-  shows "\<exists>\<phi>. (\<forall>i\<in>F. smooth (\<phi> i)) \<and> (\<forall>i\<in>F. continuous_on X (\<phi> i)) \<and>
-    (\<forall>i\<in>F. \<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> r i p \<noteq> 0) \<and> (\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1) \<and>
-    (\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - r i p)))"
+    and "\<And>i. i \<in> F \<Longrightarrow> continuous_on X (r i)"
+  shows "\<exists>\<phi>. cutoff_decomposition X F r \<phi>"
   using assms
 proof (induction F rule: finite_induct)
   case empty
-  show ?case
-    by simp
+  show ?case by (simp add: cutoff_decomposition_def)
 next
   case (insert i F)
-  obtain \<psi> where \<psi>_smooth: "\<forall>j\<in>F. smooth (\<psi> j)"
-    and \<psi>_cont: "\<forall>j\<in>F. continuous_on X (\<psi> j)"
-    and \<psi>_support: "\<forall>j\<in>F. \<forall>p. \<psi> j p \<noteq> 0 \<longrightarrow> r j p \<noteq> 0"
-    and \<psi>_bounds: "\<forall>j\<in>F. \<forall>p. 0 \<le> \<psi> j p \<and> \<psi> j p \<le> 1"
-    and \<psi>_sum: "\<forall>p. (\<Sum>j\<in>F. \<psi> j p) = 1 - (\<Prod>j\<in>F. (1 - r j p))"
+  obtain \<psi> where decomp: "cutoff_decomposition X F r \<psi>"
     using insert by auto
+  note weights = cutoff_decompositionD[OF decomp]
   let ?\<phi> = "\<lambda>j p. if j = i then r i p else (1 - r i p) * \<psi> j p"
   have one_minus: "smooth (\<lambda>p. 1 - r i p)"
     using smooth_sub[OF smooth_const] insert.prems by blast
@@ -444,7 +453,7 @@ next
   next
     case False
     with that have "j \<in> F" by auto
-    with \<psi>_smooth show ?thesis
+    with weights(1) show ?thesis
       using False
       by (simp add: smooth_mult[OF one_minus])
   qed
@@ -455,17 +464,17 @@ next
   next
     case False
     have "j \<in> F" using that False by auto
-    with \<psi>_cont False insert.prems show ?thesis
+    with weights(2) False insert.prems show ?thesis
       by (auto intro!: continuous_intros)
   qed
   have support: "?\<phi> j p \<noteq> 0 \<Longrightarrow> r j p \<noteq> 0" if "j \<in> insert i F" for j p
   proof -
     assume "?\<phi> j p \<noteq> 0"
     then show "r j p \<noteq> 0"
-      using \<psi>_support that by (metis insert_iff mult_eq_0_iff)
+      using weights(3) that by (metis insert_iff mult_eq_0_iff)
   qed
   have bounds_\<phi>: "0 \<le> ?\<phi> j p \<and> ?\<phi> j p \<le> 1" if "j \<in> insert i F" for j p
-    using that insert.prems \<psi>_bounds
+    using that insert.prems weights(4)
     by (smt (verit) insert_iff mult_le_one mult_nonneg_nonneg)
   have formula: "(\<Sum>j\<in>insert i F. ?\<phi> j p) = 1 - (\<Prod>j\<in>insert i F. (1 - r j p))" for p
   proof -
@@ -473,7 +482,7 @@ next
       by (rule sum.cong)
         (use \<open>i \<notin> F\<close> in auto)
     have IH_eq: "(\<Sum>j\<in>F. \<psi> j p) = 1 - (\<Prod>j\<in>F. (1 - r j p))"
-      using \<psi>_sum by auto
+      by (rule weights(5))
     have "(\<Sum>j\<in>insert i F. ?\<phi> j p) = r i p + (1 - r i p) * (\<Sum>j\<in>F. \<psi> j p)"
       using insert.hyps eqF
       by (simp add: sum_distrib_left)
@@ -485,7 +494,7 @@ next
   qed
   show ?case
     by (rule exI[where x="?\<phi>"])
-      (use C1_\<phi> cont_\<phi> support bounds_\<phi> formula in auto)
+      (use C1_\<phi> cont_\<phi> support bounds_\<phi> formula in \<open>auto simp: cutoff_decomposition_def\<close>)
 qed
 
 lemma finite_C1_chart_partition:
@@ -511,15 +520,10 @@ proof -
     using data[OF that] by simp
   have boundsr: "0 \<le> r i p \<and> r i p \<le> 1" if "i \<in> F" for i p
     using data[OF that] by simp
-  obtain \<phi> where
-      \<phi>_smooth: "\<forall>i\<in>F. smooth (\<phi> i)"
-    and \<phi>_cont: "\<forall>i\<in>F. continuous_on X (\<phi> i)"
-    and \<phi>_support: "\<forall>i\<in>F. \<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> r i p \<noteq> 0"
-    and \<phi>_bounds: "\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1"
-    and \<phi>_sum: "\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - r i p))"
-    by (rule exE[OF finite_C1_partition_from_cutoffs
-      [where F=F and r=r and X=X, OF \<open>finite F\<close> C1r boundsr contr]])
-       auto
+  obtain \<phi> where decomp: "cutoff_decomposition X F r \<phi>"
+    using finite_C1_partition_from_cutoffs[where F=F and X=X and r=r,
+        OF \<open>finite F\<close> C1r boundsr contr] by blast
+  note weights = cutoff_decompositionD[OF decomp]
   have unity: "(\<Sum>i\<in>F. \<phi> i p) = 1" if "p \<in> K" for p
   proof -
     obtain i where "i \<in> F" "p \<in> Q i"
@@ -528,19 +532,19 @@ proof -
       using data[OF \<open>i \<in> F\<close>] \<open>p \<in> Q i\<close> by auto
     have "(\<Prod>j\<in>F. (1 - r j p)) = 0"
       using \<open>i \<in> F\<close> \<open>r i p = 1\<close> \<open>finite F\<close> by fastforce
-    with \<phi>_sum show ?thesis by auto
+    with weights(5)[of p] show ?thesis by simp
   qed
   have local: "\<exists>L. closed L \<and> {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> E i"
     if "i \<in> F" for i
   proof -
     have "\<phi> i p \<noteq> 0 \<Longrightarrow> r i p \<noteq> 0" for p
-      using \<phi>_support that by auto
+      by (rule weights(3)[OF that])
     then show ?thesis
       using data[OF that] by force
   qed
   show thesis
-    by (rule that[where \<phi>="\<phi>"])
-       (use \<phi>_smooth \<phi>_cont \<phi>_bounds unity local in auto)
+    by (rule that[of \<phi>])
+       (use weights(1,2,4) unity local in auto)
 qed
 
 end

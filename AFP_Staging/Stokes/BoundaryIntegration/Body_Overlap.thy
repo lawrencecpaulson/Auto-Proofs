@@ -37,6 +37,16 @@ qed
 definition body_overlap :: "'i \<Rightarrow> 'i \<Rightarrow> (real \<times> 'e) set"
   where "body_overlap i j \<equiv> coordinate_overlap i j \<inter> open_halfspace"
 
+definition near_top_pull_compatible where
+  "near_top_pull_compatible A \<longleftrightarrow>
+    (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>x\<in>body_overlap i j.
+      A i x = product_pull_near_top (coordinate_transition i j) (coordinate_transition j i) (A j) x)"
+
+lemma near_top_pull_compatibleD:
+  assumes "near_top_pull_compatible A" "i \<in> I" "j \<in> I" "x \<in> body_overlap i j"
+  shows "A i x = product_pull_near_top (coordinate_transition i j) (coordinate_transition j i) (A j) x"
+  using assms unfolding near_top_pull_compatible_def by blast
+
 lemma body_overlap_open:
   assumes "i \<in> I" and "j \<in> I"
   shows "open (body_overlap i j)"

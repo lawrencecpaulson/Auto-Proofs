@@ -573,6 +573,21 @@ proof -
       [OF dr dA cDr cont_AQ])
 qed
 
+lemma reflected_weight_near_top_regular:
+  assumes C1: "chartwise_C1_scalar \<rho>" and j: "j \<in> I"
+    and regular: "near_top_regular_on (C j) (A j)"
+  shows "near_top_regular_on (C j) (reflected_weight_near_top \<rho> A j)"
+proof -
+  note dA = near_top_regular_differentiable[OF regular]
+  show ?thesis
+    unfolding near_top_regular_on_def continuous_near_top_derivatives_on_def
+    by (intro conjI ballI reflected_weight_near_top_differentiable[OF C1 j]
+          reflected_weight_near_top_normal_continuous[where A=A, OF C1 j dA]
+          reflected_weight_near_top_tangential_continuous[where A=A, OF C1 j dA])
+       (auto intro: dA near_top_regular_normal_continuous[OF regular]
+          near_top_regular_tangential_continuous[OF regular])
+qed
+
 lemma weight_near_top_support:
   "near_top_form_support (weight_near_top \<rho> A)
     \<subseteq> near_top_form_support A \<inter> {p\<in>M. \<rho> p \<noteq> 0}"
@@ -614,9 +629,7 @@ qed
 
 lemma weight_near_top_pull_compatible:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
+  assumes pull: "near_top_pull_compatible A"
     and "j \<in> I" and "k \<in> I"
     and x: "x \<in> body_overlap j k"
   shows "weight_near_top \<rho> A j x =
@@ -637,7 +650,7 @@ proof -
           (coordinate_transition j k) (coordinate_transition k j) (A k) x"
     by (simp add: family_eq product_pull_near_top_weight from_eq)
   show ?thesis
-    by (simp add: weight_near_top_def pull[OF \<open>j \<in> I\<close> \<open>k \<in> I\<close> x] weighted)
+    by (simp add: weight_near_top_def near_top_pull_compatibleD[OF pull \<open>j \<in> I\<close> \<open>k \<in> I\<close> x] weighted)
 qed
 
 lemma near_top_partition_sum:
@@ -989,17 +1002,14 @@ qed
 lemma extended_weight_pull_compatible:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
     and B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
+  assumes pull: "near_top_pull_compatible A"
     and eqB: "\<And>i j x. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j x =
         weight_near_top (\<phi> i) A j x"
     and "i \<in> F"
-    and j: "j \<in> I" and k: "k \<in> I"
-    and x: "x \<in> body_overlap j k"
-  shows "B i j x = product_pull_near_top
-      (coordinate_transition j k) (coordinate_transition k j) (B i k) x"
-proof -
+  shows "near_top_pull_compatible (B i)"
+proof (unfold near_top_pull_compatible_def, intro ballI)
+  fix j k x
+  assume j: "j \<in> I" and k: "k \<in> I" and x: "x \<in> body_overlap j k"
   let ?f = "coordinate_transition j k"
   let ?g = "coordinate_transition k j"
   have "x \<in> C j"
@@ -1015,7 +1025,7 @@ proof -
         product_pull_near_top ?f ?g (B i k) x"
     by (rule product_pull_near_top_cong_at)
        (use eqB[OF \<open>i \<in> F\<close> k \<open>?f x \<in> C k\<close>] in auto)
-  ultimately show ?thesis
+  ultimately show "B i j x = product_pull_near_top ?f ?g (B i k) x"
     using eqB[OF \<open>i \<in> F\<close> j \<open>x \<in> C j\<close>] by simp
 qed
 
@@ -1050,20 +1060,14 @@ lemma extended_weight_chart_stokes:
     and B :: "'i \<Rightarrow> 'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
   assumes "compact K"
     and support: "near_top_form_support A \<subseteq> K"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow> x \<in> body_overlap j k
-      \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
+    and pull: "near_top_pull_compatible A"
     and eqB: "\<And>h j x. h \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B h j x =
         weight_near_top (\<phi> h) A j x"
     and "i \<in> F" "i \<in> I"
     and "closed L"
     and local: "L \<subseteq> D i"
     and \<phi>_support: "{p\<in>M. \<phi> i p \<noteq> 0} \<subseteq> L"
-    and dB: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j differentiable (at x)"
-    and cont_P: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (B i j)))"
-    and cont_Q: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-      continuous_on (C j) (case_prod (product_tangential_derivative (B i j) b))"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (B i j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (B i j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (B i j) y)"
 proof -
@@ -1076,13 +1080,11 @@ proof -
   have support_i: "near_top_form_support (B i) \<subseteq> ?Ki"
     by (rule extended_weight_compact_chart_support(3)
       [OF \<open>compact K\<close> support eqB[OF \<open>i \<in> F\<close>] \<open>closed L\<close> local \<phi>_support])
-  have pull_i: "B i j x = product_pull_near_top
-      (coordinate_transition j k) (coordinate_transition k j) (B i k) x"
-    if "j \<in> I" and "k \<in> I" and "x \<in> body_overlap j k" for j k x
-    by (rule extended_weight_pull_compatible[OF pull eqB \<open>i \<in> F\<close> that])
+  have pull_i: "near_top_pull_compatible (B i)"
+    by (rule extended_weight_pull_compatible[OF pull eqB \<open>i \<in> F\<close>])
   show ?thesis
     by (rule Stokes_chart_supported_form_integrals_C1
-      [OF \<open>i \<in> I\<close> \<open>compact ?Ki\<close> \<open>?Ki \<subseteq> D i\<close> support_i dB pull_i cont_P cont_Q])
+      [OF \<open>i \<in> I\<close> \<open>compact ?Ki\<close> \<open>?Ki \<subseteq> D i\<close> support_i pull_i regular])
 qed
 
 theorem finite_stokes_gluing:
@@ -1143,24 +1145,20 @@ theorem global_stokes_with_weight_extensions:
     and "F \<subseteq> I"
     and unity: "\<And>p. p \<in> K \<Longrightarrow> (\<Sum>i\<in>F. \<phi> i p) = 1"
     and local: "\<And>i. i \<in> F \<Longrightarrow> \<exists>L. closed L \<and> {p\<in>M. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i"
-    and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow>
-      x \<in> body_overlap j k \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_AP: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (A j)))"
-    and cont_AQ: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_tangential_derivative (A j) b))"
+    and pull: "near_top_pull_compatible A"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (A j)"
     and eqB: "\<And>i j x. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j x =
         weight_near_top (\<phi> i) A j x"
-    and dB: "\<And>i j x. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> B i j differentiable (at x)"
-    and cont_BP: "\<And>i j. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (B i j)))"
-    and cont_BQ: "\<And>i j b. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-      continuous_on (C j) (case_prod (product_tangential_derivative (B i j) b))"
+    and regularB: "\<And>i j. i \<in> F \<Longrightarrow> j \<in> I \<Longrightarrow> near_top_regular_on (C j) (B i j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)"
 proof -
+  note dA = near_top_regular_differentiable[OF regular]
+    and cont_AP = near_top_regular_normal_continuous[OF regular]
+    and cont_AQ = near_top_regular_tangential_continuous[OF regular]
+    and dB = near_top_regular_differentiable[OF regularB]
+    and cont_BP = near_top_regular_normal_continuous[OF regularB]
+    and cont_BQ = near_top_regular_tangential_continuous[OF regularB]
   let ?\<alpha> = "\<lambda>j x. product_exterior_top (A j) x"
   let ?\<beta> = "\<lambda>j y. product_boundary_coeff (A j) y"
   let ?\<alpha>_i =
@@ -1204,10 +1202,7 @@ proof -
       using weight_near_top_support[of "\<phi> i" A]
         support by auto
   qed
-  have pull_i: "B i j x = product_pull_near_top
-      (coordinate_transition j k) (coordinate_transition k j) (B i k) x"
-    if "i \<in> F" and "j \<in> I" and "k \<in> I" and "x \<in> body_overlap j k"
-    for i j k x
+  have pull_i: "near_top_pull_compatible (B i)" if "i \<in> F" for i
     by (rule extended_weight_pull_compatible[OF pull eqB that])
   have compatMi: "body_top_coeff_compatible (?\<alpha>_i i)" if "i \<in> F" for i
     by (rule exterior_top_coeff_compatible_from_pullback[OF pull_i[OF that]])
@@ -1258,7 +1253,7 @@ proof -
     show ?thesis
       by (rule extended_weight_chart_stokes[where A=A and B=B and F=F and \<phi>=\<phi>
           and i=i and K=K and L=L, OF compact support pull eqB ii \<open>i \<in> I\<close>
-          \<open>closed L\<close> \<open>L \<subseteq> D i\<close> \<phi>_support dB[OF ii] cont_BP[OF ii] cont_BQ[OF ii]])
+          \<open>closed L\<close> \<open>L \<subseteq> D i\<close> \<phi>_support regularB[OF ii]])
   qed
   show ?thesis
     by (rule finite_stokes_gluing[OF \<open>finite F\<close> compact \<open>K \<subseteq> M\<close> \<open>compact ?KB\<close> KB
@@ -1271,14 +1266,8 @@ theorem global_stokes:
   assumes compact: "compact K"
     and "K \<subseteq> M"
     and support: "near_top_form_support A \<subseteq> K"
-    and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow>
-      x \<in> body_overlap j k \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_AP: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (A j)))"
-    and cont_AQ: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_tangential_derivative (A j) b))"
+    and pull: "near_top_pull_compatible A"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (A j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)"
 proof -
@@ -1298,27 +1287,13 @@ proof -
   have eqB: "?B i j x = weight_near_top (\<phi> i) A j x"
     if "i \<in> F" and "j \<in> I" and "x \<in> C j" for i j x
     by (rule reflected_weight_near_top_eq[OF C1[rule_format, OF \<open>i \<in> F\<close>] \<open>j \<in> I\<close> \<open>x \<in> C j\<close>])
-  have dB: "?B i j differentiable (at x)"
-    if "i \<in> F" and "j \<in> I" and "x \<in> C j" for i j x
-    by (rule reflected_weight_near_top_differentiable
-      [where \<rho>="\<phi> i" and A=A and j=j and x=x,
-        OF C1[rule_format, OF \<open>i \<in> F\<close>] \<open>j \<in> I\<close> \<open>x \<in> C j\<close> dA[OF \<open>j \<in> I\<close> \<open>x \<in> C j\<close>]])
-  have cont_BP: "continuous_on (C j) (case_prod
-        (product_normal_derivative (?B i j)))"
-    if "i \<in> F" and j: "j \<in> I" for i j
-    by (rule reflected_weight_near_top_normal_continuous
-      [where \<rho>="\<phi> i" and A=A and j=j, OF C1[rule_format, OF \<open>i \<in> F\<close>] j dA[OF j]
-        cont_AP[OF j]])
-  have cont_BQ: "continuous_on (C j) (case_prod
-        (product_tangential_derivative (?B i j) b))"
-    if "i \<in> F" and j: "j \<in> I" and "b \<in> Basis" for i j b
-    by (rule reflected_weight_near_top_tangential_continuous
-      [where \<rho>="\<phi> i" and A=A and j=j and b=b,
-        OF C1[rule_format, OF \<open>i \<in> F\<close>] j dA[OF j] cont_AQ[OF j \<open>b \<in> Basis\<close>]])
+  have regularB: "near_top_regular_on (C j) (?B i j)" if "i \<in> F" "j \<in> I" for i j
+    by (rule reflected_weight_near_top_regular[where A=A,
+        OF C1[rule_format, OF that(1)] that(2) regular[OF that(2)]])
   show ?thesis
     by (rule global_stokes_with_weight_extensions
-      [OF compact \<open>K \<subseteq> M\<close> support \<open>finite F\<close> \<open>F \<subseteq> I\<close> unity[rule_format] local dA pull
-        cont_AP cont_AQ eqB dB cont_BP cont_BQ])
+      [OF compact \<open>K \<subseteq> M\<close> support \<open>finite F\<close> \<open>F \<subseteq> I\<close> unity[rule_format]
+        local pull regular eqB regularB])
 qed
 
 corollary global_stokes_empty_boundary:
@@ -1327,39 +1302,25 @@ corollary global_stokes_empty_boundary:
     and "compact K"
     and "K \<subseteq> M"
     and support: "near_top_form_support A \<subseteq> K"
-    and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow>
-      x \<in> body_overlap j k \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_AP: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (A j)))"
-    and cont_AQ: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_tangential_derivative (A j) b))"
+    and pull: "near_top_pull_compatible A"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (A j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (A j) x) = 0"
-  using global_stokes[OF \<open>compact K\<close> \<open>K \<subseteq> M\<close> support
-    dA pull cont_AP cont_AQ]
+  using global_stokes[OF \<open>compact K\<close> \<open>K \<subseteq> M\<close> support pull regular]
     integral_boundary_top_empty[OF empty]
   by simp
 
 corollary global_stokes_compact_carrier:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
   assumes "compact M"
-    and dA: "\<And>j x. j \<in> I \<Longrightarrow> x \<in> C j \<Longrightarrow> A j differentiable (at x)"
-    and pull: "\<And>j k x. j \<in> I \<Longrightarrow> k \<in> I \<Longrightarrow>
-      x \<in> body_overlap j k \<Longrightarrow> A j x = product_pull_near_top
-        (coordinate_transition j k) (coordinate_transition k j) (A k) x"
-    and cont_AP: "\<And>j. j \<in> I \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_normal_derivative (A j)))"
-    and cont_AQ: "\<And>j b. j \<in> I \<Longrightarrow> b \<in> Basis \<Longrightarrow>
-        continuous_on (C j) (case_prod (product_tangential_derivative (A j) b))"
+    and pull: "near_top_pull_compatible A"
+    and regular: "\<And>j. j \<in> I \<Longrightarrow> near_top_regular_on (C j) (A j)"
   shows "integral_body_top (\<lambda>j x. product_exterior_top (A j) x) =
     integral_boundary_top (\<lambda>j y. product_boundary_coeff (A j) y)"
 proof -
   have support: "near_top_form_support A \<subseteq> M"
     by (simp add: near_top_form_support_def)
   show ?thesis
-    by (rule global_stokes[OF \<open>compact M\<close> subset_refl support dA pull
-        cont_AP cont_AQ])
+    by (rule global_stokes[OF \<open>compact M\<close> subset_refl support pull regular])
 qed
 
 end

@@ -45,7 +45,9 @@ proof -
       disk_integral_boundary_top_def
     by (rule smooth_oriented_C2_halfspace_atlas.global_stokes_compact_carrier
       [OF disk_smooth_oriented_C2_halfspace_atlas disk_carrier_compact])
-      (use dA pull' cont_AP cont_AQ in auto)
+      (use dA pull' cont_AP cont_AQ in
+        \<open>auto simp: halfspace_atlas.near_top_pull_compatible_def[OF disk_halfspace_atlas]
+          near_top_regular_on_def continuous_near_top_derivatives_on_def\<close>)
 qed
 
 subsection \<open>Green's formula on the disk\<close>

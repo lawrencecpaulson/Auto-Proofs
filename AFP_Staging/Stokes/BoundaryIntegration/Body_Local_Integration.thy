@@ -154,10 +154,8 @@ qed
 definition near_top_face_pull_compatible ::
     "('i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e) \<Rightarrow> bool"
   where "near_top_face_pull_compatible A \<equiv>
-    (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>y\<in>boundary_overlap i j. \<forall>U V F G. Ck_on 2 F U \<and> (0,y) \<in> U \<and>
-        Ck_on 2 G V \<and> (\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
-          F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x) \<and>
-        (\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0) \<and> (\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0)
+    (\<forall>i\<in>I. \<forall>j\<in>I. \<forall>y\<in>boundary_overlap i j. \<forall>U V F G.
+        boundary_transition_extension i j y U V F G
         \<longrightarrow> A i (0,y) = product_pull_near_top F G (A j) (0,y))"
 
 lemma boundary_coeff_compatible_from_geometric_pull:
@@ -171,21 +169,15 @@ proof (intro ballI)
   fix i j y
   assume i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-  obtain U V F G where C2F: "Ck_on 2 F U"
-    and xU: "(0,y) \<in> U"
-    and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
-        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
-    and faceF: "\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0"
-    and faceG: "\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0"
+  obtain U V F G where ext: "boundary_transition_extension i j y U V F G"
     using local_transition_extensions_inverse[OF i j y] by blast
   have form: "A i (0,y) = product_pull_near_top F G (A j) (0,y)"
-    using C2F C2G faceF faceG face_pull i j local xU y 
+    using ext face_pull i j y
     unfolding near_top_face_pull_compatible_def by blast
   have law_A: "product_boundary_coeff (product_pull_near_top F G (A j)) y =
       pull_top (boundary_transition i j) (product_boundary_coeff (A j)) y"
     by (rule boundary_coefficient_transition_for_extensions
-      [OF i j y C2F xU C2G local faceF faceG])
+      [OF i j y ext])
   have yface: "y \<in> halfspace_face (C i)"
     using y by (auto simp: boundary_overlap_def)
   have "boundary_transition i j y \<in> boundary_overlap j i"
@@ -796,7 +788,6 @@ theorem integral_boundary_top_compact_local_chart:
     and support: "boundary_form_support \<alpha> \<subseteq> K"
     and "\<And>j. j \<in> I \<Longrightarrow> continuous_on (halfspace_face (C j)) (\<alpha> j)"
   shows "integral_boundary_top \<alpha> = integral (halfspace_face (C i)) (\<alpha> i)"
-  using boundary_partition_exists[OF \<open>compact K\<close> KB support] 
 proof -
   have KB: "K \<subseteq> boundary_carrier"
     using Kchart by auto
@@ -940,7 +931,6 @@ proof -
     have xeq: "to_chart i (from_chart i x) = x"
       using that halfspace_chart.from_to[OF chart[OF i]] by auto
     with p_int pD \<open>body i x \<noteq> 0\<close> i have "from_chart i x \<in> body_form_support body"
-    using body_form_support_def by force
       by (auto simp: body_form_support_def intro!: bexI[where x=i])
     with support have "x \<in> ?Kc"
       by (metis imageI subset_iff xeq) 
@@ -1103,25 +1093,18 @@ qed
 
 theorem near_top_face_pull_compatible_from_pullback:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes pull: "\<And>i j x. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-      x \<in> body_overlap i j \<Longrightarrow> A i x = product_pull_near_top
-        (coordinate_transition i j) (coordinate_transition j i) (A j) x"
+  assumes pull: "near_top_pull_compatible A"
     and dA: "\<And>j z. j \<in> I \<Longrightarrow> z \<in> C j \<Longrightarrow> A j differentiable (at z)"
   shows "near_top_face_pull_compatible A"
 proof (unfold near_top_face_pull_compatible_def, intro ballI allI impI)
   fix i j y U V F G
   assume i: "i \<in> I" and j: "j \<in> I"
     and y: "y \<in> boundary_overlap i j"
-    and geometric: "Ck_on 2 F U \<and> (0,y) \<in> U \<and>
-      Ck_on 2 G V \<and> (\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) = x \<and>
-        F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x) \<and>
-      (\<forall>x\<in>U. fst x = 0 \<longrightarrow> fst (F x) = 0) \<and> (\<forall>x\<in>V. fst x = 0 \<longrightarrow> fst (G x) = 0)"
-  have C2F: "Ck_on 2 F U"
-    and xU: "(0,y) \<in> U"
-    and C2G: "Ck_on 2 G V"
-    and local: "\<forall>x\<in>U \<inter> closed_halfspace. F x \<in> V \<and> G (F x) =
-        x \<and> F x \<in> closed_halfspace \<and> F x = coordinate_transition i j x"
-    using geometric by blast+
+    and ext: "boundary_transition_extension i j y U V F G"
+  note C2F = boundary_transition_extensionD(1)[OF ext]
+    and xU = boundary_transition_extensionD(2)[OF ext]
+    and C2G = boundary_transition_extensionD(3)[OF ext]
+    and local = boundary_transition_extensionD(4)[OF ext]
   have xij: "(0,y) \<in> coordinate_overlap i j"
     by (rule boundary_in_coordinate_overlap[OF y])
   then have xCi: "(0,y) \<in> C i"
@@ -1136,7 +1119,7 @@ proof (unfold near_top_face_pull_compatible_def, intro ballI allI impI)
     by (auto simp: coordinate_overlap_def)
   have agree: "A i q = product_pull_near_top F G (A j) q"
     if "q \<in> U \<inter> body_overlap i j" for q
-    using geometric_interior_pull_eq_transition[OF i j C2F local] pull[OF i j] that by auto
+    using geometric_interior_pull_eq_transition[OF i j C2F local] near_top_pull_compatibleD[OF pull i j] that by auto
   show "A i (0,y) = product_pull_near_top F G (A j) (0,y)"
     by (rule geometric_face_pull_from_interior_agreement
       [OF i j y C2F xU C2G local dA[OF i xCi] dA[OF j FzC] agree])
@@ -1144,9 +1127,7 @@ qed
 
 theorem exterior_top_coeff_compatible_from_pullback:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes pull: "\<And>i j x. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-      x \<in> body_overlap i j \<Longrightarrow> A i x = product_pull_near_top
-        (coordinate_transition i j) (coordinate_transition j i) (A j) x"
+  assumes pull: "near_top_pull_compatible A"
     and dA: "\<And>j z. j \<in> I \<Longrightarrow> z \<in> C j \<inter> open_halfspace \<Longrightarrow> A j differentiable (at z)"
   shows "body_top_coeff_compatible (\<lambda>i x. product_exterior_top (A i) x)"
 proof (unfold body_top_coeff_compatible_def, intro ballI)
@@ -1184,7 +1165,7 @@ proof (unfold body_top_coeff_compatible_def, intro ballI)
     by (rule product_exterior_top_pull_near_top_C2_halfspace)
   have deriv_eq: "frechet_derivative (A i) (at x) =
       frechet_derivative (product_pull_near_top ?f ?g (A j)) (at x)"
-    by (rule frechet_derivative_transform_within_open[OF \<open>open ?W\<close> x pull[OF i j]])
+    by (rule frechet_derivative_transform_within_open[OF \<open>open ?W\<close> x near_top_pull_compatibleD[OF pull i j]])
   have "product_exterior_top (A i) x =
       product_exterior_top (product_pull_near_top ?f ?g (A j)) x"
     by (simp add: product_exterior_top_def deriv_eq)
@@ -1195,9 +1176,7 @@ qed
 
 corollary body_coeff_compatible_from_pullback:
   fixes A :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real \<times> 'e"
-  assumes pull: "\<And>i j x. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
-      x \<in> body_overlap i j \<Longrightarrow> A i x = product_pull_near_top
-        (coordinate_transition i j) (coordinate_transition j i) (A j) x"
+  assumes pull: "near_top_pull_compatible A"
     and dA: "\<And>j z. j \<in> I \<Longrightarrow> z \<in> C j \<inter> open_halfspace \<Longrightarrow> A j differentiable (at z)"
     and coeff: "\<And>j z. j \<in> I \<Longrightarrow> z \<in> C j \<inter> open_halfspace \<Longrightarrow> body j z =
         product_exterior_top (A j) z"
