@@ -401,14 +401,8 @@ proof (unfold chartwise_C1_scalar_on_def, intro ballI)
     using F_eq G_eq that by auto
   show "\<exists>U H. Ck_on 1 H U \<and> x \<in> U \<and>
       (\<forall>y\<in>U \<inter> C j. H y = h (a (from_chart j y)) (b (from_chart j y)))"
-    by (rule exI[where x="?W"], rule exI[where x="\<lambda>y. h (F y) (G y)"])
-       (use hW \<open>x \<in> U\<close> \<open>x \<in> V\<close> eq in auto)
+    using \<open>x \<in> U\<close> \<open>x \<in> V\<close> eq hW by (metis (no_types, lifting) IntI)
 qed
-
-lemma bchoice_pair:
-  assumes "\<And>i. i \<in> I \<Longrightarrow> \<exists>x y. P i x y"
-  obtains f g where "\<And>i. i \<in> I \<Longrightarrow> P i (f i) (g i)"
-  using assms by metis
 
 locale scalar_partition_algebra =
   fixes smooth :: "('a::topological_space \<Rightarrow> real) \<Rightarrow> bool"
@@ -423,7 +417,7 @@ lemma finite_C1_partition_from_cutoffs:
   assumes "finite F"
     and "\<And>i. i \<in> F \<Longrightarrow> smooth (r i)"
     and "\<And>i p. i \<in> F \<Longrightarrow> 0 \<le> r i p \<and> r i p \<le> 1"
-    and "\<And>i. i \<in> F \<Longrightarrow> continuous_on X (r i)"
+    and "\<And>i. i \<in> F \<Longrightarrow> continuous_on X (r i)" (*FIXME: should the conclusion formula be defined as a predicate?*)
   shows "\<exists>\<phi>. (\<forall>i\<in>F. smooth (\<phi> i)) \<and> (\<forall>i\<in>F. continuous_on X (\<phi> i)) \<and>
     (\<forall>i\<in>F. \<forall>p. \<phi> i p \<noteq> 0 \<longrightarrow> r i p \<noteq> 0) \<and> (\<forall>i\<in>F. \<forall>p. 0 \<le> \<phi> i p \<and> \<phi> i p \<le> 1) \<and>
     (\<forall>p. (\<Sum>i\<in>F. \<phi> i p) = 1 - (\<Prod>i\<in>F. (1 - r i p)))"
@@ -431,53 +425,37 @@ lemma finite_C1_partition_from_cutoffs:
 proof (induction F rule: finite_induct)
   case empty
   show ?case
-    by (rule exI[where x="\<lambda>i p. 0::real"]) simp
+    by simp
 next
   case (insert i F)
-  have "smooth (r i)"
-    using insert.prems by auto
-  have C1F: "\<And>j. j \<in> F \<Longrightarrow> smooth (r j)"
-    using insert.prems by auto
-  have boundsi: "\<And>p. 0 \<le> r i p \<and> r i p \<le> 1"
-    using insert.prems by auto
-  have boundsF: "\<And>j p. j \<in> F \<Longrightarrow> 0 \<le> r j p \<and> r j p \<le> 1"
-    using insert.prems by auto
-  have conti: "continuous_on X (r i)"
-    using insert.prems by auto
-  have contF: "\<And>j. j \<in> F \<Longrightarrow> continuous_on X (r j)"
-    using insert.prems by auto
   obtain \<psi> where \<psi>_smooth: "\<forall>j\<in>F. smooth (\<psi> j)"
     and \<psi>_cont: "\<forall>j\<in>F. continuous_on X (\<psi> j)"
     and \<psi>_support: "\<forall>j\<in>F. \<forall>p. \<psi> j p \<noteq> 0 \<longrightarrow> r j p \<noteq> 0"
     and \<psi>_bounds: "\<forall>j\<in>F. \<forall>p. 0 \<le> \<psi> j p \<and> \<psi> j p \<le> 1"
     and \<psi>_sum: "\<forall>p. (\<Sum>j\<in>F. \<psi> j p) = 1 - (\<Prod>j\<in>F. (1 - r j p))"
-    using insert.IH[OF C1F boundsF contF] by blast
+    using insert by auto
   let ?\<phi> = "\<lambda>j p. if j = i then r i p else (1 - r i p) * \<psi> j p"
   have one_minus: "smooth (\<lambda>p. 1 - r i p)"
-    by (rule smooth_sub[OF smooth_const \<open>smooth (r i)\<close>])
+    using smooth_sub[OF smooth_const] insert.prems by blast
   have C1_\<phi>: "smooth (?\<phi> j)" if "j \<in> insert i F" for j
   proof (cases "j = i")
     case True
-    then show ?thesis using \<open>smooth (r i)\<close> by simp
+    then show ?thesis using insert.prems by simp
   next
     case False
-    have "j \<in> F" using that False by auto
-    with \<psi>_smooth have "smooth (\<psi> j)"
-      by auto
-    show ?thesis
+    with that have "j \<in> F" by auto
+    with \<psi>_smooth show ?thesis
       using False
-      by (simp add: smooth_mult[OF one_minus \<open>smooth (\<psi> j)\<close>])
+      by (simp add: smooth_mult[OF one_minus])
   qed
   have cont_\<phi>: "continuous_on X (?\<phi> j)" if "j \<in> insert i F" for j
   proof (cases "j = i")
     case True
-    then show ?thesis using conti by simp
+    then show ?thesis using insert.prems by simp
   next
     case False
     have "j \<in> F" using that False by auto
-    with \<psi>_cont have "continuous_on X (\<psi> j)"
-      by auto
-    with False conti show ?thesis
+    with \<psi>_cont False insert.prems show ?thesis
       by (auto intro!: continuous_intros)
   qed
   have support: "?\<phi> j p \<noteq> 0 \<Longrightarrow> r j p \<noteq> 0" if "j \<in> insert i F" for j p
@@ -485,27 +463,15 @@ next
     assume "?\<phi> j p \<noteq> 0"
     then show "r j p \<noteq> 0"
       using \<psi>_support that by (metis insert_iff mult_eq_0_iff)
-    have bounds_\<phi>: "0 \<le> ?\<phi> j p \<and> ?\<phi> j p \<le> 1" if "j \<in> insert i F" for j p
-      using that boundsi \<psi>_bounds
-  proof (cases "j = i")
-    case True
-    then show ?thesis using boundsi by simp
-  next
-    case False
-    have "j \<in> F" using that False by auto
-    with \<psi>_bounds have \<psi>_b: "0 \<le> \<psi> j p \<and> \<psi> j p \<le> 1"
-      by auto
-    have "0 \<le> r i p \<and> r i p \<le> 1"
-      by (rule boundsi)
-    with False \<psi>_b show ?thesis
-      by (simp add: mult_le_one)
   qed
-  have formula: "(\<Sum>j\<in>insert i F. ?\<phi> j p) = 1 - (\<Prod>j\<in>insert i F. (1 - r j p))"
-    for p
+  have bounds_\<phi>: "0 \<le> ?\<phi> j p \<and> ?\<phi> j p \<le> 1" if "j \<in> insert i F" for j p
+    using that insert.prems \<psi>_bounds
+    by (smt (verit) insert_iff mult_le_one mult_nonneg_nonneg)
+  have formula: "(\<Sum>j\<in>insert i F. ?\<phi> j p) = 1 - (\<Prod>j\<in>insert i F. (1 - r j p))" for p
   proof -
     have eqF: "(\<Sum>j\<in>F. ?\<phi> j p) = (\<Sum>j\<in>F. (1 - r i p) * \<psi> j p)"
       by (rule sum.cong)
-         (use \<open>i \<notin> F\<close> in auto)
+        (use \<open>i \<notin> F\<close> in auto)
     have IH_eq: "(\<Sum>j\<in>F. \<psi> j p) = 1 - (\<Prod>j\<in>F. (1 - r j p))"
       using \<psi>_sum by auto
     have "(\<Sum>j\<in>insert i F. ?\<phi> j p) = r i p + (1 - r i p) * (\<Sum>j\<in>F. \<psi> j p)"
@@ -519,7 +485,7 @@ next
   qed
   show ?case
     by (rule exI[where x="?\<phi>"])
-       (use C1_\<phi> cont_\<phi> support bounds_\<phi> formula in auto)
+      (use C1_\<phi> cont_\<phi> support bounds_\<phi> formula in auto)
 qed
 
 lemma finite_C1_chart_partition:

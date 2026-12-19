@@ -369,26 +369,25 @@ lemma integral_body_single_top_spec:
   assumes "admissible_body_single_chart \<alpha> i K"
   shows "has_body_single_chart_integral \<alpha> (integral_body_single_top \<alpha>)"
   unfolding integral_body_single_top_def
-  by (rule someI_ex) (use assms in \<open>auto simp: has_body_single_chart_integral_def\<close>)
+    by (metis assms has_body_single_chart_integral_def someI_ex)
 
 theorem integral_body_single_top_local_chart:
   fixes \<alpha> :: "'i \<Rightarrow> real \<times> 'e \<Rightarrow> real"
   assumes chart_i: "admissible_body_single_chart \<alpha> i K"
-    and compatible: "body_top_coeff_compatible \<alpha>"
-    and positive: "\<And>i j x. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> body_overlap i j \<Longrightarrow>
+    and "body_top_coeff_compatible \<alpha>"
+    and "\<And>i j x. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow> x \<in> body_overlap i j \<Longrightarrow>
         0 < eucl.det (frechet_derivative (coordinate_transition i j) (at x))"
-    and smooth: "\<And>i j. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
+    and "\<And>i j. i \<in> I \<Longrightarrow> j \<in> I \<Longrightarrow>
         Ck_on 2 (coordinate_transition i j) (body_overlap i j)"
   shows "integral_body_single_top \<alpha> = integral (C i) (\<alpha> i)" (is "?lhs = ?rhs")
 proof -
-  obtain j L where chart_j: "admissible_body_single_chart \<alpha> j L"
+  obtain j L where "admissible_body_single_chart \<alpha> j L"
     and eq: "?lhs = integral (C j) (\<alpha> j)"
     using integral_body_single_top_spec[OF chart_i]
     unfolding has_body_single_chart_integral_def by blast
-  have "integral (C j) (\<alpha> j) = ?rhs"
-    by (rule body_single_chart_integral_independent)
-       (use chart_j chart_i compatible positive smooth in
-        \<open>auto simp: admissible_body_single_chart_def\<close>)
+  with assms have "integral (C j) (\<alpha> j) = ?rhs"
+    by (intro body_single_chart_integral_independent)
+       (auto simp: admissible_body_single_chart_def)
   with eq show ?thesis by simp
 qed
 
@@ -433,7 +432,7 @@ lemma finite_compact_chart_partition:
       {p\<in>X. \<phi> i p \<noteq> 0} \<subseteq> L \<and> L \<subseteq> D i)"
 proof -
   obtain r L where data: "\<And>i. i \<in> F \<Longrightarrow> ?cutoff i (r i) (L i)"
-    by (erule bchoice_pair[rotated]) (fact cutoff)
+    using cutoff by (metis (no_types, lifting) ext) 
   let ?w = "\<lambda>i p. max 0 (r i p)"
   let ?R = "\<lambda>p. \<Sum>i\<in>F. ?w i p"
   let ?\<phi> = "\<lambda>i p. ?w i p / max 1 (?R p)"
@@ -447,8 +446,8 @@ proof -
     have "?w i p \<le> ?R p"
       by (rule member_le_sum[OF \<open>i \<in> F\<close> _ \<open>finite F\<close>])
          (use nonneg in auto)
-    then show ?thesis using
-      using data[OF \<open>i \<in> F\<close>] \<open>p \<in> Q i\<close> by auto by simp
+    then show ?thesis 
+      using data[OF \<open>i \<in> F\<close>] \<open>p \<in> Q i\<close> by auto 
   qed
   show ?thesis
   proof (intro exI strip conjI)
