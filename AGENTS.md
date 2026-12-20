@@ -21,3 +21,8 @@ such as `i ∈ I` or `open U` by cartouche instead of giving them labels.
 Keep a label when it makes a substantial fact easier to follow, when the
 fact is used repeatedly or needs instantiation, or when it names one of
 several conclusions. Remove labels left unused after refactoring.
+
+## AFP checkout
+
+When no AFP version is specified, use `~/isabelle/afp/release` to find
+entries and resolve session dependencies.
