@@ -23,6 +23,7 @@ consumer; keep its session and qualified theory name stable.
 | `Primitive_Real_Characters` | Primitive real-character classification and fundamental discriminants | Standalone session and PDF passed on 12 November 2026 |
 | `Stokes` | Manifold Stokes theorem | Standalone session and PDF passed on 12 November 2026 |
 | `Green_Cauchy_Pompeiu` | Planar Green, winding, and Cauchy–Pompeiu | Standalone session and PDF passed on 12 November 2026 |
+| [Large_Cardinals](Large_Cardinals/README.md) | Large cardinals, Aronszajn trees, graph colouring and partition relations for pairs | Staged. Session and PDF built with Isabelle2026 |
 
 `No_Siegel` remains at `../No_Siegel` as the paper entry. Its session and PDF
 passed on 12 November 2026 against the staged bivariate and character entries.

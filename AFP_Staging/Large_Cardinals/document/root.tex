@@ -1,0 +1,94 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{isabelle,isabellesym}
+\usepackage{amssymb}
+\usepackage{pdfsetup}
+\isabellestyle{it}
+\begin{document}
+\title{Large Cardinals and the Tree Property}
+\author{Lawrence C Paulson}
+\date{}
+\maketitle
+\begin{abstract}
+We define weakly inaccessible, strongly inaccessible, Mahlo, weakly compact
+and measurable cardinals in Isabelle's formalisation of ZFC in HOL.
+We prove that strong inaccessibility implies weak inaccessibility and
+that every Mahlo cardinal is a limit of strongly inaccessible cardinals.
+For measurable cardinals we prove strong inaccessibility and the tree
+property in separate theorems, obtaining weak compactness as a corollary.
+
+At a weakly compact cardinal $\kappa$ we prove compactness for countable
+graph colourings and the partition relation $\kappa\to(\kappa)^2_n$ for
+every positive finite number $n$ of colours. At a strongly inaccessible
+$\kappa$, the two-colour relation characterises weak compactness. At
+$\omega_1$ we construct an Aronszajn tree and deduce
+$\omega_1\nrightarrow(\omega_1)^2_2$.
+\end{abstract}
+\tableofcontents
+\section*{Definitions}
+We represent cardinals as initial ordinals in the set-theoretic universe.
+For an uncountable cardinal $\kappa$ we use the following definitions.
+\begin{itemize}
+\item $\kappa$ is \emph{weakly inaccessible} if it is regular and a limit
+  of smaller cardinals.
+\item $\kappa$ is \emph{strongly inaccessible} if it is regular and
+  $2^\lambda<\kappa$ for every cardinal $\lambda<\kappa$.
+\item $\kappa$ is \emph{Mahlo} if it is strongly inaccessible and the
+  strongly inaccessible cardinals below it meet every closed unbounded
+  subset of $\kappa$.
+\item $\kappa$ is \emph{weakly compact} if it is strongly inaccessible
+  and has the tree property. Every tree of height $\kappa$ whose levels
+  have size less than $\kappa$ must have a cofinal branch.
+\item $\kappa$ is \emph{measurable} if it carries a nonprincipal
+  $\kappa$-complete ultrafilter.
+\end{itemize}
+
+\section*{Main results}
+\begin{enumerate}
+\item Every strongly inaccessible cardinal $\kappa$ is weakly inaccessible.
+  For each cardinal $\lambda<\kappa$, Cantor's theorem and the strong
+  limit property give $\lambda<2^\lambda<\kappa$.
+\item The strongly inaccessible cardinals below a Mahlo cardinal $\kappa$
+  are unbounded in $\kappa$. For each $\alpha<\kappa$, the tail above
+  $\alpha$ is closed and unbounded, so it contains a strongly inaccessible
+  cardinal.
+\item Every measurable cardinal is strongly inaccessible.
+\item Every measurable cardinal $\kappa$ has the tree property. Choose a
+  node at each level of a $\kappa$-tree. At each earlier level there is a
+  unique node below the chosen nodes on a measure-one set of levels. These
+  predecessors form a cofinal branch. Together with strong inaccessibility,
+  this gives the corollary that every measurable cardinal is weakly compact.
+\item There exists an Aronszajn tree at $\omega_1$. We construct it from
+  a coherent family of finite-to-one maps. Its height is $\omega_1$, and
+  all its levels and branches are countable.
+\item Let $\kappa$ be weakly compact. A graph on $\kappa$ vertices admits
+  a countable colouring if every induced subgraph on fewer than $\kappa$
+  vertices does. A branch through the tree of partial colourings gives a
+  colouring of the whole graph.
+\item If $\kappa$ is weakly compact, then $\kappa\to(\kappa)^2_n$ for every
+  positive integer $n$. In other words, every colouring of the unordered
+  pairs from $\kappa$ in $n$ colours has a homogeneous set of order type
+  $\kappa$. A branch through the tree of restrictions of the colouring
+  determines a colour for each row. Recursion selects points on which the
+  colour of a pair depends only on its smaller member, and regularity
+  gives the homogeneous set.
+\item If $\kappa$ is an infinite regular cardinal and
+  $\kappa\to(\kappa)^2_2$, then $\kappa$ has the tree property. In a
+  $\kappa$-tree, colour pairs of levels by comparing paths
+  lexicographically. On a homogeneous set the eventual common predecessors
+  form a branch.
+\end{enumerate}
+The last two theorems give the partition characterisation of weak
+compactness at a strongly inaccessible $\kappa$. The Aronszajn tree gives
+a further corollary. Since $\omega_1$ is regular and lacks the tree
+property, $\omega_1\nrightarrow(\omega_1)^2_2$.
+
+For background on trees and large cardinals see Jech~\cite{jech}.
+
+\input{session}
+\begin{thebibliography}{1}
+\bibitem{jech} Thomas Jech. \emph{Set Theory}. Third Millennium Edition,
+revised and expanded. Springer, 2003.
+\end{thebibliography}
+\end{document}

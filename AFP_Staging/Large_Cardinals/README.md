@@ -1,0 +1,43 @@
+# Large Cardinals and the Tree Property
+
+A staged AFP entry extending `ZFC_in_HOL`. Cardinals are initial ordinals of
+type `V`. The existence of a cardinal with a specified property can be
+assumed locally.
+
+## Results
+
+- `Large_Cardinals` defines weak and strong inaccessibility, Mahloness and
+  measurability. A strongly inaccessible cardinal is weakly inaccessible,
+  and every Mahlo cardinal has unboundedly many strongly inaccessibles below it.
+- `Aronszajn_Tree` constructs a tree at the first uncountable ordinal
+  with countable levels and no cofinal branch. Its nodes are finite
+  modifications of a coherent family of finite-to-one maps.
+- `Measurable_Tree_Property` proves strong inaccessibility and the tree
+  property from a nonprincipal, cardinal-complete ultrafilter.
+- `Graph_Colouring_Compactness` proves that a graph on a weakly compact
+  cardinal admits a countable colouring whenever all its smaller induced
+  subgraphs do. Both applications use the level and ancestor representation
+  of `Cardinal_Trees`.
+- `Cardinal_Partitions` proves that every finite colouring of unordered
+  pairs from a weakly compact κ has a homogeneous set of order type κ.
+  The two-colour relation implies the tree property at every infinite
+  regular cardinal and characterises it at strongly inaccessible cardinals.
+  The Aronszajn tree gives the negative relation ω₁ ↛ (ω₁)²₂.
+  For measurable cardinals the resulting theorem has the statement
+  `measurable_cardinal κ ⟹ partn_lst_VWF κ [κ, κ] 2`.
+  The partition notation comes from `Ordinal_Partitions.Partitions`.
+
+## Further objectives
+
+- Develop club and stationary set arguments, including pressing down,
+  and the normal-measure proof of Mahloness.
+- Prove Replacement closure of the rank below a strongly inaccessible
+  cardinal, drawing on `CZH_Foundations.CZH_Sets_VNHS`.
+
+## Build
+
+From the repository root with Isabelle2026 and a matching AFP checkout:
+
+```sh
+isabelle build -d "$AFP/thys" -D AFP_Staging/Large_Cardinals
+```
