@@ -14,7 +14,7 @@ The functions `of_nat`, `of_int`, etc., may need a type constraint, but type-con
 
 Implicit type coercions are occasionally desirable: `... / real N` can usually be abbreviated to `... / N` and similarly for `of_int N * π`. 
 
-Remove ugly line breaks that don't respect the structure of the expression and be willing to use the full 80 characters of the expression. 
+Judge line lengths as they appear in Isabelle. An escape such as `\<alpha>` counts as one character. Join short lines when the expression fits comfortably in about 80 displayed characters. When a break helps, put it at a boundary in the expression or proof.
 
 ## Eliminating needless proofs
 

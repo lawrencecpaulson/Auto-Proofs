@@ -18,13 +18,6 @@ locale cardinal_tree =
     and compose: "k \<in> elts \<kappa> \<Longrightarrow> j \<in> elts k \<Longrightarrow> i \<in> elts j \<Longrightarrow> x \<in> T k \<Longrightarrow>
                    p i j (p j k x) = p i k x"
 
-lemma (in cardinal_tree) choose_nodes:
-  obtains a where "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> a i \<in> T i"
-proof (rule that[of "\<lambda>i. SOME x. x \<in> T i"])
-  show "(SOME x. x \<in> T i) \<in> T i" if "i \<in> elts \<kappa>" for i
-    using inhabited[OF that] by (metis someI_ex equals0I)
-qed
-
 definition tree_branch where
   "tree_branch \<kappa> T p b \<longleftrightarrow> (\<forall>i\<in>elts \<kappa>. b i \<in> T i) \<and>
      (\<forall>j\<in>elts \<kappa>. \<forall>i\<in>elts j. p i j (b j) = b i)"
@@ -39,7 +32,8 @@ lemma tree_property_iff_no_aronszajn:
   "tree_property \<kappa> \<longleftrightarrow> \<not> (\<exists>T p. aronszajn_tree \<kappa> T p)"
   unfolding tree_property_def aronszajn_tree_def by blast
 
-text \<open>We use the tree characterisation of weak compactness at an inaccessible cardinal.\<close>
+text \<open>We use the tree characterisation of weak compactness
+  at an inaccessible cardinal.\<close>
 
 definition weakly_compact_cardinal where
   "weakly_compact_cardinal \<kappa> \<longleftrightarrow> strongly_inaccessible \<kappa> \<and> tree_property \<kappa>"
@@ -54,35 +48,43 @@ lemma VLambda_cong_on:
   by (simp add: VLambda_def cong: image_cong)
 
 lemma restriction_tree:
-  assumes "Ord \<kappa>" "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> T i \<noteq> {}"
-    "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> T i \<prec> elts \<kappa>"
+  assumes "Ord \<kappa>" "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> T i \<noteq> {}" "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> T i \<prec> elts \<kappa>"
     "\<And>i j t. j \<in> elts \<kappa> \<Longrightarrow> i \<in> elts j \<Longrightarrow> t \<in> T j \<Longrightarrow> VLambda i (app t) \<in> T i"
   shows "cardinal_tree \<kappa> T ancestor_restriction"
 proof
-  show "ancestor_restriction i j (ancestor_restriction j k x) = ancestor_restriction i k x"
+  show "ancestor_restriction i j (ancestor_restriction j k x)
+        = ancestor_restriction i k x"
     if "k \<in> elts \<kappa>" "j \<in> elts k" "i \<in> elts j" "x \<in> T k" for i j k x
     unfolding ancestor_restriction_def
     using Ord_trans Ord_in_Ord \<open>Ord \<kappa>\<close> that by (intro VLambda_cong_on) (metis beta)
 qed (simp_all add: assms ancestor_restriction_def)
 
 lemma branch_union:
-  assumes "Limit \<kappa>" and branch: "tree_branch \<kappa> T ancestor_restriction b"
+  assumes "Limit \<kappa>" "tree_branch \<kappa> T ancestor_restriction b"
   obtains f where "\<And>i x. i \<in> elts \<kappa> \<Longrightarrow> x \<in> elts i \<Longrightarrow> f x = app (b i) x"
-proof -
-  let ?f = "\<lambda>x. app (b (succ x)) x"
-  have "?f x = app (b i) x" if "i \<in> elts \<kappa>" "x \<in> elts i" for i x
+proof (rule that[of "\<lambda>x. app (b (succ x)) x"])
+  fix i x assume "i \<in> elts \<kappa>" "x \<in> elts i"
+  show "app (b (succ x)) x = app (b i) x"
   proof (cases "succ x = i")
     case False
-    have "Ord i" using \<open>Limit \<kappa>\<close> that by (blast intro: Ord_in_Ord Limit_is_Ord)
-    then have "Ord x" using \<open>x \<in> elts i\<close> by (rule Ord_in_Ord)
-    have "succ x \<le> i" using \<open>Ord x\<close> \<open>Ord i\<close> \<open>x \<in> elts i\<close> by (simp add: succ_le_iff Ord_mem_iff_lt)
-    with False have "succ x < i" by simp
-    then have "succ x \<in> elts i" using \<open>Ord x\<close> \<open>Ord i\<close> by (simp add: Ord_mem_iff_lt Ord_succ)
-    with branch \<open>i \<in> elts \<kappa>\<close> have "VLambda (succ x) (app (b i)) = b (succ x)"
+    have "Ord i" using \<open>Limit \<kappa>\<close> \<open>i \<in> elts \<kappa>\<close> by (blast intro: Ord_in_Ord Limit_is_Ord)
+    with False \<open>x \<in> elts i\<close> have "succ x \<in> elts i"
+      by (metis Ord_in_Ord Ord_linear Ord_succ elts_succ insert_iff mem_not_sym)
+    with assms \<open>i \<in> elts \<kappa>\<close> have "VLambda (succ x) (app (b i)) = b (succ x)"
       by (simp add: tree_branch_def ancestor_restriction_def)
     then show ?thesis by (metis beta elts_succ insertI1)
   qed simp
-  then show thesis by (rule that)
+qed
+
+lemma tree_property_restrictions:
+  assumes "cardinal_tree \<kappa> T ancestor_restriction" "tree_property \<kappa>" "Limit \<kappa>"
+  obtains f where "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> \<exists>t\<in>T i. \<forall>x\<in>elts i. f x = app t x"
+proof -
+  obtain b where branch: "tree_branch \<kappa> T ancestor_restriction b"
+    using assms unfolding tree_property_def by blast
+  obtain f where "\<And>i x. i \<in> elts \<kappa> \<Longrightarrow> x \<in> elts i \<Longrightarrow> f x = app (b i) x"
+    by (rule branch_union[OF \<open>Limit \<kappa>\<close> branch]) blast
+  with branch show thesis unfolding tree_branch_def by (intro that[of f]) blast
 qed
 
 end

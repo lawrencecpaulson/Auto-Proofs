@@ -27,7 +27,8 @@ lemma almost_agree_trans:
   shows "almost_agree A f h"
 proof -
   have "{x\<in>A. f x \<noteq> h x} \<subseteq> {x\<in>A. f x \<noteq> g x} \<union> {x\<in>A. g x \<noteq> h x}" by auto
-  then show ?thesis using assms unfolding almost_agree_def by (meson finite_UnI finite_subset)
+  then show ?thesis using assms unfolding almost_agree_def
+    by (meson finite_UnI finite_subset)
 qed
 
 lemma finite_fibres_almost_agree:
@@ -35,7 +36,8 @@ lemma finite_fibres_almost_agree:
   shows "finite_fibres_on A g"
 proof -
   have "{x\<in>A. g x \<le> n} \<subseteq> {x\<in>A. f x \<le> n} \<union> {x\<in>A. f x \<noteq> g x}" for n by auto
-  then show ?thesis using assms unfolding finite_fibres_on_def almost_agree_def by (meson finite_UnI finite_subset)
+  then show ?thesis using assms unfolding finite_fibres_on_def almost_agree_def
+    by (meson finite_UnI finite_subset)
 qed
 
 text \<open>At a countable limit we paste a sequence of maps. On the points first
@@ -44,8 +46,8 @@ text \<open>At a countable limit we paste a sequence of maps. On the points firs
 
 lemma countable_coherent_union:
   fixes D :: "nat \<Rightarrow> 'a set"
-  assumes fibres: "\<And>n. finite_fibres_on (D n) (h n)"
-    and agree: "\<And>n m. almost_agree (D n \<inter> D m) (h n) (h m)"
+  assumes "\<And>n. finite_fibres_on (D n) (h n)"
+    and "\<And>n m. almost_agree (D n \<inter> D m) (h n) (h m)"
   obtains f where "finite_fibres_on (\<Union>n. D n) f" "\<And>n. almost_agree (D n) f (h n)"
 proof -
   define first where "first x = (LEAST n. x \<in> D n)" for x
@@ -56,10 +58,9 @@ proof -
   proof (unfold finite_fibres_on_def, intro allI)
     fix k
     have "{x\<in>(\<Union>n. D n). f x \<le> k} \<subseteq> (\<Union>n\<in>{..k}. {x\<in>D n. h n x \<le> k})"
-      unfolding f_def using first(1) by auto
-    moreover have "finite (\<Union>n\<in>{..k}. {x\<in>D n. h n x \<le> k})"
-      using fibres unfolding finite_fibres_on_def by simp
-    ultimately show "finite {x\<in>(\<Union>n. D n). f x \<le> k}" by (rule finite_subset)
+      (is "?bounded \<subseteq> ?cover") unfolding f_def using first by auto
+    moreover have "finite ?cover" using assms unfolding finite_fibres_on_def by simp
+    ultimately show "finite ?bounded" by (rule finite_subset)
   qed
   moreover have "almost_agree (D m) f (h m)" for m
   proof -
@@ -69,10 +70,10 @@ proof -
       fix x assume "x \<in> {x\<in>D m. f x \<noteq> h m x}"
       then have "first x \<le> m" "x \<in> ?bad (first x)"
         using first[of x m] by (auto simp: f_def max_def)
-      with \<open>x \<in> {x\<in>D m. f x \<noteq> h m x}\<close> show "x \<in> (\<Union>n\<in>{..m}. ?bad n)" by blast
+      then show "x \<in> (\<Union>n\<in>{..m}. ?bad n)" by blast
     qed
     moreover have "finite (\<Union>n\<in>{..m}. ?bad n)"
-      using fibres agree unfolding finite_fibres_on_def almost_agree_def by simp
+      using assms unfolding finite_fibres_on_def almost_agree_def by simp
     ultimately show ?thesis unfolding almost_agree_def by (rule finite_subset)
   qed
   ultimately show thesis by (rule that)
@@ -86,58 +87,46 @@ lemma coherent_extension_exists:
   assumes "i \<in> elts \<omega>1" and earlier: "\<And>j. j \<in> elts i \<Longrightarrow> coherent_extension j h (h j)"
   shows "\<exists>f. coherent_extension i h f"
 proof -
-  have "Ord i" using assms(1) by (rule Ord_in_Ord[OF Ord_\<omega>1])
+  have "Ord i" using \<open>i \<in> elts \<omega>1\<close> by (rule Ord_in_Ord[OF Ord_\<omega>1])
   then show ?thesis
   proof (cases rule: Ord_cases)
     case 0
     then show ?thesis by (simp add: coherent_extension_def finite_fibres_on_def)
   next
     case (succ j)
-    have "j \<in> elts i" by (simp flip: succ(2))
-    then have ext: "coherent_extension j h (h j)" by (rule earlier)
-    have "{x\<in>elts i. h j x \<le> n} \<subseteq> insert j {x\<in>elts j. h j x \<le> n}" for n
-      using succ by auto
-    then have "finite_fibres_on (elts i) (h j)" using ext
-      unfolding finite_fibres_on_def coherent_extension_def by (meson finite.insertI finite_subset)
-    moreover have "almost_agree (elts k) (h j) (h k)" if "k \<in> elts i" for k
-      using that succ ext by (auto simp: coherent_extension_def)
-    ultimately show ?thesis unfolding coherent_extension_def by blast
+    have "coherent_extension j h (h j)" by (rule earlier) (use succ in auto)
+    then have "coherent_extension i h (h j)" using succ
+      by (auto simp: coherent_extension_def finite_fibres_on_def
+            conj_disj_distribR Collect_disj_eq)
+    then show ?thesis by blast
   next
     case limit
-    have "elts i \<noteq> {}" using limit by (auto simp: Limit_def)
-    with less_\<omega>1_imp_countable[OF assms(1)]
-    have enum: "range (from_nat_into (elts i)) = elts i" by simp
     let ?e = "from_nat_into (elts i)"
-    have member: "?e n \<in> elts i" for n using enum by blast
-    have overlap: "almost_agree (elts j \<inter> elts k) (h j) (h k)" if "j \<in> elts i" "k \<in> elts i" for j k
+    have "elts i \<noteq> {}" using limit by (auto simp: Limit_def)
+    with less_\<omega>1_imp_countable[OF \<open>i \<in> elts \<omega>1\<close>]
+    have enum: "range ?e = elts i" by simp
+    then have "?e n \<in> elts i" for n by blast
+    moreover have "almost_agree (elts j \<inter> elts k) (h j) (h k)"
+      if "j \<in> elts i" "k \<in> elts i" for j k
     proof -
       have "j \<in> elts k \<or> j = k \<or> k \<in> elts j"
-        by (rule Ord_linear[OF Ord_in_Ord[OF \<open>Ord i\<close> that(1)] Ord_in_Ord[OF \<open>Ord i\<close> that(2)]])
-      then show ?thesis using earlier[OF that(1)] earlier[OF that(2)]
-        unfolding coherent_extension_def by (meson Int_lower1 Int_lower2 almost_agree_subset almost_agree_sym almost_agree_refl)
+        by (rule Ord_linear_elts[OF \<open>Ord i\<close> that])
+      then show ?thesis using earlier[OF \<open>j \<in> elts i\<close>] earlier[OF \<open>k \<in> elts i\<close>]
+        unfolding coherent_extension_def
+        by (meson Int_lower1 Int_lower2 almost_agree_subset
+            almost_agree_sym almost_agree_refl)
     qed
-    obtain f where fibres: "finite_fibres_on (\<Union>n. elts (?e n)) f"
+    ultimately obtain f where fibres: "finite_fibres_on (\<Union>n. elts (?e n)) f"
       and agrees: "\<And>n. almost_agree (elts (?e n)) f (h (?e n))"
-      by (rule countable_coherent_union[where D="\<lambda>n. elts (?e n)" and h="\<lambda>n. h (?e n)"])
-         (use earlier member overlap in \<open>auto simp: coherent_extension_def\<close>)
-    have cover: "(\<Union>n. elts (?e n)) = elts i"
-    proof
-      show "(\<Union>n. elts (?e n)) \<subseteq> elts i" using member \<open>Ord i\<close> Ord_trans by blast
-      show "elts i \<subseteq> (\<Union>n. elts (?e n))"
-      proof
-        fix x assume "x \<in> elts i"
-        then have "succ x \<in> range ?e" using enum limit by (simp add: succ_in_Limit_iff)
-        then obtain n where "?e n = succ x" by (metis rangeE)
-        then show "x \<in> (\<Union>n. elts (?e n))" by (metis UN_I UNIV_I elts_succ insertI1)
-      qed
-    qed
-    have "almost_agree (elts j) f (h j)" if "j \<in> elts i" for j
-    proof -
-      obtain n where "?e n = j" using from_nat_into_surj[OF less_\<omega>1_imp_countable[OF assms(1)] \<open>j \<in> elts i\<close>] by blast
-      with agrees[of n] show ?thesis by simp
-    qed
-    with fibres[unfolded cover] have "coherent_extension i h f" unfolding coherent_extension_def by blast
-    then show ?thesis by blast
+      using earlier
+      by (rule_tac D="\<lambda>n. elts (?e n)" and h="\<lambda>n. h (?e n)" in countable_coherent_union)
+         (auto simp: coherent_extension_def)
+    have "finite_fibres_on (\<Union>j\<in>range ?e. elts j) f" using fibres by simp
+    then have "finite_fibres_on (elts i) f"
+      unfolding enum using elts_Sup[OF small_elts, of i] limit by simp
+    moreover have "almost_agree (elts j) f (h j)" if "j \<in> elts i" for j
+      using that enum agrees by (metis rangeE)
+    ultimately show ?thesis unfolding coherent_extension_def by blast
   qed
 qed
 
@@ -154,12 +143,16 @@ proof (induction i rule: eps_induct)
   have "coherent_extension j ?h (?h j)" if "j \<in> elts i" for j
   proof -
     have "j \<in> elts \<omega>1" using step.prems that Ord_trans Ord_\<omega>1 by blast
-    then have "coherent_extension j coherent_map (coherent_map j)" using step.IH that by blast
-    moreover have "elts j \<subseteq> elts i" using step.prems that Ord_trans Ord_in_Ord Ord_\<omega>1 by blast
+    then have "coherent_extension j coherent_map (coherent_map j)"
+      using step.IH that by blast
+    moreover have "elts j \<subseteq> elts i"
+      using step.prems that Ord_trans Ord_in_Ord Ord_\<omega>1 by blast
     ultimately show ?thesis using that by (auto simp: coherent_extension_def)
   qed
-  then have "\<exists>f. coherent_extension i ?h f" by (rule coherent_extension_exists[OF step.prems])
-  then have "coherent_extension i ?h (SOME f. coherent_extension i ?h f)" by (rule someI_ex)
+  then have "\<exists>f. coherent_extension i ?h f"
+    by (rule coherent_extension_exists[OF step.prems])
+  then have "coherent_extension i ?h (SOME f. coherent_extension i ?h f)"
+    by (rule someI_ex)
   moreover have "coherent_map i = (SOME f. coherent_extension i ?h f)"
     unfolding coherent_map_def by (rule transrec)
   ultimately show ?case by (simp add: coherent_extension_def)
@@ -179,83 +172,84 @@ proof -
   let ?a = "coherent_map i"
   let ?codes = "{C. finite C \<and> C \<subseteq> elts i \<times> (UNIV::nat set)}"
   let ?decode = "\<lambda>C x. if x \<in> fst ` C then (THE n. (x,n) \<in> C) else ?a x"
-  have "aronszajn_level i \<subseteq> (\<lambda>C. nat_graph i (?decode C)) ` ?codes"
+  have "aronszajn_level i \<subseteq> (\<lambda>C. nat_graph i (?decode C)) ` ?codes" (is "_ \<subseteq> ?nodes")
   proof
     fix t assume "t \<in> aronszajn_level i"
-    then obtain f where t: "t = nat_graph i f" and "almost_agree (elts i) f ?a"
+    then obtain f where "t = nat_graph i f" and "almost_agree (elts i) f ?a"
       unfolding aronszajn_level_def by blast
     let ?C = "(\<lambda>x. (x, f x)) ` {x\<in>elts i. f x \<noteq> ?a x}"
-    have "?C \<in> ?codes" using \<open>almost_agree (elts i) f ?a\<close> by (auto simp: almost_agree_def)
+    have "?C \<in> ?codes" using \<open>almost_agree (elts i) f ?a\<close>
+      by (auto simp: almost_agree_def)
     moreover have "nat_graph i (?decode ?C) = t"
-      unfolding t by (intro VLambda_cong_on) (auto simp: image_iff)
-    ultimately show "t \<in> (\<lambda>C. nat_graph i (?decode C)) ` ?codes" by blast
+      unfolding \<open>t = nat_graph i f\<close> by (intro VLambda_cong_on) (auto simp: image_iff)
+    ultimately show "t \<in> ?nodes" by blast
   qed
   moreover have "countable ?codes"
-    by (intro countable_Collect_finite_subset countable_SIGMA less_\<omega>1_imp_countable assms countableI_type)
+    by (intro countable_Collect_finite_subset countable_SIGMA
+              less_\<omega>1_imp_countable assms countableI_type)
   ultimately show ?thesis by (blast intro: countable_subset)
 qed
 
+lemma countable_iff_lesspoll_omega1: "countable A \<longleftrightarrow> A \<prec> elts \<omega>1"
+proof (cases "small A")
+  case True
+  have "countable (elts (gcard A)) \<longleftrightarrow> elts (gcard A) \<prec> elts \<omega>1"
+    by (simp only: countable_iff_vcard_less1 vcard_less_iff_lesspoll[OF Card_Aleph])
+  with gcard_eqpoll[OF True] show ?thesis
+    by (meson countable_eqpoll eqpoll_sym eq_lesspoll_trans)
+next
+  case False
+  then show ?thesis by (meson countable lepoll_small lesspoll_imp_lepoll small_elts)
+qed
 lemma aronszajn_levels_form_tree:
   "cardinal_tree \<omega>1 aronszajn_level ancestor_restriction"
 proof (rule restriction_tree[OF Ord_\<omega>1])
   show "aronszajn_level i \<noteq> {}" for i
     by (auto simp: aronszajn_level_def intro: exI[of _ "coherent_map i"])
 next
-  have "\<not> countable (elts \<omega>1)" by (simp add: countable_iff_less_\<omega>1)
-  moreover have "(UNIV::nat set) \<lesssim> elts \<omega>1"
-    by (meson countable_finite infinite_le_lepoll calculation)
-  ultimately have "(UNIV::nat set) \<prec> elts \<omega>1"
-    unfolding lesspoll_def using countableI_type countable_lepoll eqpoll_sym eqpoll_imp_lepoll by blast
-  then show "aronszajn_level i \<prec> elts \<omega>1" if "i \<in> elts \<omega>1" for i
-    using aronszajn_level_countable[OF that] countable_iff_lepoll lesspoll_trans1 by blast
+  show "aronszajn_level i \<prec> elts \<omega>1" if "i \<in> elts \<omega>1" for i
+    using aronszajn_level_countable[OF that] by (simp only: countable_iff_lesspoll_omega1)
 next
   fix i j t assume "j \<in> elts \<omega>1" "i \<in> elts j" "t \<in> aronszajn_level j"
-  then obtain f where t: "t = nat_graph j f" and near: "almost_agree (elts j) f (coherent_map j)"
+  then obtain f where "t = nat_graph j f"
+    and near: "almost_agree (elts j) f (coherent_map j)"
     unfolding aronszajn_level_def by blast
-  have "elts i \<subseteq> elts j" using \<open>i \<in> elts j\<close> \<open>j \<in> elts \<omega>1\<close> Ord_\<omega>1 Ord_trans Ord_in_Ord by blast
-  then have "almost_agree (elts i) f (coherent_map j)" using near almost_agree_subset by blast
+  have "elts i \<subseteq> elts j"
+    using \<open>i \<in> elts j\<close> \<open>j \<in> elts \<omega>1\<close> Ord_\<omega>1 Ord_trans Ord_in_Ord by blast
+  then have "almost_agree (elts i) f (coherent_map j)"
+    using near almost_agree_subset by blast
   moreover have "almost_agree (elts i) (coherent_map j) (coherent_map i)"
-    using coherent_map_spec[OF \<open>j \<in> elts \<omega>1\<close>] \<open>i \<in> elts j\<close> unfolding coherent_extension_def by blast
-  ultimately have "almost_agree (elts i) f (coherent_map i)" by (rule almost_agree_trans)
+    using coherent_map_spec[OF \<open>j \<in> elts \<omega>1\<close>] \<open>i \<in> elts j\<close>
+    unfolding coherent_extension_def by blast
+  ultimately have "almost_agree (elts i) f (coherent_map i)"
+    by (rule almost_agree_trans)
   moreover have "VLambda i (app t) = nat_graph i f"
-    using \<open>elts i \<subseteq> elts j\<close> by (intro VLambda_cong_on) (auto simp: t)
-  ultimately show "VLambda i (app t) \<in> aronszajn_level i" unfolding aronszajn_level_def by blast
+    using \<open>elts i \<subseteq> elts j\<close> by (intro VLambda_cong_on) (auto simp: \<open>t = nat_graph j f\<close>)
+  ultimately show "VLambda i (app t) \<in> aronszajn_level i"
+    unfolding aronszajn_level_def by blast
 qed
 
 lemma countable_bounded_omega1:
   assumes "countable A" "A \<subseteq> elts \<omega>1"
   obtains i where "i \<in> elts \<omega>1" "A \<subseteq> elts i"
 proof -
-  have "small A" using assms(2) by (rule down)
-  have "Ord (Sup A)" using assms(2) by (blast intro: Ord_Sup Ord_in_Ord Ord_\<omega>1)
-  have "countable (elts (Sup A))" using assms by (simp add: \<open>small A\<close> less_\<omega>1_imp_countable subset_iff)
+  have "small A" using \<open>A \<subseteq> elts \<omega>1\<close> by (rule down)
+  have "Ord (Sup A)" using \<open>A \<subseteq> elts \<omega>1\<close> by (blast intro: Ord_Sup Ord_in_Ord Ord_\<omega>1)
+  have "countable (elts (Sup A))" using assms
+    by (simp add: \<open>small A\<close> less_\<omega>1_imp_countable subset_iff)
   then have "Sup A \<in> elts \<omega>1"
     using \<open>Ord (Sup A)\<close> by (simp add: countable_iff_less_\<omega>1 Ord_mem_iff_lt)
   then have "succ (Sup A) \<in> elts \<omega>1" by (simp add: succ_in_Limit_iff)
   moreover have "A \<subseteq> elts (succ (Sup A))"
-  proof
-    fix x assume "x \<in> A"
-    then have "Ord x" using assms(2) Ord_in_Ord[OF Ord_\<omega>1] by blast
-    moreover have "x \<le> Sup A" using \<open>x \<in> A\<close> \<open>small A\<close> by (rule ZFC_in_HOL.Sup_upper)
-    ultimately show "x \<in> elts (succ (Sup A))" by (simp only: in_succ_iff \<open>Ord (Sup A)\<close>)
-  qed
+    unfolding subset_iff in_succ_iff[OF \<open>Ord (Sup A)\<close>]
+    using \<open>A \<subseteq> elts \<omega>1\<close> Ord_in_Ord[OF Ord_\<omega>1]
+      ZFC_in_HOL.Sup_upper[OF _ \<open>small A\<close>] by blast
   ultimately show thesis by (rule that)
 qed
 
 lemma regular_cardinal_omega1: "regular_cardinal \<omega>1"
-proof -
-  have bounded: "\<exists>i\<in>elts \<omega>1. A \<subseteq> elts i" if "A \<subseteq> elts \<omega>1" "A \<prec> elts \<omega>1" for A
-  proof -
-    have "small A" using \<open>A \<subseteq> elts \<omega>1\<close> by (rule down)
-    then have "elts (set A) \<prec> elts \<omega>1" using \<open>A \<prec> elts \<omega>1\<close> by simp
-    from lesspoll_imp_Card_less[OF this] have "countable (elts (set A))"
-      by (simp only: countable_iff_vcard_less1 vcard_Aleph)
-    then have "countable A" using \<open>small A\<close> by simp
-    then show ?thesis using countable_bounded_omega1[OF _ \<open>A \<subseteq> elts \<omega>1\<close>] by blast
-  qed
-  have "\<omega> \<le> \<omega>1" using OrdmemD[OF Ord_\<omega>1 omega_\<omega>1] by simp
-  with bounded show ?thesis by (auto simp: regular_cardinal_def)
-qed
+  unfolding regular_cardinal_def
+  by (auto simp flip: countable_iff_lesspoll_omega1) (meson countable_bounded_omega1)
 
 theorem omega1_aronszajn_tree:
   "aronszajn_tree \<omega>1 aronszajn_level ancestor_restriction"
@@ -265,37 +259,39 @@ proof -
     obtain g where agree: "\<And>i x. i \<in> elts \<omega>1 \<Longrightarrow> x \<in> elts i \<Longrightarrow> g x = app (b i) x"
       by (rule branch_union[OF Limit_\<omega>1 branch]) blast
     let ?f = "inv ord_of_nat \<circ> g"
-    have local: "finite_fibres_on (elts i) ?f" if "i \<in> elts \<omega>1" for i
+    let ?B = "\<lambda>i n. {x\<in>elts i. ?f x \<le> n}"
+    have local: "finite (?B i n)" if "i \<in> elts \<omega>1" for i n
     proof -
-      have "b i \<in> aronszajn_level i" using branch that unfolding tree_branch_def by blast
-      then obtain h where node: "b i = nat_graph i h" and near: "almost_agree (elts i) h (coherent_map i)"
-        unfolding aronszajn_level_def by blast
+      obtain h where "b i = nat_graph i h"
+        and near: "almost_agree (elts i) h (coherent_map i)"
+        using branch \<open>i \<in> elts \<omega>1\<close> unfolding tree_branch_def aronszajn_level_def by blast
       have "finite_fibres_on (elts i) (coherent_map i)"
         using coherent_map_spec[OF that] unfolding coherent_extension_def by blast
       then have "finite_fibres_on (elts i) h"
         using almost_agree_sym[OF near] by (rule finite_fibres_almost_agree)
       moreover have "?f x = h x" if "x \<in> elts i" for x
-        using agree[OF \<open>i \<in> elts \<omega>1\<close> that] that by (simp add: node inj_ord_of_nat)
+        using agree[OF \<open>i \<in> elts \<omega>1\<close> that] that
+        by (simp add: \<open>b i = nat_graph i h\<close> inj_ord_of_nat)
       ultimately show ?thesis unfolding finite_fibres_on_def
         by (metis (mono_tags, lifting) Collect_cong)
     qed
-    have "finite {x\<in>elts \<omega>1. ?f x \<le> n}" for n
+    have "finite (?B \<omega>1 n)" for n
     proof (rule ccontr)
-      assume "infinite {x\<in>elts \<omega>1. ?f x \<le> n}"
-      then obtain A where A: "A \<subseteq> {x\<in>elts \<omega>1. ?f x \<le> n}" "countable A" "infinite A"
+      assume "infinite (?B \<omega>1 n)"
+      then obtain A where sub: "A \<subseteq> ?B \<omega>1 n" and "countable A" "infinite A"
         using infinite_countable_subset' by blast
-      obtain i where "i \<in> elts \<omega>1" "A \<subseteq> elts i" by (rule countable_bounded_omega1[OF A(2)]) (use A(1) in auto)
-      then have "finite {x\<in>elts i. ?f x \<le> n}" using local unfolding finite_fibres_on_def by blast
-      moreover have "A \<subseteq> {x\<in>elts i. ?f x \<le> n}" using \<open>A \<subseteq> elts i\<close> A(1) by blast
-      ultimately have "finite A" by (rule rev_finite_subset)
-      with A(3) show False by contradiction
+      obtain i where "i \<in> elts \<omega>1" "A \<subseteq> elts i"
+        by (rule countable_bounded_omega1[OF \<open>countable A\<close>]) (use sub in auto)
+      then have "A \<subseteq> ?B i n" using sub by blast
+      with local[OF \<open>i \<in> elts \<omega>1\<close>] \<open>infinite A\<close> show False by (blast dest: finite_subset)
     qed
-    then have "countable (\<Union>n. {x\<in>elts \<omega>1. ?f x \<le> n})" by (intro countable_UN countableI_type countable_finite)
-    moreover have "(\<Union>n. {x\<in>elts \<omega>1. ?f x \<le> n}) = elts \<omega>1" by auto
-    ultimately have "countable (elts \<omega>1)" by simp
-    then show False by (simp add: countable_iff_less_\<omega>1)
+    then have "countable (\<Union>n. ?B \<omega>1 n)"
+      by (intro countable_UN countableI_type countable_finite)
+    moreover have "(\<Union>n. ?B \<omega>1 n) = elts \<omega>1" by auto
+    ultimately show False by (simp add: countable_iff_less_\<omega>1)
   qed
-  then show ?thesis using aronszajn_levels_form_tree unfolding aronszajn_tree_def by blast
+  then show ?thesis using aronszajn_levels_form_tree
+    unfolding aronszajn_tree_def by blast
 qed
 
 corollary omega1_fails_tree_property: "\<not> tree_property \<omega>1"
