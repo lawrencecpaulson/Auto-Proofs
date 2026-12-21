@@ -160,6 +160,46 @@ locale cardinal_measure =
     and nonprincipal: "i \<in> elts \<kappa> \<Longrightarrow> {i} \<notin> U"
     and complete: "F \<subseteq> U \<Longrightarrow> F \<prec> elts \<kappa> \<Longrightarrow> {i \<in> elts \<kappa>. \<forall>A\<in>F. i \<in> A} \<in> U"
 
+begin
+
+lemma infinite_cardinal: "InfCard \<kappa>"
+  using cardinal uncountable by (simp add: InfCard_def less_imp_le)
+
+lemmas ordinal = Card_is_Ord[OF cardinal]
+
+lemma measure_Int:
+  assumes "A \<in> U" "B \<in> U"
+  shows "A \<inter> B \<in> U"
+proof -
+  have "{i \<in> elts \<kappa>. \<forall>X\<in>{A,B}. i \<in> X} \<in> U"
+    by (rule complete)
+       (use assms infinite_cardinal in \<open>auto simp: finite_lesspoll_infinite InfCard_iff\<close>)
+  then show ?thesis by (rule upward) (use subsets[OF \<open>A \<in> U\<close>] in auto)
+qed
+
+lemma measure_intersects: "A \<in> U \<Longrightarrow> B \<in> U \<Longrightarrow> A \<inter> B \<noteq> {}"
+  using measure_Int[of A B] proper by metis
+
+lemma indexed_intersection:
+  assumes "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
+  shows "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U"
+proof -
+  have "F ` D \<subseteq> U" using assms by blast
+  moreover have "F ` D \<prec> elts \<kappa>" by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
+  ultimately have "{i\<in>elts \<kappa>. \<forall>A\<in>F ` D. i \<in> A} \<in> U" by (rule complete)
+  then show ?thesis by simp
+qed
+
+lemma common_point:
+  assumes "B \<in> U" "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
+  obtains i where "i \<in> B" "\<And>x. x \<in> D \<Longrightarrow> i \<in> F x"
+proof -
+  have "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U" by (rule indexed_intersection) fact+
+  from measure_intersects[OF \<open>B \<in> U\<close> this] that show thesis by blast
+qed
+
+end
+
 definition measurable_cardinal :: "V \<Rightarrow> bool" where
   "measurable_cardinal \<kappa> \<longleftrightarrow> (\<exists>U. cardinal_measure \<kappa> U)"
 

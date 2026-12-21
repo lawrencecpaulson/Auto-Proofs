@@ -3,11 +3,13 @@ chapter AFP
 session Large_Cardinals (AFP) = ZFC_in_HOL +
   sessions
     Ordinal_Partitions
+    "HOL-Nonstandard_Analysis"
   theories
     Large_Cardinals
     Cardinal_Trees
     Aronszajn_Tree
     Measurable_Tree_Property
+    Measurable_Ultrapower
     Graph_Colouring_Compactness
     Cardinal_Partitions
   document_files

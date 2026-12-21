@@ -6,9 +6,12 @@ We define weakly and strongly inaccessible, Mahlo and measurable cardinals
 in ZFC in HOL. We construct an Aronszajn tree at the first uncountable ordinal
 using a coherent family of finite-to-one maps. A nonprincipal, cardinal-complete
 ultrafilter yields a cofinal branch in every tree of the corresponding height
-and width less than the cardinal. At a weakly compact cardinal we prove
-compactness for countable graph colourings and the partition relation for
-pairs in finitely many colours. At a strongly inaccessible cardinal, the
+and width less than the cardinal. We prove Łoś’s theorem for the language
+of set theory and obtain a well-founded ultrapower of the universe from
+every measurable cardinal. The diagonal embedding is elementary and omits
+the class of the identity function. At a weakly compact cardinal we prove compactness
+for countable graph colourings and the partition relation for pairs in
+finitely many colours. At a strongly inaccessible cardinal, the
 two-colour partition relation is equivalent to the tree property. At the
 first uncountable ordinal the Aronszajn tree yields a two-colouring with
 no uncountable homogeneous set."""

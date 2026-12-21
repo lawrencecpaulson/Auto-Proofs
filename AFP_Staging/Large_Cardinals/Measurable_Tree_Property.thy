@@ -7,39 +7,6 @@ begin
 context cardinal_measure
 begin
 
-lemma infinite_cardinal: "InfCard \<kappa>"
-  using cardinal uncountable by (simp add: InfCard_def less_imp_le)
-
-lemmas ordinal = Card_is_Ord[OF cardinal]
-
-lemma measure_intersects: "A \<in> U \<Longrightarrow> B \<in> U \<Longrightarrow> A \<inter> B \<noteq> {}"
-proof -
-  assume "A \<in> U" "B \<in> U"
-  have "{i \<in> elts \<kappa>. \<forall>X\<in>{A,B}. i \<in> X} \<in> U" (is "?I \<in> U")
-    by (rule complete) (use \<open>A \<in> U\<close> \<open>B \<in> U\<close> infinite_cardinal in
-          \<open>auto simp: finite_lesspoll_infinite InfCard_iff\<close>)
-  then have "?I \<noteq> {}" using proper by metis
-  then show ?thesis by auto
-qed
-
-lemma indexed_intersection:
-  assumes "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
-  shows "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U"
-proof -
-  have "F ` D \<subseteq> U" using assms by blast
-  moreover have "F ` D \<prec> elts \<kappa>" by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
-  ultimately have "{i\<in>elts \<kappa>. \<forall>A\<in>F ` D. i \<in> A} \<in> U" by (rule complete)
-  then show ?thesis by simp
-qed
-
-lemma common_point:
-  assumes "B \<in> U" "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
-  obtains i where "i \<in> B" "\<And>x. x \<in> D \<Longrightarrow> i \<in> F x"
-proof -
-  have "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U" by (rule indexed_intersection) fact+
-  from measure_intersects[OF \<open>B \<in> U\<close> this] that show thesis by blast
-qed
-
 lemma complement_small:
   assumes "D \<subseteq> elts \<kappa>" "D \<prec> elts \<kappa>"
   shows "elts \<kappa> - D \<in> U"
@@ -106,10 +73,10 @@ proof -
       unfolding lepoll_def by blast
     let ?A = "\<lambda>a. {i\<in>elts \<kappa>. a \<in> elts (h i)}"
     let ?F = "\<lambda>a. if ?A a \<in> U then ?A a else elts \<kappa> - ?A a"
-    have large: "?F a \<in> U" for a by (simp add: decides)
-    have "elts x \<prec> elts \<kappa>" using that by (simp only: vcard_less_iff_lesspoll[OF cardinal])
     let ?C = "{i\<in>elts \<kappa>. \<forall>a\<in>elts x. i \<in> ?F a}"
-    have "?C \<in> U" by (rule indexed_intersection[OF \<open>elts x \<prec> elts \<kappa>\<close> large])
+    have "elts x \<prec> elts \<kappa>" using that by (simp only: vcard_less_iff_lesspoll[OF cardinal])
+    moreover have "?F a \<in> U" for a by (simp add: decides)
+    ultimately have "?C \<in> U" by (rule indexed_intersection)
     then have "?C \<noteq> {}" using proper by metis
     then obtain i where "i \<in> ?C" by blast
     have "elts \<kappa> - {i} \<in> U" using \<open>i \<in> ?C\<close> nonprincipal by (intro decides) auto

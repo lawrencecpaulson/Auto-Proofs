@@ -18,6 +18,10 @@ assumed locally.
   cardinal admits a countable colouring whenever all its smaller induced
   subgraphs do. Both applications use the level and ancestor representation
   of `Cardinal_Trees`.
+- `Measurable_Ultrapower` proves Łoś’s theorem for first-order formulas of
+  membership and equality. Every measurable cardinal gives a well-founded
+  ultrapower of the universe. The diagonal map is elementary, and the class
+  of the identity function lies outside its image.
 - `Cardinal_Partitions` proves that every finite colouring of unordered
   pairs from a weakly compact κ has a homogeneous set of order type κ.
   The two-colour relation implies the tree property at every infinite
