@@ -1,7 +1,7 @@
 section \<open>Ultrapowers by measures\<close>
 
 theory Measurable_Ultrapower
-  imports Measurable_Tree_Property "HOL-Nonstandard_Analysis.Free_Ultrafilter"
+  imports Large_Cardinals "HOL-Nonstandard_Analysis.Free_Ultrafilter"
 begin
 
 subsection \<open>The quotient by almost-everywhere equality\<close>
@@ -32,7 +32,8 @@ lemma ultrapower_rel_iff:
    eventually (\<lambda>i. (f i, g i) \<in> r) F"
 proof
   assume "(ultra_class F f, ultra_class F g) \<in> ultrapower_rel F r"
-  then obtain h k where "ultra_class F f = ultra_class F h" "ultra_class F g = ultra_class F k"
+  then obtain h k where "ultra_class F f = ultra_class F h"
+    and "ultra_class F g = ultra_class F k"
     and "eventually (\<lambda>i. (h i, k i) \<in> r) F" by (auto simp: ultrapower_rel_def)
   then show "eventually (\<lambda>i. (f i, g i) \<in> r) F"
     unfolding ultra_class_eq_iff by eventually_elim simp
@@ -49,8 +50,8 @@ datatype membership_formula =
   | Neg membership_formula | Conj membership_formula membership_formula
   | Exists nat membership_formula
 
-primrec satisfies :: "'a set \<Rightarrow> ('a \<times> 'a) set \<Rightarrow> (nat \<Rightarrow> 'a) \<Rightarrow> membership_formula \<Rightarrow> bool"
-  where
+primrec satisfies ::
+  "'a set \<Rightarrow> ('a \<times> 'a) set \<Rightarrow> (nat \<Rightarrow> 'a) \<Rightarrow> membership_formula \<Rightarrow> bool" where
     "satisfies D r e (Equal x y) = (e x = e y)"
   | "satisfies D r e (Member x y) = ((e x, e y) \<in> r)"
   | "satisfies D r e (Neg p) = (\<not> satisfies D r e p)"
@@ -74,8 +75,10 @@ proof (induction p arbitrary: e)
     by (auto simp: fun_eq_iff)
   have update_at: "(\<lambda>y. (e(x := g)) y i) = (\<lambda>y. e y i)(x := g i)" for g i
     by (auto simp: fun_eq_iff)
-  show ?case by (simp add: classes Exists.IH update_at eventually_ex del: fun_upd_apply)
-qed (simp_all add: ultra_class_eq_iff ultrapower_rel_iff eventually_not_iff eventually_conj_iff)
+  show ?case
+    by (simp add: classes Exists.IH update_at eventually_ex del: fun_upd_apply)
+qed (simp_all add: ultra_class_eq_iff ultrapower_rel_iff
+                   eventually_not_iff eventually_conj_iff)
 
 abbreviation diagonal where "diagonal F a \<equiv> ultra_class F (\<lambda>_. a)"
 
@@ -86,7 +89,8 @@ corollary (in ultrafilter) elementary_diagonal:
 subsection \<open>Well-foundedness\<close>
 
 locale countably_complete_ultrafilter = ultrafilter F for F :: "'i filter" +
-  assumes countable_complete: "(\<And>n::nat. eventually (P n) F) \<Longrightarrow> eventually (\<lambda>i. \<forall>n. P n i) F"
+  assumes countable_complete:
+    "(\<And>n::nat. eventually (P n) F) \<Longrightarrow> eventually (\<lambda>i. \<forall>n. P n i) F"
 begin
 
 theorem wf_ultrapower:
@@ -99,8 +103,10 @@ proof (unfold wf_iff_no_infinite_down_chain, rule notI)
   then obtain f where reps: "\<And>n. X n = ultra_class F (f n)" by metis
   have "eventually (\<lambda>i. (f (Suc n) i, f n i) \<in> r) F" for n
     using chain[of n] by (simp only: reps ultrapower_rel_iff)
-  then have "eventually (\<lambda>i. \<forall>n. (f (Suc n) i, f n i) \<in> r) F" by (rule countable_complete)
-  then obtain i where "\<forall>n. (f (Suc n) i, f n i) \<in> r" using eventually_happens proper by blast
+  then have "eventually (\<lambda>i. \<forall>n. (f (Suc n) i, f n i) \<in> r) F"
+    by (rule countable_complete)
+  then obtain i where "\<forall>n. (f (Suc n) i, f n i) \<in> r"
+    using eventually_happens proper by blast
   then have "\<exists>g. \<forall>n. (g (Suc n), g n) \<in> r" by (rule exI[of _ "\<lambda>n. f n i"])
   with \<open>wf r\<close> show False by (simp add: wf_iff_no_infinite_down_chain)
 qed
@@ -123,7 +129,8 @@ proof (unfold measure_filter_def, rule eventually_Abs_filter, rule is_filter.int
   fix P Q :: "V \<Rightarrow> bool"
   assume "{i\<in>elts \<kappa>. P i} \<in> U" "{i\<in>elts \<kappa>. Q i} \<in> U"
   then show "{i\<in>elts \<kappa>. P i \<and> Q i} \<in> U"
-    using measure_Int[of "{i\<in>elts \<kappa>. P i}" "{i\<in>elts \<kappa>. Q i}"] by (simp add: Int_def conj_left_commute)
+    using measure_Int[of "{i\<in>elts \<kappa>. P i}" "{i\<in>elts \<kappa>. Q i}"]
+    by (simp add: Int_def conj_left_commute)
 next
   fix P Q :: "V \<Rightarrow> bool"
   assume "\<forall>x. P x \<longrightarrow> Q x"
@@ -170,7 +177,8 @@ theorem measurable_elementary_ultrapower:
            \<longleftrightarrow> satisfies UNIV universe_membership e p"
     "ultra_class F id \<notin> range (diagonal F)"
 proof -
-  obtain U where "cardinal_measure \<kappa> U" using assms unfolding measurable_cardinal_def by blast
+  obtain U where "cardinal_measure \<kappa> U"
+    using assms unfolding measurable_cardinal_def by blast
   then interpret cardinal_measure \<kappa> U .
   show thesis
     by (rule that[OF \<open>cardinal_measure \<kappa> U\<close> refl measure.wf_ultrapower[OF foundation]
