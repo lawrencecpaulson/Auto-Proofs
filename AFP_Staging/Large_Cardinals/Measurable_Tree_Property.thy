@@ -12,15 +12,17 @@ lemma infinite_cardinal: "InfCard \<kappa>"
 
 lemmas ordinal = Card_is_Ord[OF cardinal]
 
-lemma measure_intersects: "A \<in> U \<Longrightarrow> B \<in> U \<Longrightarrow> A \<inter> B \<noteq> {}"
+lemma measure_Int:
+  assumes "A \<in> U" "B \<in> U"
+  shows "A \<inter> B \<in> U"
 proof -
-  assume "A \<in> U" "B \<in> U"
-  have "{i \<in> elts \<kappa>. \<forall>X\<in>{A,B}. i \<in> X} \<in> U" (is "?I \<in> U")
-    by (rule complete) (use \<open>A \<in> U\<close> \<open>B \<in> U\<close> infinite_cardinal in
-          \<open>auto simp: finite_lesspoll_infinite InfCard_iff\<close>)
-  then have "?I \<noteq> {}" using proper by metis
-  then show ?thesis by auto
+  have "{i \<in> elts \<kappa>. \<forall>X\<in>{A,B}. i \<in> X} \<in> U"
+    by (rule complete) (use assms infinite_cardinal in \<open>auto simp: finite_lesspoll_infinite InfCard_iff\<close>)
+  then show ?thesis by (rule upward) (use subsets[OF \<open>A \<in> U\<close>] in auto)
 qed
+
+lemma measure_intersects: "A \<in> U \<Longrightarrow> B \<in> U \<Longrightarrow> A \<inter> B \<noteq> {}"
+  using measure_Int[of A B] proper by metis
 
 lemma indexed_intersection:
   assumes "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
