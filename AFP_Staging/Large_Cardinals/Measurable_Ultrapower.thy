@@ -70,13 +70,10 @@ theorem (in ultrafilter) Los:
    \<longleftrightarrow> eventually (\<lambda>i. satisfies UNIV r (\<lambda>x. e x i) p) F"
 proof (induction p arbitrary: e)
   case (Exists x p)
-  have classes: "(\<lambda>y. ultra_class F (e y))(x := ultra_class F g) =
-                 (\<lambda>y. ultra_class F ((e(x := g)) y))" for g
-    by (auto simp: fun_eq_iff)
-  have update_at: "(\<lambda>y. (e(x := g)) y i) = (\<lambda>y. e y i)(x := g i)" for g i
-    by (auto simp: fun_eq_iff)
+  note update = fun_upd_comp[unfolded comp_def]
   show ?case
-    by (simp add: classes Exists.IH update_at eventually_ex del: fun_upd_apply)
+    by (simp add: Exists.IH eventually_ex update[where f="\<lambda>h. h _"]
+             flip: update[where f="ultra_class F"] del: fun_upd_apply)
 qed (simp_all add: ultra_class_eq_iff ultrapower_rel_iff
                    eventually_not_iff eventually_conj_iff)
 
@@ -129,8 +126,7 @@ proof (unfold measure_filter_def, rule eventually_Abs_filter, rule is_filter.int
   fix P Q :: "V \<Rightarrow> bool"
   assume "{i\<in>elts \<kappa>. P i} \<in> U" "{i\<in>elts \<kappa>. Q i} \<in> U"
   then show "{i\<in>elts \<kappa>. P i \<and> Q i} \<in> U"
-    using measure_Int[of "{i\<in>elts \<kappa>. P i}" "{i\<in>elts \<kappa>. Q i}"]
-    by (simp add: Int_def conj_left_commute)
+    by (simp add: Collect_conj_eq2 measure_Int)
 next
   fix P Q :: "V \<Rightarrow> bool"
   assume "\<forall>x. P x \<longrightarrow> Q x"
