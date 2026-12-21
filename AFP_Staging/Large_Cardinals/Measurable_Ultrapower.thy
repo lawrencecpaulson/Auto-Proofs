@@ -97,9 +97,9 @@ proof (unfold wf_iff_no_infinite_down_chain, rule notI)
   assume "\<exists>X. \<forall>n. (X (Suc n), X n) \<in> ultrapower_rel F r"
   then obtain X where chain: "\<And>n. (X (Suc n), X n) \<in> ultrapower_rel F r" by blast
   then have "\<forall>n. \<exists>g. X n = ultra_class F g" unfolding ultrapower_rel_def by blast
-  then obtain f where reps: "\<And>n. X n = ultra_class F (f n)" by metis
-  have "eventually (\<lambda>i. (f (Suc n) i, f n i) \<in> r) F" for n
-    using chain[of n] by (simp only: reps ultrapower_rel_iff)
+  then obtain f where "\<And>n. X n = ultra_class F (f n)" by metis
+  then have "eventually (\<lambda>i. (f (Suc n) i, f n i) \<in> r) F" for n
+    using chain[of n] by (simp only: ultrapower_rel_iff)
   then have "eventually (\<lambda>i. \<forall>n. (f (Suc n) i, f n i) \<in> r) F"
     by (rule countable_complete)
   then obtain i where "\<forall>n. (f (Suc n) i, f n i) \<in> r"

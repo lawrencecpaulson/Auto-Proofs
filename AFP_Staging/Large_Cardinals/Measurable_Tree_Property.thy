@@ -73,10 +73,10 @@ proof -
       unfolding lepoll_def by blast
     let ?A = "\<lambda>a. {i\<in>elts \<kappa>. a \<in> elts (h i)}"
     let ?F = "\<lambda>a. if ?A a \<in> U then ?A a else elts \<kappa> - ?A a"
-    have large: "?F a \<in> U" for a by (simp add: decides)
-    have "elts x \<prec> elts \<kappa>" using that by (simp only: vcard_less_iff_lesspoll[OF cardinal])
     let ?C = "{i\<in>elts \<kappa>. \<forall>a\<in>elts x. i \<in> ?F a}"
-    have "?C \<in> U" by (rule indexed_intersection[OF \<open>elts x \<prec> elts \<kappa>\<close> large])
+    have "elts x \<prec> elts \<kappa>" using that by (simp only: vcard_less_iff_lesspoll[OF cardinal])
+    moreover have "?F a \<in> U" for a by (simp add: decides)
+    ultimately have "?C \<in> U" by (rule indexed_intersection)
     then have "?C \<noteq> {}" using proper by metis
     then obtain i where "i \<in> ?C" by blast
     have "elts \<kappa> - {i} \<in> U" using \<open>i \<in> ?C\<close> nonprincipal by (intro decides) auto
