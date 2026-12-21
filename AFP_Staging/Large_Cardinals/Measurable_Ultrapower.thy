@@ -11,16 +11,16 @@ definition ultra_class :: "'i filter \<Rightarrow> ('i \<Rightarrow> 'a) \<Right
 
 lemma ultra_class_eq_iff:
   "ultra_class F f = ultra_class F g \<longleftrightarrow> eventually (\<lambda>i. f i = g i) F"
+  (is "?lhs \<longleftrightarrow> ?rhs")
 proof
-  assume "ultra_class F f = ultra_class F g"
-  moreover have "g \<in> ultra_class F g" by (simp add: ultra_class_def)
-  ultimately have "g \<in> ultra_class F f" by simp
-  then show "eventually (\<lambda>i. f i = g i) F" by (simp add: ultra_class_def)
+  assume ?lhs
+  then have "g \<in> ultra_class F f \<longleftrightarrow> g \<in> ultra_class F g" by simp
+  then show ?rhs by (simp add: ultra_class_def)
 next
-  assume "eventually (\<lambda>i. f i = g i) F"
+  assume ?rhs
   then have "eventually (\<lambda>i. f i = h i) F \<longleftrightarrow> eventually (\<lambda>i. g i = h i) F" for h
     by (rule eventually_cong) simp
-  then show "ultra_class F f = ultra_class F g" by (simp add: ultra_class_def)
+  then show ?lhs by (simp add: ultra_class_def)
 qed
 
 definition ultrapower_rel where
@@ -29,14 +29,13 @@ definition ultrapower_rel where
 
 lemma ultrapower_rel_iff:
   "(ultra_class F f, ultra_class F g) \<in> ultrapower_rel F r \<longleftrightarrow>
-   eventually (\<lambda>i. (f i, g i) \<in> r) F"
+   eventually (\<lambda>i. (f i, g i) \<in> r) F" (is "?lhs \<longleftrightarrow> ?rhs")
 proof
-  assume "(ultra_class F f, ultra_class F g) \<in> ultrapower_rel F r"
+  assume ?lhs
   then obtain h k where "ultra_class F f = ultra_class F h"
     and "ultra_class F g = ultra_class F k"
     and "eventually (\<lambda>i. (h i, k i) \<in> r) F" by (auto simp: ultrapower_rel_def)
-  then show "eventually (\<lambda>i. (f i, g i) \<in> r) F"
-    unfolding ultra_class_eq_iff by eventually_elim simp
+  then show ?rhs unfolding ultra_class_eq_iff by eventually_elim simp
 qed (auto simp: ultrapower_rel_def)
 
 subsection \<open>First-order formulas in the language of membership\<close>
@@ -93,19 +92,18 @@ begin
 theorem wf_ultrapower:
   assumes "wf r"
   shows "wf (ultrapower_rel F r)"
-proof (unfold wf_iff_no_infinite_down_chain, rule notI)
-  assume "\<exists>X. \<forall>n. (X (Suc n), X n) \<in> ultrapower_rel F r"
-  then obtain X where chain: "\<And>n. (X (Suc n), X n) \<in> ultrapower_rel F r" by blast
-  then have "\<forall>n. \<exists>g. X n = ultra_class F g" unfolding ultrapower_rel_def by blast
-  then obtain f where "\<And>n. X n = ultra_class F (f n)" by metis
-  then have "eventually (\<lambda>i. (f (Suc n) i, f n i) \<in> r) F" for n
-    using chain[of n] by (simp only: ultrapower_rel_iff)
+proof (unfold wf_iff_no_infinite_down_chain, clarify)
+  fix X
+  assume chain: "\<forall>n. (X (Suc n), X n) \<in> ultrapower_rel F r"
+  obtain f where "\<forall>n. X n = ultra_class F (f n)"
+    by (atomize_elim, rule choice) (use chain[unfolded ultrapower_rel_def] in blast)
+  with chain have "eventually (\<lambda>i. (f (Suc n) i, f n i) \<in> r) F" for n
+    by (simp add: ultrapower_rel_iff)
   then have "eventually (\<lambda>i. \<forall>n. (f (Suc n) i, f n i) \<in> r) F"
     by (rule countable_complete)
   then obtain i where "\<forall>n. (f (Suc n) i, f n i) \<in> r"
-    using eventually_happens proper by blast
-  then have "\<exists>g. \<forall>n. (g (Suc n), g n) \<in> r" by (rule exI[of _ "\<lambda>n. f n i"])
-  with \<open>wf r\<close> show False by (simp add: wf_iff_no_infinite_down_chain)
+    using eventually_happens'[OF proper] by blast
+  then show False using wf_no_infinite_down_chainE[OF assms, of "\<lambda>n. f n i"] by blast
 qed
 
 end
@@ -144,10 +142,9 @@ proof
   fix P :: "nat \<Rightarrow> V \<Rightarrow> bool"
   assume "\<And>n. eventually (P n) measure_filter"
   then have "{i\<in>elts \<kappa>. P n i} \<in> U" for n by (simp add: eventually_measure)
-  moreover have "(UNIV :: nat set) \<approx> elts \<omega>"
-    using inj_on_image_eqpoll_self[OF inj_ord_of_nat] by (simp add: \<omega>_def eqpoll_sym)
-  then have "(UNIV :: nat set) \<prec> elts \<kappa>"
-    using lt_Card_imp_lesspoll[OF uncountable cardinal Ord_\<omega>] by (rule eq_lesspoll_trans)
+  moreover have "(UNIV :: nat set) \<prec> elts \<kappa>"
+    using lt_Card_imp_lesspoll[OF uncountable cardinal Ord_\<omega>]
+    by (simp add: \<omega>_def inj_ord_of_nat)
   ultimately show "eventually (\<lambda>i. \<forall>n. P n i) measure_filter"
     using indexed_intersection[where D="UNIV :: nat set" and F="\<lambda>n. {i\<in>elts \<kappa>. P n i}"]
     by (simp add: eventually_measure)
@@ -159,8 +156,8 @@ proof
   assume "ultra_class measure_filter id \<in> range (diagonal measure_filter)"
   then obtain a where "{i\<in>elts \<kappa>. i = a} \<in> U"
     by (auto simp: ultra_class_eq_iff eventually_measure)
-  moreover have "{i\<in>elts \<kappa>. i = a} = (if a \<in> elts \<kappa> then {a} else {})" by auto
-  ultimately show False using proper nonprincipal by (auto split: if_splits)
+  then show False using proper nonprincipal[of a]
+    by (cases "a \<in> elts \<kappa>") (simp_all add: Collect_conj_eq)
 qed
 
 end
