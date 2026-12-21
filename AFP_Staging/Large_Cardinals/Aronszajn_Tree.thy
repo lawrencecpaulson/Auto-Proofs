@@ -139,23 +139,14 @@ lemma coherent_map_spec:
   using assms
 proof (induction i rule: eps_induct)
   case (step i)
-  let ?h = "\<lambda>j\<in>elts i. coherent_map j"
-  have "coherent_extension j ?h (?h j)" if "j \<in> elts i" for j
-  proof -
-    have "j \<in> elts \<omega>1" using step.prems that Ord_trans Ord_\<omega>1 by blast
-    then have "coherent_extension j coherent_map (coherent_map j)"
-      using step.IH that by blast
-    moreover have "elts j \<subseteq> elts i"
-      using step.prems that Ord_trans Ord_in_Ord Ord_\<omega>1 by blast
-    ultimately show ?thesis using that by (auto simp: coherent_extension_def)
-  qed
-  then have "\<exists>f. coherent_extension i ?h f"
+  have choose: "coherent_map i = (SOME f. coherent_extension i coherent_map f)"
+    unfolding coherent_map_def
+    by (subst transrec)
+       (rule arg_cong[where f=Eps], auto simp: fun_eq_iff coherent_extension_def)
+  have "\<exists>f. coherent_extension i coherent_map f"
     by (rule coherent_extension_exists[OF step.prems])
-  then have "coherent_extension i ?h (SOME f. coherent_extension i ?h f)"
-    by (rule someI_ex)
-  moreover have "coherent_map i = (SOME f. coherent_extension i ?h f)"
-    unfolding coherent_map_def by (rule transrec)
-  ultimately show ?case by (simp add: coherent_extension_def)
+       (use step.IH step.prems Ord_\<omega>1 Ord_trans in blast)
+  then show ?case unfolding choose by (rule someI_ex)
 qed
 
 subsection \<open>The levels and their branches\<close>
