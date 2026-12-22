@@ -71,16 +71,12 @@ theorem measure_one_stable_indiscernibles:
   obtains H where "H \<in> U" "order_indiscernibles D H" "\<And>i k n. stable_below H k n (f i)"
 proof -
   let ?P = "\<lambda>(i,k,n) H. stable_below H k n (f i)"
-  have "\<exists>B\<in>U. \<forall>q. ?P q B"
-  proof (rule countable_thinning)
-    fix q :: "nat \<times> nat \<times> nat"
-    obtain i k n where q: "q = (i,k,n)" by (cases q) auto
-    show "\<exists>B\<in>U. ?P q B" unfolding q by (simp add: stable_below_finite_prefix)
-  next
-    show "?P q B" if "?P q A" "B \<subseteq> A" for q A B
-      using that stable_below_mono by (auto split: prod.splits)
-  qed
-  then obtain B where "B \<in> U" and stable: "\<And>q. ?P q B" by blast
+  have "\<exists>B\<in>U. ?P q B" for q
+    by (cases q rule: prod_cases3) (simp add: stable_below_finite_prefix)
+  moreover have "?P q B" if "?P q A" "B \<subseteq> A" for q A B
+    using that stable_below_mono by (auto split: prod.splits)
+  ultimately obtain B where "B \<in> U" and stable: "\<And>q. ?P q B"
+    using countable_thinning[where P="?P"] by blast
   obtain A where "A \<in> U" "order_indiscernibles D A" using measure_one_indiscernibles[OF assms] by blast
   have "A \<inter> B \<in> U" using \<open>A \<in> U\<close> \<open>B \<in> U\<close> by (rule measure_Int)
   moreover have "order_indiscernibles D (A \<inter> B)"

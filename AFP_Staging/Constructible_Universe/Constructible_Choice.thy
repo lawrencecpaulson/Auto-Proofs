@@ -45,8 +45,9 @@ lemma fo_choice_at: "first_order (\<lambda>M e. choice_at M (e i))"
 lemma (in transitive_ZF) choice_graph_iff:
   assumes "A\<in>M" "F\<in>M"
   shows "choice_graph M A F \<longleftrightarrow> (\<exists>f. (\<forall>u\<in>elts A. f u\<in>elts u) \<and> elts F=(\<lambda>u. \<langle>u,f u\<rangle>) ` elts A)"
+    (is "?lhs \<longleftrightarrow> ?rhs")
 proof
-  assume graph: "choice_graph M A F"
+  assume graph: ?lhs
   then have "\<forall>u\<in>elts A. \<exists>v. v\<in>elts u \<and> reads M F u v"
     unfolding choice_graph_def using transitive[OF assms(1)] by blast
   from bchoice[OF this] obtain f where f: "\<And>u. u\<in>elts A \<Longrightarrow> f u\<in>elts u \<and> reads M F u (f u)" by blast
@@ -59,12 +60,12 @@ proof
       with f[OF \<open>u\<in>elts A\<close>] \<open>p\<in>elts F\<close> show "p\<in>(\<lambda>u. \<langle>u,f u\<rangle>) ` elts A" unfolding reads_def by force
     qed
   qed (use f in \<open>auto simp: reads_def\<close>)
-  with f show "\<exists>f. (\<forall>u\<in>elts A. f u\<in>elts u) \<and> elts F=(\<lambda>u. \<langle>u,f u\<rangle>) ` elts A" by blast
+  with f show ?rhs by blast
 next
-  assume "\<exists>f. (\<forall>u\<in>elts A. f u\<in>elts u) \<and> elts F=(\<lambda>u. \<langle>u,f u\<rangle>) ` elts A"
+  assume ?rhs
   then obtain f where f: "\<forall>u\<in>elts A. f u\<in>elts u" "elts F=(\<lambda>u. \<langle>u,f u\<rangle>) ` elts A" by blast
   have "f u \<in> M" if "u\<in>elts A" for u using that f(1) transitive[OF assms(1)] transitive by blast
-  then show "choice_graph M A F" unfolding choice_graph_def reads_def f(2) using transitive[OF assms(1)] f(1) by auto
+  then show ?lhs unfolding choice_graph_def reads_def f(2) using transitive[OF assms(1)] f(1) by auto
 qed
 
 definition choice_fm where "choice_fm = universal_sentence choice_at"

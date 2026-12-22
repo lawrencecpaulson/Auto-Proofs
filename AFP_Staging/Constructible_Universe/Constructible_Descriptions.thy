@@ -87,22 +87,22 @@ lemma described_section: "\<lbrakk>described A; described R; described b\<rbrakk
   by (rule describe_action[where xs="[b,R,A]" and h=Section and d="ord_of_nat (opcode Section)"])
      (auto simp: described_in_L[simplified] constructible.section_of_closed[simplified] constructible.section_value_iff[simplified])
 
+lemma described_compare:
+  assumes "described A" "i < n" "j < n"
+  shows "described (tabulate A n (\<lambda>xs. if b then xs!i = xs!j else xs!i \<in> elts (xs!j)))"
+  using described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare b" and n=n]
+  by (simp only: transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] assms(2,3)])
+
 lemma described_relation_table:
   assumes "described A" "well_scoped n t"
   shows "described (relation_table A n t)"
   using assms(2)
 proof (induction t arbitrary: n)
   case (Diagonal i j)
-  then have "i < n" "j < n" by simp_all
-  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "True"]
-       described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare True" and n=n]
-  show ?case by (simp add: table_equations)
+  with described_compare[OF assms(1), of i n j True] show ?case by (simp add: table_equations)
 next
   case (Membership i j)
-  then have "i < n" "j < n" by simp_all
-  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "False"]
-       described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare False" and n=n]
-  show ?case by (simp add: table_equations)
+  with described_compare[OF assms(1), of i n j False] show ?case by (simp add: table_equations)
 next
   case (Intersection t u)
   then have t: "well_scoped n t" and desc: "described (relation_table A n t)" "described (relation_table A n u)"

@@ -152,20 +152,21 @@ lemma fo_describes [first_order_intros]: "first_order (\<lambda>M e. describes_i
   unfolding describes_in_def by synthesize_formula
 
 lemma describes_in_iff: "describes_in L_class C x \<longleftrightarrow> (\<exists>c. describes c x \<and> C=encode_description c)"
+  (is "?lhs \<longleftrightarrow> ?rhs")
 proof
-  assume "describes_in L_class C x"
+  assume ?lhs
   then obtain a n D where "a\<in>L_class" "n\<in>L_class" "D\<in>L_class" "code_parts L_class C a n D" "program_value L_class D x"
     unfolding describes_in_def by blast
   then obtain ds where "admissible (a,ds)" "C=encode_description (a,ds)" "D=tuple_code ds"
     using constructible.code_parts_iff by blast
-  with \<open>program_value L_class D x\<close> show "\<exists>c. describes c x \<and> C=encode_description c"
+  with \<open>program_value L_class D x\<close> show ?rhs
     unfolding describes_def by (intro exI[of _ "(a,ds)"]) simp
 next
-  assume "\<exists>c. describes c x \<and> C=encode_description c"
+  assume ?rhs
   then obtain a ds where ad: "admissible (a,ds)" and "program_value L_class (tuple_code ds) x" "C=encode_description (a,ds)"
     unfolding describes_def by auto
   with constructible.code_parts_iff[OF code_parameters(1-3)[OF ad]] code_parameters[OF ad]
-  show "describes_in L_class C x" unfolding describes_in_def by blast
+  show ?lhs unfolding describes_in_def by blast
 qed
 
 lemma description_exists:

@@ -140,6 +140,10 @@ proof -
     unfolding instruction_step_def by (simp only:) (intro fo_disj fo_action fo_operation_ex)
 qed
 
+definition instruction_step_or_zero where
+  "instruction_step_or_zero M d s t \<longleftrightarrow>
+    instruction_step M d s t \<or> ((\<not> (\<exists>y\<in>M. instruction_step M d s y)) \<and> t=0)"
+
 lemma literal_inject: "(succ ^^ n) a = (succ ^^ n) b \<longleftrightarrow> a=b"
   by (induction n) simp_all
 
@@ -218,18 +222,35 @@ qed
 
 lemma next_stack_graph:
   assumes "t \<in> M"
-  shows "t=next_stack d s \<longleftrightarrow> instruction_step M d s t \<or> ((\<not> (\<exists>y\<in>M. instruction_step M d s y)) \<and> t=0)"
+  shows "t=next_stack d s \<longleftrightarrow> instruction_step_or_zero M d s t"
 proof (cases "\<exists>y\<in>M. instruction_step M d s y")
   case True
   then obtain y h where "y \<in> M" "action h M d s y" unfolding instruction_step_def by blast
-  with True next_stack_eq assms show ?thesis unfolding instruction_step_def by metis
-qed (simp add: next_stack_default assms)
+  with True next_stack_eq assms show ?thesis
+    unfolding instruction_step_or_zero_def instruction_step_def by metis
+qed (simp add: instruction_step_or_zero_def next_stack_default assms)
 
 end
 
+definition program_step where
+  "program_step M C i s t \<longleftrightarrow> (\<exists>d\<in>M. formula_test lookup_fm M [C,i,d] \<and>
+    instruction_step_or_zero M d s t)"
+
+lemma fo_program_step:
+  "first_order (\<lambda>M e. program_step M (e c) (e i) (e s) (e t))"
+  unfolding program_step_def instruction_step_or_zero_def by synthesize_formula
+
 definition program_step_fm where
-  "program_step_fm = formula_for (\<lambda>M e. \<exists>d\<in>M. formula_test lookup_fm M [e 3,e 0,d] \<and>
-     (instruction_step M d (e 1) (e 2) \<or> ((\<not> (\<exists>y\<in>M. instruction_step M d (e 1) y)) \<and> e 2=0)))"
+  "program_step_fm = formula_for (\<lambda>M e. program_step M (e 3) (e 0) (e 1) (e 2))"
+
+lemma (in transitive_ZF) program_step_iff:
+  assumes "list.set ds \<subseteq> M" "i < length ds" "t \<in> M"
+  shows "program_step M (tuple_code ds) (ord_of_nat i) s t \<longleftrightarrow> t = next_stack (ds!i) s"
+proof -
+  have "ds!i \<in> M" using assms nth_mem by blast
+  with row_lookup[OF assms(1,2)] next_stack_graph[OF assms(3), of _ s]
+  show ?thesis unfolding program_step_def by metis
+qed
 
 definition program_value where
   "program_value M C x \<longleftrightarrow> (\<exists>w\<in>M. w=\<omega> \<and> (\<exists>N\<in>M. formula_test length_fm M [C,N,w] \<and>
@@ -253,7 +274,6 @@ proof -
   have step: "computes_step M program_step_fm (\<lambda>h. ?e (3+h)) (ord_of_nat i) (?f i) (?f (Suc i))"
     if i: "i<length ds" and inside: "?f i \<in> M" for i
   proof -
-    have d: "ds!i \<in> M" using dom i nth_mem by blast
     have eq: "?f (Suc i) = next_stack (ds!i) (?f i)" by (simp add: take_Suc_conv_app_nth i)
     have "set_satisfies M (prefix_env [ord_of_nat i,?f i,y] (\<lambda>h. ?e (3+h))) program_step_fm \<longleftrightarrow> y=?f (Suc i)"
       if "y \<in> M" for y
@@ -261,14 +281,8 @@ proof -
       let ?g = "prefix_env [ord_of_nat i,?f i,y] (\<lambda>h. ?e (3+h))"
       have tail: "range (\<lambda>h. ?e (3+h)) \<subseteq> M" using env by blast
       have "range ?g \<subseteq> M" by (intro range_prefix_env[OF _ tail]) (use inside that in auto)
-      moreover have "first_order (\<lambda>M e. \<exists>d\<in>M. formula_test lookup_fm M [e 3,e 0,d] \<and>
-          (instruction_step M d (e 1) (e 2) \<or> ((\<not> (\<exists>y\<in>M. instruction_step M d (e 1) y)) \<and> e 2=0)))" by synthesize_formula
-      ultimately have "set_satisfies M ?g program_step_fm \<longleftrightarrow> (\<exists>d\<in>M. formula_test lookup_fm M [?C,ord_of_nat i,d] \<and>
-          (instruction_step M d (?f i) y \<or> ((\<not> (\<exists>z\<in>M. instruction_step M d (?f i) z)) \<and> y=0)))"
-        unfolding program_step_fm_def by (subst formula_for) simp_all
-      also have "\<dots> \<longleftrightarrow> y=?f (Suc i)"
-        using row_lookup[OF dom i] next_stack_graph[OF that, of _ "?f i"] d eq by metis
-      finally show ?thesis .
+      then show ?thesis unfolding program_step_fm_def
+        by (subst formula_for[OF fo_program_step]) (simp_all add: program_step_iff[OF dom i that] eq)
     qed
     then show ?thesis by (intro conjI ballI) (simp_all only: eq next_stack_closed)
   qed
@@ -279,6 +293,7 @@ qed
 lemma program_value_iff:
   assumes "C \<in> M" "x \<in> M"
   shows "program_value M C x \<longleftrightarrow> (\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>)"
+    (is "?lhs \<longleftrightarrow> ?rhs")
 proof -
   have len: "formula_test length_fm M [C,N,\<omega>] \<longleftrightarrow>
       (\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> N = ord_of_nat (length ds))" if "N \<in> M" for N
@@ -293,15 +308,15 @@ proof -
     unfolding program_value_def by (simp add: zero_closed omega_closed)
   show ?thesis
   proof
-    assume "program_value M C x"
+    assume ?lhs
     with runs len obtain ds where "list.set ds \<subseteq> M" "C=tuple_code ds"
       and "formula_test (iteration_fm program_step_fm) M [ord_of_nat (length ds),0,\<langle>x,0\<rangle>,C]" by blast
     with program_execution[OF \<open>list.set ds \<subseteq> M\<close> zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>]
-    show "\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>" by auto
+    show ?rhs by auto
   next
-    assume "\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>"
+    assume ?rhs
     then obtain ds where ds: "list.set ds \<subseteq> M" "C=tuple_code ds" "fold next_stack ds 0=\<langle>x,0\<rangle>" by blast
-    show "program_value M C x" unfolding runs
+    show ?lhs unfolding runs
       by (intro bexI[of _ "ord_of_nat (length ds)"])
          (use ds len[OF nat_closed, of "length ds"] program_execution[OF ds(1) zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>] in auto)
   qed
