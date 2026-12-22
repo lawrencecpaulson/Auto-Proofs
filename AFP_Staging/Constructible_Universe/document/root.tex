@@ -1,0 +1,76 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{isabelle,isabellesym}
+\usepackage{amssymb}
+\PassOptionsToPackage{pdfusetitle}{hyperref}
+\usepackage{pdfsetup}
+\isabellestyle{it}
+\title{The Constructible Universe and Scott's Theorem}
+\author{Lawrence C Paulson}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We formalise G\"odel's constructible universe $L$ in Isabelle/HOL and
+prove Scott's theorem that the existence of a measurable cardinal implies
+$V\ne L$. Every transitive model of ZF computes the constructible hierarchy
+correctly up to its own ordinals. The class $L$ itself satisfies
+$\mathrm{ZFC}+V=L$ and has a parameter-free definable global well-order.
+A measurable cardinal $\kappa$ also yields an elementary self-embedding
+of $L$ with critical point $\kappa$ and an unbounded set of ordinal
+indiscernibles for $L$ below $\kappa$. For a fixed normal measure on
+$\kappa$, all measure-one sets of such indiscernibles give the same
+finite-tuple theory, coded by a subset of $\omega$.
+\end{abstract}
+\clearpage
+\tableofcontents
+\clearpage
+\section*{Guide to the theories}
+\phantomsection
+\addcontentsline{toc}{section}{Guide to the theories}
+
+\paragraph{Definability and absoluteness.}
+At a successor stage, G\"odel's hierarchy~\cite{goedel1940} takes the
+subsets first-order definable over the preceding stage with parameters.
+Here sets have type \texttt{V} in \texttt{ZFC\_in\_HOL}, and a class is
+a HOL set of elements of that type. The earlier Isabelle/ZF
+formalisation~\cite{paulson2003} develops relativised set constructions
+in the object logic. Here \path{transitive_ZF.construction_absolute}
+proves absoluteness by structural induction for a language of set
+constructions. For definable subsets, \path{Membership_FOL} connects
+membership formulas to the AFP's first-order semantics, and each formula
+translates into an expression for a relation on finite tuples. Atomic relations, Boolean
+operations, coordinate maps and projections suffice to generate every
+definable subset, including over the empty domain. This gives a single
+first-order graph for the definable powerset. The theorems
+\path{transitive_ZF.Def_absolute} and \path{transitive_ZF.Llevel_absolute}
+identify the values computed in a transitive ZF model $M$ with
+$\mathrm{Def}(A)$ for each $A\in M$ and $L_\alpha$ for each ordinal
+$\alpha\in M$, respectively.
+
+\paragraph{The inner-model theorem.}
+For the statement that every transitive ZF model containing all ordinals
+contains $L$, see \path{transitive_ZF.contains_L}. For the axioms holding
+in $L$, see \path{L_is_inner_model}. Reflection gives all first-order
+instances of Separation and Replacement. Finite descriptions from ordinals
+give a set-like well-order of $L$. Choosing the least member of each
+nonempty set gives choice functions that belong to $L$. Choosing the
+least witness to each formula gives the Skolem functions.
+
+\paragraph{Scott's theorem and the measurable cardinal.}
+The proof of \path{Scott} follows the least measurable cardinal
+argument~\cite{scott1961}. Countable completeness makes a family of
+defining formulas constant on a set of measure one. Consequently the
+collapsed ultrapower commutes with the definable powerset and its target
+contains $L$. If $V=L$, the target is the whole universe. Elementarity
+then fixes the least measurable cardinal, whereas the ultrapower by a
+measure on that cardinal moves it. For the embedding and indiscernibility
+consequences, see \path{measurable_elementary_L_embedding},
+\path{measurable_L_indiscernibles} and \path{normal_measure.unique_tuple_theory}.
+
+\clearpage
+\input{session}
+\clearpage
+\bibliographystyle{plain}
+\bibliography{root}
+\end{document}

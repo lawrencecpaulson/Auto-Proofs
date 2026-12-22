@@ -22,6 +22,18 @@ assumed locally.
   membership and equality. Every measurable cardinal gives a well-founded
   ultrapower of the universe. The diagonal map is elementary, and the class
   of the identity function lies outside its image.
+- `Ultrapower_Collapse` bounds the predecessors of each class by a set of
+  dependent functions and constructs the Mostowski collapse. The target is
+  transitive and contains every ordinal. The elementary embedding fixes all
+  ordinals below κ and moves κ strictly upwards.
+- `Normal_Measure` derives a normal measure and proves that it contains
+  every club. `Measurable_Mahlo` shows that the strongly inaccessible
+  ordinals below κ have normal measure one. Every measurable cardinal is
+  therefore Mahlo.
+- `Normal_Partitions` proves finite-tuple homogeneity in fewer than κ
+  colours on a set of normal measure one. Countably many binary colourings
+  of possibly different arities admit a common measure-one set.
+  Regressive values on tuples stabilise after a fixed finite prefix.
 - `Cardinal_Partitions` proves that every finite colouring of unordered
   pairs from a weakly compact κ has a homogeneous set of order type κ.
   The two-colour relation implies the tree property at every infinite
@@ -33,8 +45,6 @@ assumed locally.
 
 ## Further objectives
 
-- Develop club and stationary set arguments, including pressing down,
-  and the normal-measure proof of Mahloness.
 - Prove Replacement closure of the rank below a strongly inaccessible
   cardinal, drawing on `CZH_Foundations.CZH_Sets_VNHS`.
 

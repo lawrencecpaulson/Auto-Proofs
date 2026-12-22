@@ -1,7 +1,7 @@
 section \<open>Ultrapowers by measures\<close>
 
 theory Measurable_Ultrapower
-  imports Large_Cardinals "HOL-Nonstandard_Analysis.Free_Ultrafilter"
+  imports Large_Cardinals Membership_Logic "HOL-Nonstandard_Analysis.Free_Ultrafilter"
 begin
 
 subsection \<open>The quotient by almost-everywhere equality\<close>
@@ -38,24 +38,7 @@ proof
   then show ?rhs unfolding ultra_class_eq_iff by eventually_elim simp
 qed (auto simp: ultrapower_rel_def)
 
-subsection \<open>First-order formulas in the language of membership\<close>
-
-text \<open>Variables are numbered. An existential quantifier binds the given variable
-  by updating its assignment. The domain argument lets the same semantics
-  interpret quantifiers over the universe and over the quotient.\<close>
-
-datatype membership_formula =
-    Equal nat nat | Member nat nat
-  | Neg membership_formula | Conj membership_formula membership_formula
-  | Exists nat membership_formula
-
-primrec satisfies ::
-  "'a set \<Rightarrow> ('a \<times> 'a) set \<Rightarrow> (nat \<Rightarrow> 'a) \<Rightarrow> membership_formula \<Rightarrow> bool" where
-    "satisfies D r e (Equal x y) = (e x = e y)"
-  | "satisfies D r e (Member x y) = ((e x, e y) \<in> r)"
-  | "satisfies D r e (Neg p) = (\<not> satisfies D r e p)"
-  | "satisfies D r e (Conj p q) = (satisfies D r e p \<and> satisfies D r e q)"
-  | "satisfies D r e (Exists x p) = (\<exists>a\<in>D. satisfies D r (e(x := a)) p)"
+subsection \<open>First-order truth in the ultrapower\<close>
 
 abbreviation ultrapower_satisfies where
   "ultrapower_satisfies F r \<equiv> satisfies (range (ultra_class F)) (ultrapower_rel F r)"
@@ -64,17 +47,26 @@ text \<open>A formula holds in the ultrapower exactly when it holds at almost ev
   index. For an existential quantifier, choice assembles the pointwise
   witnesses into one function representing a witness in the ultrapower.\<close>
 
-theorem (in ultrafilter) Los:
-  "ultrapower_satisfies F r (\<lambda>x. ultra_class F (e x)) p
-   \<longleftrightarrow> eventually (\<lambda>i. satisfies UNIV r (\<lambda>x. e x i) p) F"
+theorem (in ultrafilter) Los_on:
+  assumes domain: "D = v ` {f. eventually (\<lambda>i. f i \<in> C i) F}"
+    and eq: "\<And>f g. v f = v g \<longleftrightarrow> eventually (\<lambda>i. f i = g i) F"
+    and rel: "\<And>f g. (v f, v g) \<in> s \<longleftrightarrow> eventually (\<lambda>i. (f i, g i) \<in> r i) F"
+  shows "satisfies D s (\<lambda>x. v (e x)) p \<longleftrightarrow>
+    eventually (\<lambda>i. satisfies (C i) (r i) (\<lambda>x. e x i) p) F"
 proof (induction p arbitrary: e)
   case (Exists x p)
   note update = fun_upd_comp[unfolded comp_def]
+  have witnesses: "(\<exists>a\<in>D. P a) \<longleftrightarrow> (\<exists>f. eventually (\<lambda>i. f i \<in> C i) F \<and> P (v f))" for P
+    unfolding domain by blast
   show ?case
-    by (simp add: Exists.IH eventually_ex update[where f="\<lambda>h. h _"]
-             flip: update[where f="ultra_class F"] del: fun_upd_apply)
-qed (simp_all add: ultra_class_eq_iff ultrapower_rel_iff
-                   eventually_not_iff eventually_conj_iff)
+    by (simp only: satisfies.simps witnesses, simp only: Bex_def eventually_ex eventually_conj_iff
+        update[where f="\<lambda>h. h _"] Exists.IH flip: update[where f=v])
+qed (simp_all add: eq rel eventually_not_iff eventually_conj_iff)
+
+corollary (in ultrafilter) Los:
+  "ultrapower_satisfies F r (\<lambda>x. ultra_class F (e x)) p
+   \<longleftrightarrow> eventually (\<lambda>i. satisfies UNIV r (\<lambda>x. e x i) p) F"
+  by (rule Los_on) (simp_all add: ultra_class_eq_iff ultrapower_rel_iff)
 
 abbreviation diagonal where "diagonal F a \<equiv> ultra_class F (\<lambda>_. a)"
 
@@ -109,9 +101,6 @@ qed
 end
 
 subsection \<open>The ultrapower of the set-theoretic universe\<close>
-
-abbreviation universe_membership :: "(V \<times> V) set" where
-  "universe_membership \<equiv> {(x,y). x \<in> elts y}"
 
 context cardinal_measure
 begin

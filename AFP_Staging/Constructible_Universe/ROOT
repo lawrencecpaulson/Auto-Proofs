@@ -1,0 +1,36 @@
+chapter AFP
+
+session Constructible_Universe (AFP) = Large_Cardinals +
+  sessions
+    FOL_Compactness
+  theories
+    Membership_FOL
+    Definable_Relations
+    Definable_Powerset
+    Definability_Stages
+    Table_Sections
+    Rudimentary_Functions
+    Formula_Arguments
+    Finite_Iteration
+    Absolute_Tuples
+    Constructible_Hierarchy
+    Model_Formulas
+    Absolute_Stages
+    Absolute_Def
+    Constructible_Reflection
+    Constructible_Model
+    Absolute_Llevel
+    Constructible_Programs
+    Constructible_Descriptions
+    Constructible_Wellorder
+    Constructible_Choice
+    Constructible_Skolem
+    Constructible_Ultrapower
+    Constructible_Embedding
+    Constructible_Indiscernibles
+    Coded_Measures
+    Measurability_Formula
+    Scott
+  document_files
+    "root.tex"
+    "root.bib"
