@@ -3,12 +3,15 @@ theory Gram_Determinant
     Smith_Normal_Form.Cauchy_Binet
 begin
 
+(*FIXME eliminate syntactic ambiguities caused by e.g. Formal_Power_Series.fps.fps_nth
+by suppressing infix status for $ via no_notation*)
+
 text \<open>The finite integer Gram matrix uses Green's derivative rows; the real
   feature vectors give its two quadratic coordinate blocks.\<close>
 
 definition green_gram_matrix ::
   "int \<Rightarrow> 'i set \<Rightarrow> ('k \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> 'k list \<Rightarrow> int mat" where
-  "green_gram_matrix d I f ks =
+  "green_gram_matrix d I f ks \<equiv>
     mat (length ks) (length ks)
       (\<lambda>(a,b). green_gram_entry d I f (ks ! a) (ks ! b))"
 
@@ -28,7 +31,7 @@ lemma green_gram_matrix_symmetric:
 
 definition green_gram_determinant ::
   "int \<Rightarrow> 'i set \<Rightarrow> ('k \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> 'k list \<Rightarrow> int" where
-  "green_gram_determinant d I f ks = det (green_gram_matrix d I f ks)"
+  "green_gram_determinant d I f ks \<equiv> det (green_gram_matrix d I f ks)"
 
 lemma green_gram_determinant_real:
   "of_int (green_gram_determinant d I f ks) =
@@ -36,7 +39,7 @@ lemma green_gram_determinant_real:
   by (simp add: green_gram_determinant_def)
 
 definition green_row_order :: "nat \<Rightarrow> nat \<Rightarrow> (nat \<times> nat) list" where
-  "green_row_order R S = List.product [0..<R] [0..<S]"
+  "green_row_order R S \<equiv> List.product [0..<R] [0..<S]"
 
 lemma green_row_order_distinct [simp]: "distinct (green_row_order R S)"
   by (simp add: green_row_order_def distinct_product)
@@ -49,25 +52,21 @@ lemma green_row_order_length [simp]: "length (green_row_order R S) = R * S"
 
 definition green_row_gram_determinant ::
   "int \<Rightarrow> (complex \<times> complex) set \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> int" where
-  "green_row_gram_determinant d P J R S =
+  "green_row_gram_determinant d P J R S \<equiv>
     green_gram_determinant d (P \<times> {..<J}) (green_row_gram_coeff d)
       (green_row_order R S)"
 
 definition green_gram_feature ::
   "int \<Rightarrow> 'i list \<Rightarrow> ('k \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> 'k \<Rightarrow> real vec" where
-  "green_gram_feature d is f k =
+  "green_gram_feature d is f k \<equiv>
     vec (length is) (\<lambda>j. sqrt 2 * real_of_int (fst (f k (is ! j))))
     @\<^sub>v vec (length is)
-      (\<lambda>j. sqrt (2 * real_of_int \<bar>d\<bar>) *
-        real_of_int (snd (f k (is ! j))))"
+      (\<lambda>j. sqrt (2 * real_of_int \<bar>d\<bar>) * real_of_int (snd (f k (is ! j))))"
 
 lemma green_gram_feature_carrier [simp]:
   "green_gram_feature d is f k \<in> carrier_vec (2 * length is)"
-  proof -
-    have "green_gram_feature d is f k \<in> carrier_vec (length is + length is)"
-      by (simp add: green_gram_feature_def)
-    then show ?thesis by (simp add: mult_2)
-  qed
+  by (metis (lifting) append_carrier_vec green_gram_feature_def 
+      mult_2 vec_carrier_vec)
 
 lemma green_gram_feature_dot:
   assumes "distinct is" and "set is = I"
@@ -89,10 +88,8 @@ proof -
       using assms by (simp add: sum_list_distinct_conv_sum_set)
     finally have hsum: "(\<Sum>j<?m. ?h (is ! j)) = green_gram_entry d I f k l"
       by (simp only: green_gram_entry_def green_quad_coeff_pair_def)
-    have co: "(\<Sum>j<?m. real_of_int (?h (is ! j))) =
-      real_of_int (\<Sum>j<?m. ?h (is ! j))"
-      by (simp only: of_int_sum)
-    show ?thesis unfolding co hsum ..
+    with of_int_sum show ?thesis 
+    by (metis (lifting) ext) 
   qed
   have "?lhs = (\<Sum>j<?m. ?A j * ?C j) + (\<Sum>j<?m. ?B j * ?D j)"
     unfolding green_gram_feature_def
@@ -103,9 +100,9 @@ proof -
     moreover have "sqrt (2 * real_of_int \<bar>d\<bar>) * sqrt (2 * real_of_int \<bar>d\<bar>) =
       2 * real_of_int \<bar>d\<bar>" by simp
     ultimately have point: "?A j * ?C j + ?B j * ?D j = real_of_int (?h (is ! j))" for j
-      by (simp add: algebra_simps mult_ac)
+      by (simp add: algebra_simps)
     show ?thesis
-      by (simp only: sum.distrib[symmetric]; rule sum.cong; (rule refl | rule point))
+      using point by (metis (no_types, lifting) ext sum.distrib)
   qed
   also have "... = ?rhs" by (rule sum)
   finally show ?thesis .
@@ -174,29 +171,20 @@ proof
     then show ?thesis using that by simp
   qed
   have nonzero: "\<exists>k\<in>set ks. ?c k \<noteq> 0"
-  proof (rule ccontr)
-    assume "\<not> (\<exists>k\<in>set ks. ?c k \<noteq> 0)"
-    then have vi: "v $ i = 0" if "i < ?n" for i
-      using c_index[OF that] that by simp
-    have "v = 0\<^sub>v ?n"
-      by (rule eq_vecI) (use v vi in auto)
-    with \<open>v \<noteq> 0\<^sub>v ?n\<close> show False by contradiction
-  qed
+    using \<open>v \<noteq> 0\<^sub>v ?n\<close> c_index v by auto
   have reindex: "(\<Sum>k\<in>set ks. h k) = (\<Sum>i<?n. h (ks ! i))" for h
     by (simp add: sum_list_distinct_conv_sum_set[OF \<open>distinct ks\<close>, symmetric]
       sum_list_sum_nth atLeast0LessThan)
-  have A_entry: "?A $$ (i,j) =
-    real_of_int (green_gram_entry d I f (ks ! i) (ks ! j))"
+  have A_entry: "?A $$ (i,j) = green_gram_entry d I f (ks ! i) (ks ! j)"
     if "i < ?n" "j < ?n" for i j
     using that by (simp add: green_gram_matrix_def)
-  have form:
-    "green_gram_form d I f (set ks) ?c =
+  have form: "green_gram_form d I f (set ks) ?c =
       (\<Sum>i<?n. \<Sum>j<?n. v $ i * v $ j * ?A $$ (i,j))"
     unfolding green_gram_form_def
     by (simp add: reindex c_index A_entry)
   have row_zero: "(\<Sum>j<?n. ?A $$ (i,j) * v $ j) = 0" if "i < ?n" for i
   proof -
-    have " (?A *\<^sub>v v) $ i = 0"
+    have "(?A *\<^sub>v v) $ i = 0"
       using kernel that by simp
     then show ?thesis
       using that v dimA by (simp add: scalar_prod_def atLeast0LessThan)
@@ -222,27 +210,14 @@ lemma green_submatrix_transpose:
 proof -
   have bound: "pick J i < dim_col M"
     if "i < card {j. j < dim_col M \<and> j \<in> J}" for i
-  proof -
-    have "pick J i = pick {j. j < dim_col M \<and> j \<in> J} i"
-      by (rule pick_reduce_set[OF that])
-    also have "... \<in> {j. j < dim_col M \<and> j \<in> J}"
-      by (rule pick_in_set_le[OF that])
-    finally show ?thesis by simp
-  qed
+    using pick_le that by blast
   show ?thesis
   proof (rule eq_matI)
-    show "dim_row (submatrix (M\<^sup>T) J UNIV) = dim_row ((submatrix M UNIV J)\<^sup>T)"
-      by (simp add: submatrix_def)
-    show "dim_col (submatrix (M\<^sup>T) J UNIV) = dim_col ((submatrix M UNIV J)\<^sup>T)"
-      by (simp add: submatrix_def)
     fix i j
-    assume ij: "i < dim_row ((submatrix M UNIV J)\<^sup>T)"
-      "j < dim_col ((submatrix M UNIV J)\<^sup>T)"
-    have i: "i < card {x. x < dim_col M \<and> x \<in> J}"
-      using ij by (simp add: submatrix_def)
-    show "submatrix (M\<^sup>T) J UNIV $$ (i,j) = (submatrix M UNIV J)\<^sup>T $$ (i,j)"
-      using ij i bound by (simp add: submatrix_def pick_UNIV)
-  qed
+    assume "i < dim_row ((submatrix M UNIV J)\<^sup>T)" "j < dim_col ((submatrix M UNIV J)\<^sup>T)"
+    then show "submatrix (M\<^sup>T) J UNIV $$ (i,j) = (submatrix M UNIV J)\<^sup>T $$ (i,j)"
+      using bound by (simp add: submatrix_def pick_UNIV)
+  qed (auto simp: submatrix_def)
 qed
 
 lemma green_real_gram_determinant_as_sum_squares:
@@ -284,16 +259,13 @@ lemma green_real_gram_determinant_nonnegative:
 lemma green_real_gram_nonzero_minor:
   fixes M :: "real mat"
   assumes "det (M * M\<^sup>T) \<noteq> 0"
-  obtains J where "J \<subseteq> {0..<dim_col M}"
-    "card J = dim_row M"
+  obtains J where "J \<subseteq> {0..<dim_col M}" "card J = dim_row M"
     "det (submatrix M UNIV J) \<noteq> 0"
 proof -
   let ?S = "{J. J \<subseteq> {0..<dim_col M} \<and> card J = dim_row M}"
   have "\<exists>J\<in>?S. det (submatrix M UNIV J) \<noteq> 0"
   proof (rule ccontr)
     assume "\<not> (\<exists>J\<in>?S. det (submatrix M UNIV J) \<noteq> 0)"
-    then have "(\<Sum>J\<in>?S. (det (submatrix M UNIV J))\<^sup>2) = 0"
-      by simp
     with assms show False
       by (simp add: green_real_gram_determinant_as_sum_squares)
   qed
@@ -329,8 +301,7 @@ proof -
   let ?ks = "green_row_order ?R ?J"
   have "finite ?P"
     by (simp add: diagonal_grid_def natural_grid_finite)
-  have "green_gram_determinant d (?P \<times> {..< ?J})
-    (green_row_gram_coeff d) ?ks \<noteq> 0"
+  have "green_gram_determinant d (?P \<times> {..< ?J}) (green_row_gram_coeff d) ?ks \<noteq> 0"
   proof (rule green_gram_determinant_nonzero)
     show "distinct ?ks" by simp
     fix c :: "nat \<times> nat \<Rightarrow> real"
@@ -338,12 +309,10 @@ proof -
     then have "\<exists>k\<in>green_row_indices ?R ?J. c k \<noteq> 0"
       by simp
     from green_paper_gram_form_positive[OF assms this]
-    show "0 <
-      green_gram_form d (?P \<times> {..< ?J}) (green_row_gram_coeff d) (set ?ks) c"
+    show "0 < green_gram_form d (?P \<times> {..< ?J}) (green_row_gram_coeff d) (set ?ks) c"
       by (simp add: green_row_gram_form_def)
   qed
-  moreover have "0 \<le>
-    green_gram_determinant d (?P \<times> {..< ?J}) (green_row_gram_coeff d) ?ks"
+  moreover have "0 \<le> green_gram_determinant d (?P \<times> {..< ?J}) (green_row_gram_coeff d) ?ks"
     by (rule green_gram_determinant_nonnegative) (use \<open>finite ?P\<close> in simp)
   ultimately show ?thesis
     by (simp add: green_row_gram_determinant_def)

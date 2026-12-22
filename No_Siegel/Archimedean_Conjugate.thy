@@ -50,8 +50,8 @@ proof -
     using green_diagonal_coordinate_norm_bound(1)[OF assms, of "cpx_sqrt d"] by linarith
   show "norm (snd (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y))) \<le>
     2 * real N * sqrt (real q)"
-    using green_diagonal_coordinate_norm_bound(2)[OF assms, of "cpx_sqrt d"]
-      ne by linarith
+    using green_diagonal_coordinate_norm_bound(2)[OF assms, of "cpx_sqrt d"] ne 
+    by linarith
 qed
 
 fun green_falling_factorial :: "nat \<Rightarrow> nat \<Rightarrow> nat" where
@@ -85,7 +85,7 @@ lemma green_row_value_monom_formula:
 lemma green_row_value_monom_zero:
   assumes "r < j"
   shows "green_row_value (r,s) j p = 0"
-  using green_complex_higher_pderiv_monom_zero[OF assms, of "snd p ^ s"]
+  using green_complex_higher_pderiv_monom_zero[OF assms]
   by (simp add: green_row_value_def green_first_derivative_specialize
     green_specialized_monom)
 
@@ -101,12 +101,9 @@ proof -
     by (simp add: power2_norm_eq_inner algebra_simps)
   have "norm (cpx_sqrt d) ^ 2 = real_of_int \<bar>d\<bar>"
     using norm_cpx_sqrt[of d] by simp
-  then have "?rhs =
-      2 * (real_of_int a ^ 2 +
-        real_of_int \<bar>d\<bar> * real_of_int b ^ 2)"
-    using parallelogram[of "of_int a" "of_int b * cpx_sqrt d"]
-    by (simp add: green_quad_embed_def norm_mult power_mult_distrib
-      algebra_simps)
+  then have "?rhs = 2 * (real_of_int a ^ 2 + real_of_int \<bar>d\<bar> * real_of_int b ^ 2)"
+    using parallelogram
+    by (simp add: green_quad_embed_def norm_mult power_mult_distrib algebra_simps)
   then show ?thesis
     by (simp add: green_quad_coeff_pair_def power2_eq_square algebra_simps)
 qed
@@ -124,12 +121,8 @@ proof (induction j arbitrary: r)
 next
   case (Suc j)
   have "j \<le> r - 1" using Suc.prems by arith
-  have smaller: "green_falling_factorial (r-1) j \<le> R ^ j"
-    by (rule Suc.IH[OF \<open>j \<le> r - 1\<close>]) (use Suc.prems in simp)
-  have "r \<le> R" using Suc.prems by simp
-  have "r * green_falling_factorial (r-1) j \<le> R * R ^ j"
-    by (rule mult_mono[OF \<open>r \<le> R\<close> smaller]) simp_all
-  then show ?case by (simp add: power_Suc mult_ac)
+  then have smaller: "green_falling_factorial (r-1) j \<le> R ^ j"
+    using Suc less_imp_diff_less by presburger
 qed
 
 lemma green_row_value_norm_bound:
@@ -276,9 +269,8 @@ lemma green_quad_coeff_pair_self_bound:
     and integral: "green_quadratic_integer d z"
     and "norm z \<le> M"
     and gbound: "norm (green_quad_galois d z) \<le> M"
-  shows "real_of_int
-    (green_quad_coeff_pair d (green_quad_coeff d z)
-      (green_quad_coeff d z)) \<le> 2 * M ^ 2"
+  shows "green_quad_coeff_pair d (green_quad_coeff d z) (green_quad_coeff d z)
+         \<le> 2 * M ^ 2"
 proof -
   obtain a b where ab: "green_quad_coeff d z = (a,b)"
     by (cases "green_quad_coeff d z") auto
@@ -290,9 +282,8 @@ proof -
     by (rule power_mono) (use \<open>norm z \<le> M\<close> in simp_all)
   moreover have "norm (green_quad_galois d z) ^ 2 \<le> M ^ 2"
     by (rule power_mono) (use gbound in simp_all)
-  moreover have "real_of_int
-      (green_quad_coeff_pair d (green_quad_coeff d z)
-        (green_quad_coeff d z)) =
+  moreover have "green_quad_coeff_pair d (green_quad_coeff d z)
+        (green_quad_coeff d z) =
       norm z ^ 2 + norm (green_quad_galois d z) ^ 2"
     using ab eq geq green_quad_coeff_pair_as_two_norms by auto
   ultimately show ?thesis by linarith

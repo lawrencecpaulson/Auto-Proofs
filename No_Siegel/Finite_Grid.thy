@@ -21,10 +21,8 @@ proof -
     "measure_pmf.prob (Pi_pmf {0::nat, 1} 0 (\<lambda>_. pmf_of_set S))
        {f. insertion f P = 0} \<le> real d / card S"
     by (rule schwartz_zippel) (use assms in auto)
-  have "finite ?T"
+  have "finite ?T" "?T \<noteq> {}"
     using S by auto
-  have "?T \<noteq> {}"
-    using S by simp
   have "measure_pmf.prob (Pi_pmf {0::nat, 1} 0 (\<lambda>_. pmf_of_set S))
        {f. insertion f P = 0} = real (card ?E) / card ?T"
     using S \<open>finite ?T\<close> \<open>?T \<noteq> {}\<close>
@@ -37,6 +35,7 @@ proof -
   then show ?thesis by (rule of_nat_le_iff[THEN iffD1])
 qed
 
+(*FIXME: too much repetition, and is the same proof below? See the similar FIXME below*)
 lemma finite_grid_zeros_pairs:
   fixes P :: "'a::idom mpoly"
   assumes "finite S" "S \<noteq> {}"
@@ -93,27 +92,21 @@ lemma linear_coordinates_inj:
   fixes a :: complex
   assumes "a \<noteq> 0"
   shows "inj (\<lambda>(x, y). (x + a * y, x - a * y))"
-proof (rule injI)
-  fix p q :: "complex \<times> complex"
-  obtain x y where p: "p = (x, y)" by (cases p) auto
-  obtain u v where q: "q = (u, v)" by (cases q) auto
-  assume "(case p of (x, y) \<Rightarrow> (x + a * y, x - a * y)) =
-    (case q of (x, y) \<Rightarrow> (x + a * y, x - a * y))"
-  then have e1: "x + a * y = u + a * v"
-    and e2: "x - a * y = u - a * v"
-    by (simp_all add: p q)
-  have "2 * x = (x + a * y) + (x - a * y)"
-    by (simp add: algebra_simps)
-  also have "... = (u + a * v) + (u - a * v)"
-    using e1 e2 by simp
-  also have "... = 2 * u"
-    by (simp add: algebra_simps)
-  finally have "x = u" by simp
-  with e1 have "a * y = a * v"
-    by simp
-  then have "y = v"
-    using assms by simp
-  then show "p = q" using p q \<open>x = u\<close> by simp
+proof -
+  have *: "x = u" if e1: "x + a * y = u + a * v"
+    and e2: "x - a * y = u - a * v" for x y u v
+  proof -
+    have "2 * x = (x + a * y) + (x - a * y)"
+      by (simp add: algebra_simps)
+    also have "... = (u + a * v) + (u - a * v)"
+      using e1 e2 by simp
+    also have "... = 2 * u"
+      by (simp add: algebra_simps)
+    finally show ?thesis by simp
+  qed
+  show ?thesis
+    unfolding inj_on_def using assms
+    by (auto  split: prod.splits dest: *)
 qed
 
 lemma mpoly_subst_power:
@@ -131,7 +124,7 @@ proof -
     unfolding poly_subst_alt[of g P]
     by (simp add: poly_subst_sum poly_subst_monom_alt poly_subst_prod mpoly_subst_power)
   then show ?thesis
-    by (simp only: poly_subst_alt[of "\<lambda>i. poly_subst f (g i)" P])
+    by (metis (full_types) poly_subst_alt)
 qed
 
 lemma mpoly_subst_linear_degree:
@@ -155,24 +148,24 @@ proof -
   have term_bound: "total_degree (Const (MPoly_Type.coeff P t) * poly_subst_monom f t)
       \<le> total_degree P"
     if "t \<in> keys (mapping_of P)" for t
-    using total_degree_mult[of "Const (MPoly_Type.coeff P t)" "poly_subst_monom f t"]
-      monom_bound[OF that] by simp
+    using total_degree_mult monom_bound[OF that] 
+    by (metis add_0 le_trans total_degree_Const) 
   have "total_degree (poly_subst f P) \<le>
       Max (insert 0 ((\<lambda>t. total_degree (Const (MPoly_Type.coeff P t) *
         poly_subst_monom f t)) ` keys (mapping_of P)))"
-    unfolding poly_subst_alt by (rule total_degree_sum, simp)
+    by (simp add: Total_Degree.total_degree_sum poly_subst_alt)
   also have "... \<le> total_degree P"
     using term_bound by (auto intro!: Max.boundedI)
   finally show ?thesis .
 qed
 
 definition diagonal_subst :: "complex \<Rightarrow> nat \<Rightarrow> complex mpoly" where
-  "diagonal_subst a i =
+  "diagonal_subst a i \<equiv>
     (if i = 0 then Var 0 + Const a * Var 1
      else if i = 1 then Var 0 - Const a * Var 1 else Var i)"
 
 definition diagonal_inverse :: "complex \<Rightarrow> nat \<Rightarrow> complex mpoly" where
-  "diagonal_inverse a i =
+  "diagonal_inverse a i \<equiv>
     (if i = 0 then Const (1/2) * (Var 0 + Var 1)
      else if i = 1 then Const (1/(2*a)) * (Var 0 - Var 1) else Var i)"
 
@@ -183,7 +176,7 @@ lemma diagonal_subst_eval:
 proof -
   have eq: "(insertion f \<circ> diagonal_subst a) =
     (\<lambda>i. if i = 0 then f 0 + a * f 1 else if i = 1 then f 0 - a * f 1 else f i)"
-    by (rule ext) (simp add: diagonal_subst_def insertion_add insertion_mult insertion_diff)
+    by (auto simp: diagonal_subst_def insertion_add insertion_mult insertion_diff)
   show ?thesis by (simp add: insertion_poly_subst eq)
 qed
 
@@ -252,14 +245,9 @@ proof -
     insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P"
     for x y
     unfolding diagonal_subst_eval
-    by (rule arg_cong[where f="\<lambda>g. insertion g P"], rule ext)
+    by (rule arg_cong[where f="\<lambda>g. insertion g P"])
        (auto split: if_splits)
-  have eq: "{(x,y) \<in> S \<times> S.
-        insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) ?Q = 0} =
-      {(x,y) \<in> S \<times> S.
-        insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P = 0}"
-    by (auto simp: eval)
-  show ?thesis using finite_grid_zeros_pairs[OF S Q] by (simp only: eq)
+  show ?thesis using finite_grid_zeros_pairs[OF S Q] by (simp only: eval)
 qed
 
 lemma diagonal_grid_point_zeros:
@@ -269,7 +257,7 @@ lemma diagonal_grid_point_zeros:
     and "P \<noteq> 0" "vars P \<subseteq> {0,1}" "total_degree P \<le> d"
   shows "card {p \<in> (\<lambda>(x,y). (x+a*y,x-a*y)) ` (S \<times> S).
     insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}
-    \<le> d * card S"
+    \<le> d * card S" (*FIXME: too much repetition of this*)
 proof -
   let ?E = "{(x,y) \<in> S \<times> S.
     insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P = 0}"
@@ -299,7 +287,7 @@ proof -
 qed
 
 definition natural_grid :: "nat \<Rightarrow> complex set" where
-  "natural_grid N = complex_of_nat ` {..<N}"
+  "natural_grid N \<equiv> complex_of_nat ` {..<N}"
 
 lemma natural_grid_card: "card (natural_grid N) = N"
   unfolding natural_grid_def by (simp add: card_image inj_on_def)
@@ -330,16 +318,16 @@ proof -
 qed
 
 definition pair_eval :: "'a::comm_semiring_1 mpoly \<Rightarrow> 'a \<times> 'a \<Rightarrow> 'a" where
-  "pair_eval P p = insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P"
+  "pair_eval P p \<equiv> insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P"
 
 definition diagonal_point :: "complex \<Rightarrow> complex \<times> complex \<Rightarrow> complex \<times> complex" where
-  "diagonal_point a p = (fst p + a * snd p, fst p - a * snd p)"
+  "diagonal_point a p \<equiv> (fst p + a * snd p, fst p - a * snd p)"
 
 definition diagonal_grid :: "complex \<Rightarrow> complex set \<Rightarrow> (complex \<times> complex) set" where
-  "diagonal_grid a S = diagonal_point a ` (S \<times> S)"
+  "diagonal_grid a S \<equiv> diagonal_point a ` (S \<times> S)"
 
 lemma diagonal_point_eq: "diagonal_point a = (\<lambda>(x,y). (x+a*y,x-a*y))"
-  by (rule ext) (auto simp: diagonal_point_def split: prod.splits)
+  by (auto simp: diagonal_point_def split: prod.splits)
 
 lemma natural_diagonal_grid_bound:
   fixes P :: "complex mpoly"
@@ -354,11 +342,7 @@ lemma irrational_mult_rational_eq_imp_zero:
   fixes a x y :: complex
   assumes "a * y = x" "a \<notin> Rats" "x \<in> Rats" "y \<in> Rats"
   shows "y = 0"
-proof (rule ccontr)
-  assume "y \<noteq> 0"
-  then have "a = x / y" using \<open>a * y = x\<close> by (simp add: field_simps)
-  with assms show False by auto
-qed
+  using assms by (metis Rats_divide nonzero_eq_divide_eq)
 
 lemma diagonal_second_inj_on_rational_grid:
   fixes a :: complex

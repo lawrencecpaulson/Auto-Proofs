@@ -11,34 +11,27 @@
 
 \begin{document}
 
-\title{Stokes' Theorem on Smooth Manifolds with Boundary}
+\title{Stokes' Theorem for Oriented Smooth Manifolds with Boundary}
 \author{Lawrence C.\ Paulson}
 \maketitle
 
 \begin{abstract}
-We formalise Stokes' theorem for oriented smooth manifolds with boundary
-in Isabelle/HOL. The main result equates the integral of the exterior
-derivative of a compactly supported near-top form with the integral of
-its boundary restriction. Forms are represented by compatible
-coordinate families, and both integrals are defined using finite
-partitions of unity. The development establishes the local half-space
-identity, the induced boundary orientation, chart independence of the
-integrals, and the global gluing theorem. It also treats dimension one
-separately and gives a two-chart instance for the closed unit disk.
+We formalise Stokes' theorem for oriented smooth manifolds with
+boundary. The main result establishes that the integral of the exterior
+derivative of a differential form of degree one less than the manifold
+dimension equals the integral of its restriction to the oriented
+boundary. Differential forms are represented by compatible local
+coordinate families, and integration is defined using finite partitions
+of unity. The proof establishes the local integration identity on a
+half-space, derives the induced boundary orientation, proves
+independence of the chosen charts, and combines the local results into a
+global theorem. The development also treats the one-dimensional case and
+provides an explicit application to the closed unit disk, whose boundary
+is identified with the unit circle.
 \end{abstract}
 
-\section{Scope}
-
-For positive dimension, the boundary is modelled on a closed
-half-space. In dimensions at least two, the integrated forms have
-degree one less than the manifold dimension, represented by their
-coordinate coefficient fields. The one-dimensional development uses
-an exact-form interface and a chart-independent one-form integral.
-The disk instance identifies its boundary with the unit circle.
-The Green-form calculation checks the usual
-$\partial_x Q-\partial_y P$ sign in local coordinates.
-
-\section{Formal development}
+\tableofcontents
+\newpage
 
 \input{session}
 

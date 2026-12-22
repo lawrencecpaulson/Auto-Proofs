@@ -24,8 +24,7 @@ proof -
     (\<Prod>i<length fs. sq_norm (gs.gso i))"
     using gs.Gramian_determinant(1)[of "length fs"]
     by (simp add: gs.Gramian_determinant_def gram)
-  have le: "(\<Prod>i<length fs. sq_norm (gs.gso i)) \<le>
-    (\<Prod>i<length fs. sq_norm (fs ! i))"
+  have le: "(\<Prod>i<length fs. sq_norm (gs.gso i)) \<le> (\<Prod>i<length fs. sq_norm (fs ! i))"
     by (intro prod_mono) (auto intro: gs.sq_norm_gso_le_f)
   show ?thesis using det le by (simp add: prod.list_conv_set_nth atLeast0LessThan)
 qed
@@ -68,10 +67,10 @@ proof -
     by (rule green_submatrix_transpose)
   have distinct_sub: "distinct (cols (submatrix ?A J UNIV))"
     using distinct_B by (simp add: subA)
-  then have distinct_A: "distinct (cols ?A)"
-    by (rule distinct_cols_submatrix_UNIV)
+  then show "distinct (rows M)"
+    by (metis cols_transpose distinct_cols_submatrix_UNIV) 
   interpret V: vec_space "TYPE(real)" ?m .
-  have independent_A: "LinearCombinations.module.lin_indpt class_ring
+  have "LinearCombinations.module.lin_indpt class_ring
     (module_vec TYPE(real) ?m) (set (cols ?A))"
   proof (rule ccontr)
     assume dependent: "\<not> LinearCombinations.module.lin_indpt class_ring
@@ -79,15 +78,13 @@ proof -
     have "LinearCombinations.module.lin_dep class_ring
       (module_vec TYPE(real) (card {i. i < ?m \<and> i \<in> J}))
       (set (cols (submatrix ?A J UNIV)))"
-      by (rule V.lin_dep_submatrix_UNIV[OF Acar _ distinct_sub])
-        (use dependent in simp)
+    using Acar V.lin_dep_submatrix_UNIV dependent distinct_sub by blast
     with independent_B show False by (simp add: subA Jset \<open>card J = ?n\<close>)
   qed
-  show "distinct (rows M)" using distinct_A by simp
-  show "LinearCombinations.module.lin_indpt class_ring
+  then show "LinearCombinations.module.lin_indpt class_ring
       (module_vec TYPE(real) (dim_col M)) (set (rows M))"
-    using independent_A by simp
-qed
+    by simp
+qed 
 
 lemma green_real_gram_hadamard_nonzero:
   fixes M :: "real mat"
@@ -110,8 +107,7 @@ proof -
   let ?M = "mat_of_rows (2 * length idxs) ?fs"
   have fs_carrier: "set ?fs \<subseteq> carrier_vec (2 * length idxs)"
     by auto
-  have real_det: "real_of_int (green_gram_determinant d I f ks) =
-    det (?M * ?M\<^sup>T)"
+  have real_det: "real_of_int (green_gram_determinant d I f ks) = det (?M * ?M\<^sup>T)"
     by (simp add: Let_def green_gram_determinant_real
       green_gram_matrix_as_real_gram[OF idxs])
   with nonzero have det_nonzero: "det (?M * ?M\<^sup>T) \<noteq> 0"
