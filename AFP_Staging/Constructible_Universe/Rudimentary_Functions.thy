@@ -1,7 +1,7 @@
 section \<open>Absolute set constructions\<close>
 
 theory Rudimentary_Functions
-  imports Internal_Stages
+  imports Table_Sections
 begin
 
 text \<open>Variables name sets. A local binding composes constructions, and a

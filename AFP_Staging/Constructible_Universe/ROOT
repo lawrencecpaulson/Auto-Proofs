@@ -8,16 +8,13 @@ session Constructible_Universe (AFP) = Large_Cardinals +
     Definable_Relations
     Definable_Powerset
     Definability_Stages
-    Relative_Definability
     Table_Sections
-    Internal_Stages
     Rudimentary_Functions
     Formula_Arguments
     Finite_Iteration
     Absolute_Tuples
     Constructible_Hierarchy
     Model_Formulas
-    Absolute_Table_Operations
     Absolute_Stages
     Absolute_Def
     Constructible_Reflection

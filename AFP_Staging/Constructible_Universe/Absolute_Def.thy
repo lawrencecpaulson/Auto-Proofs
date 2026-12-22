@@ -54,7 +54,8 @@ proof -
     fix y assume "y \<in> M"
     let ?g = "prefix_env [ord_of_nat i,coded_stage A i,y] (\<lambda>h. ?e (3+h))"
     have tail: "range (\<lambda>h. ?e (3+h)) \<subseteq> M" using env by blast
-    have "range ?g \<subseteq> M" by (rule range_prefix_env[OF _ tail]) (use assms \<open>y \<in> M\<close> coded_stage_closed in auto)
+    have "range ?g \<subseteq> M"
+      by (rule range_prefix_env[OF _ tail]) (use assms \<open>y \<in> M\<close> coded_stage_closed in auto)
     from stage_successor_absolute[OF assms(1) coded_stage_closed[OF assms(1)] this]
     show "set_satisfies M ?g stage_successor_fm \<longleftrightarrow> y = coded_stage A (Suc i)" by simp
   qed (rule coded_stage_closed[OF assms(1)])
@@ -77,7 +78,8 @@ proof -
   then have "?D \<in> M" by (intro union_closed)
   have "R \<in> elts ?D" if "\<langle>j,R\<rangle> \<in> elts ?S" for j R
   proof -
-    have "ZFC_in_HOL.set {j,R} \<in> elts \<langle>j,R\<rangle>" "R \<in> elts (ZFC_in_HOL.set {j,R})" by (simp_all add: vpair_def')
+    have "ZFC_in_HOL.set {j,R} \<in> elts \<langle>j,R\<rangle>" "R \<in> elts (ZFC_in_HOL.set {j,R})"
+      by (simp_all add: vpair_def')
     with that show ?thesis by (meson vsubsetD ZFC_in_HOL.Sup_upper small_elts)
   qed
   then have "{R\<in>elts ?D. \<exists>j\<in>M. \<langle>j,R\<rangle> \<in> elts ?S} = elts (stage_tables A k)"
@@ -125,9 +127,11 @@ lemma all_tables_graph_absolute:
 proof -
   have point: "(\<exists>n\<in>M. n \<in> elts \<omega> \<and> (\<exists>S\<in>M. stage_tables_graph M A n S \<and> R \<in> elts S)) \<longleftrightarrow>
     R \<in> elts (definable_tables A)" for R
-    unfolding definable_tables_def elts_\<omega> using stage_tables_graph_absolute[OF assms(1)] stage_tables_closed[OF assms(1)]
+    unfolding definable_tables_def elts_\<omega>
+    using stage_tables_graph_absolute[OF assms(1)] stage_tables_closed[OF assms(1)]
       nat_closed by auto
-  show ?thesis unfolding all_tables_graph_def using model_extensionality[OF assms(2) definable_tables_closed[OF assms(1)]]
+  show ?thesis
+    unfolding all_tables_graph_def using model_extensionality[OF assms(2) definable_tables_closed[OF assms(1)]]
     by (simp add: omega_closed point)
 qed
 

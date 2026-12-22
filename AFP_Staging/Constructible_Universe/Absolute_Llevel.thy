@@ -49,7 +49,8 @@ proof (rule replace[where e="\<lambda>_. A" and i=0 and j=1 and p="formula_for (
   have env: "range ((\<lambda>_. A)(0:=x,1:=y)::nat \<Rightarrow> V) \<subseteq> M" if "y \<in> M" for y
     by (intro model_env_update) (use assms(2) that \<open>x \<in> M\<close> in auto)
   show "computes_in M (formula_for (\<lambda>M e. P M (e 0) (e 1))) (\<lambda>_. A) 0 1 x (f x)"
-    unfolding computes_in_def using formula_for[OF assms(1) env] closed[OF \<open>x \<in> elts A\<close>] graph[OF \<open>x \<in> elts A\<close>] by simp
+    unfolding computes_in_def
+    using formula_for[OF assms(1) env] closed[OF \<open>x \<in> elts A\<close>] graph[OF \<open>x \<in> elts A\<close>] by simp
 qed (use assms in auto)
 
 lemma level_step_agrees:
@@ -103,15 +104,18 @@ proof (induction a rule: eps_induct)
     using reads_level_history[of a "succ a" M] by auto
   have sound: "X=Llevel a" if "X \<in> M" "level_graph M a X" for X
   proof -
-    from that(2) obtain R where "R \<in> M" and run: "level_run M R a" and "reads M R a X" unfolding level_graph_def by blast
+    from that(2)
+    obtain R where "R \<in> M" and run: "level_run M R a" and "reads M R a X" unfolding level_graph_def by blast
     have rows: "reads M R b (Llevel b)" if b: "b \<in> elts a" for b
     proof -
       from run pred(1)[OF b] b obtain t where "t \<in> M" "reads M R b t" unfolding level_run_def by blast
       have "level_run M R b" using run b below[of b] unfolding level_run_def by auto
       with \<open>R \<in> M\<close> \<open>reads M R b t\<close> ih(2)[OF b \<open>t \<in> M\<close>] show ?thesis unfolding level_graph_def by blast
     qed
-    from run step.prems(2) obtain t where "t \<in> M" "reads M R a t" "level_step M R a t" unfolding level_run_def by blast
-    then show ?thesis using reads_unique[OF \<open>reads M R a X\<close>] level_step_agrees[OF step.prems(2) \<open>t \<in> M\<close> level ih(1) rows] by blast
+    from run step.prems(2)
+    obtain t where "t \<in> M" "reads M R a t" "level_step M R a t" unfolding level_run_def by blast
+    then show ?thesis
+      using reads_unique[OF \<open>reads M R a X\<close>] level_step_agrees[OF step.prems(2) \<open>t \<in> M\<close> level ih(1) rows] by blast
   qed
   from level sound exists show ?case by metis
 qed
@@ -141,7 +145,8 @@ corollary (in transitive_ZF) contains_L:
   unfolding constructible_def using Llevel_closed assms transitive by blast
 
 theorem constructible_in_L: "internally_constructible L_class x \<longleftrightarrow> constructible x"
-  unfolding constructible.internally_constructible_iff using ordinals_constructible constructible_def by blast
+  unfolding constructible.internally_constructible_iff
+  using ordinals_constructible constructible_def by blast
 
 definition universal_sentence where
   "universal_sentence P = fm_all 0 (rename_formula (formula_for (\<lambda>M e. P M (e 0))) (\<lambda>_. 0))"
@@ -164,7 +169,8 @@ lemma (in transitive_ZF) universal_sentence_iff:
 proof -
   have "set_satisfies M (\<lambda>_. x) (formula_for (\<lambda>M e. P M (e 0))) \<longleftrightarrow> P M x"
     if "x \<in> M" for x using formula_for[OF assms, where e="\<lambda>_. x"] that by simp
-  then show ?thesis by (simp add: universal_sentence_def satisfies_rename_formula comp_def cong: ball_cong)
+  then show ?thesis
+    by (simp add: universal_sentence_def satisfies_rename_formula comp_def cong: ball_cong)
 qed
 
 definition V_equals_L_fm where "V_equals_L_fm = universal_sentence internally_constructible"

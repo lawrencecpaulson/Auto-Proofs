@@ -41,7 +41,8 @@ proof -
   have part: "tuple_over M a (ord_of_nat k) D \<longleftrightarrow> (\<exists>ds. list.set ds \<subseteq> elts a \<and> length ds=k \<and> D=tuple_code ds)" for k
     unfolding tuple_over_iff[OF assms(1,3)] elts_tuple_power tuples_def by auto
   have pair: "\<langle>n,D\<rangle> \<in> M" by (rule pair_closed[OF assms(2,3)])
-  show ?thesis unfolding code_parts_def admissible_def encode_description_def using pair omega_closed part
+  show ?thesis
+    unfolding code_parts_def admissible_def encode_description_def using pair omega_closed part
     by (auto simp: elts_\<omega>)
 qed
 
@@ -51,7 +52,8 @@ lemma code_parameters:
 proof -
   show "a\<in>L_class" using assms ordinals_constructible unfolding admissible_def by simp
   show "ord_of_nat (length ds)\<in>L_class" using ordinals_constructible by auto
-  show "tuple_code ds\<in>L_class" by (intro constructible.tuple_code_closed) (use assms ordinal_digits ordinals_constructible in blast)
+  show "tuple_code ds\<in>L_class"
+    by (intro constructible.tuple_code_closed) (use assms ordinal_digits ordinals_constructible in blast)
   from constructible.pair_closed[OF \<open>a\<in>L_class\<close> constructible.pair_closed[OF \<open>ord_of_nat (length ds)\<in>L_class\<close> this]]
   show "encode_description (a,ds)\<in>L_class" by (simp add: encode_description_def)
 qed
@@ -73,7 +75,8 @@ proof (induction xs arbitrary: ys)
   then obtain y zs where ys: "ys=y#zs" and len: "length xs=length zs" by (cases ys) auto
   have ex: "(\<exists>i<Suc n. P i) \<longleftrightarrow> P 0 \<or> (\<exists>i<n. P (Suc i))" for P n
     by (auto simp: less_Suc_eq_0_disj)
-  have all: "(\<forall>i<Suc n. P i) \<longleftrightarrow> P 0 \<and> (\<forall>i<n. P (Suc i))" for P n using ex[where n=n and P="\<lambda>i. \<not>P i"] by blast
+  have all: "(\<forall>i<Suc n. P i) \<longleftrightarrow> P 0 \<and> (\<forall>i<n. P (Suc i))" for P n
+    using ex[where n=n and P="\<lambda>i. \<not>P i"] by blast
   show ?case unfolding ys by (simp add: ex all Cons.IH[OF len] len) blast
 qed auto
 
@@ -132,8 +135,10 @@ proof -
   have lex: "lex_digit L_class (tuple_code xs) (tuple_code ys) (ord_of_nat (length xs)) \<longleftrightarrow> (xs,ys)\<in>lex VWF"
     if "length xs=length ys" using constructible.lex_digit_iff[OF dom that ds] .
   have "Ord a" "Ord b" using assms unfolding admissible_def by simp_all
-  then show ?thesis unfolding code_less_def using code_parameters[OF assms(1)] code_parameters[OF assms(2)]
-    by (simp add: parts[OF assms(1)] parts[OF assms(2)] lex lenlex_conv Ord_mem_iff_lt cong: bex_cong conj_cong) (metis lex)
+  then show ?thesis
+    unfolding code_less_def using code_parameters[OF assms(1)] code_parameters[OF assms(2)]
+    by (simp add: parts[OF assms(1)] parts[OF assms(2)] lex lenlex_conv Ord_mem_iff_lt cong: bex_cong conj_cong)
+       (metis lex)
 qed
 
 
@@ -167,11 +172,14 @@ lemma description_exists:
   assumes "x\<in>L_class"
   shows "\<exists>c. describes c x"
 proof -
-  from constructible_has_program[OF assms] obtain ds where ds: "list.set ds \<subseteq> ON" "program_value L_class (tuple_code ds) x" by blast
+  from constructible_has_program[OF assms]
+  obtain ds where ds: "list.set ds \<subseteq> ON" "program_value L_class (tuple_code ds) x" by blast
   have "list.set ds \<subseteq> L_class" using ds(1) ordinals_constructible by blast
-  from Llevel_bound[OF finite_imp_small[OF finite_set] this] obtain a where "Ord a" "list.set ds \<subseteq> elts (Llevel a)" by blast
+  from Llevel_bound[OF finite_imp_small[OF finite_set] this]
+  obtain a where "Ord a" "list.set ds \<subseteq> elts (Llevel a)" by blast
   with ordinals_of_Llevel[OF \<open>Ord a\<close>] ds(1) have "list.set ds \<subseteq> elts a" by blast
-  with ds(2) \<open>Ord a\<close> show ?thesis unfolding describes_def admissible_def by (intro exI[of _ "(a,ds)"]) simp
+  with ds(2) \<open>Ord a\<close>
+  show ?thesis unfolding describes_def admissible_def by (intro exI[of _ "(a,ds)"]) simp
 qed
 
 lemma describes_closed: "describes c x \<Longrightarrow> encode_description c \<in> L_class"
@@ -201,7 +209,8 @@ proof -
   obtain c where "describes c x" using description_exists[OF assms] by blast
   then have "\<exists>c. describes c x \<and> (\<forall>d. describes d x \<longrightarrow> (d,c)\<notin>description_order)"
     using wf_eq_minimal[THEN iffD1, OF wf_descriptions, rule_format, of c "{c. describes c x}"] by blast
-  from someI_ex[OF this, folded least_description_def] show "describes (least_description x) x" "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order" by blast+
+  from someI_ex[OF this, folded least_description_def]
+  show "describes (least_description x) x" "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order" by blast+
 qed
 
 lemma least_description_inject:
@@ -232,7 +241,8 @@ proof -
   have min: "(\<forall>D\<in>L_class. describes_in L_class D x \<longrightarrow> \<not> code_less L_class D (encode_description c)) \<longleftrightarrow> c=least_description x"
     if "describes c x" for c unfolding least_description_unique[OF assms that, symmetric] describes_in_iff
     using describes_closed described_order[OF _ that] by metis
-  show ?thesis unfolding least_code_def using describes_in_iff least_description(1)[OF assms] min by metis
+  show ?thesis
+    unfolding least_code_def using describes_in_iff least_description(1)[OF assms] min by metis
 qed
 
 definition constructible_less where
@@ -244,7 +254,8 @@ lemma fo_constructible_less [first_order_intros]: "first_order (\<lambda>M e. co
 lemma constructible_less_iff:
   assumes "x\<in>L_class" "y\<in>L_class"
   shows "constructible_less L_class x y \<longleftrightarrow> (least_description x,least_description y)\<in>description_order"
-  unfolding constructible_less_def using least_description(1)[OF assms(1)] least_description(1)[OF assms(2)] described_order
+  unfolding constructible_less_def
+  using least_description(1)[OF assms(1)] least_description(1)[OF assms(2)] described_order
     describes_closed least_code_iff[OF assms(1)] least_code_iff[OF assms(2)] by metis
 
 definition L_order where
@@ -252,10 +263,13 @@ definition L_order where
 
 theorem L_wellorder: "wf L_order" "trans L_order" "total_on L_class L_order"
 proof -
-  have "L_order \<subseteq> inv_image description_order least_description" unfolding L_order_def inv_image_def using constructible_less_iff by blast
+  have "L_order \<subseteq> inv_image description_order least_description"
+    unfolding L_order_def inv_image_def using constructible_less_iff by blast
   then show "wf L_order" by (rule wf_subset[OF wf_inv_image[OF wf_descriptions]])
-  show "trans L_order" unfolding trans_def L_order_def using constructible_less_iff transD[OF trans_descriptions] by blast
-  from least_description_inject show "total_on L_class L_order" unfolding total_on_def L_order_def using constructible_less_iff total_descriptions[unfolded total_on_def] by blast
+  show "trans L_order"
+    unfolding trans_def L_order_def using constructible_less_iff transD[OF trans_descriptions] by blast
+  from least_description_inject
+  show "total_on L_class L_order" unfolding total_on_def L_order_def using constructible_less_iff total_descriptions[unfolded total_on_def] by blast
 qed
 
 lemma L_order_set_like:
@@ -266,15 +280,18 @@ proof -
   have ad: "admissible (a,ds)" using least_description(1)[OF assms] unfolding b describes_def by blast
   have bound: "least_description x \<in> elts (succ a) \<times> lists (elts a)" if "(x,y)\<in>L_order" for x
   proof -
-    from that have "x\<in>L_class" "(least_description x,(a,ds))\<in>description_order" using assms constructible_less_iff b unfolding L_order_def by auto
+    from that
+    have "x\<in>L_class" "(least_description x,(a,ds))\<in>description_order" using assms constructible_less_iff b unfolding L_order_def by auto
     moreover obtain c es where xx: "least_description x=(c,es)" by (cases "least_description x")
-    ultimately have "admissible (c,es)" "c=a \<or> (c,a)\<in>VWF" using least_description(1)[OF \<open>x\<in>L_class\<close>] unfolding describes_def by auto
+    ultimately have "admissible (c,es)" "c=a \<or> (c,a)\<in>VWF"
+      using least_description(1)[OF \<open>x\<in>L_class\<close>] unfolding describes_def by auto
     with ad have "list.set es \<subseteq> elts a" "c \<in> elts (succ a)"
       unfolding admissible_def by (auto simp: Ord_mem_iff_lt less_eq_V_def intro: order.strict_implies_order) (meson less_imp_le vsubsetD subsetD)
     then show ?thesis by (simp add: xx lists_eq_set)
   qed
   have "small (least_description ` {x. (x,y)\<in>L_order})"
-    by (rule smaller_than_small[where A="elts (succ a) \<times> lists (elts a)"]) (rule small_Times[OF small_elts small_lists_over[OF small_elts]], use bound in blast)
+    by (rule smaller_than_small[where A="elts (succ a) \<times> lists (elts a)"])
+       (rule small_Times[OF small_elts small_lists_over[OF small_elts]], use bound in blast)
   moreover have "inj_on least_description {x. (x,y)\<in>L_order}" unfolding inj_on_def
     using least_description_inject unfolding L_order_def by blast
   ultimately show ?thesis by simp

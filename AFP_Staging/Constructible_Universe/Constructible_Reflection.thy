@@ -1,7 +1,7 @@
 section \<open>Reflection to constructible levels\<close>
 
 theory Constructible_Reflection
-  imports Constructible_Hierarchy Internal_Stages
+  imports Constructible_Hierarchy Table_Sections
 begin
 
 abbreviation L_class where "L_class \<equiv> Collect constructible"

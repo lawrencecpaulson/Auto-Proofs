@@ -25,8 +25,10 @@ proof -
     case Nil show ?case by (intro exI[of _ "[]"]) simp
   next
     case (Cons x xs)
-    from Cons obtain ds where ds: "list.set ds \<subseteq> ON" "\<forall>s\<in>L_class. fold constructible.next_stack ds s=stack xs s" by auto
-    from Cons.prems obtain es where es: "list.set es \<subseteq> ON" "\<forall>s\<in>L_class. fold constructible.next_stack es s=\<langle>x,s\<rangle>"
+    from Cons
+    obtain ds where ds: "list.set ds \<subseteq> ON" "\<forall>s\<in>L_class. fold constructible.next_stack ds s=stack xs s" by auto
+    from Cons.prems
+    obtain es where es: "list.set es \<subseteq> ON" "\<forall>s\<in>L_class. fold constructible.next_stack es s=\<langle>x,s\<rangle>"
       unfolding described_def by auto
     have "list.set xs \<subseteq> L_class" using Cons.prems described_in_L by auto
     with constructible.stack_closed ds es show ?case by (intro exI[of _ "ds@es"]) auto
@@ -74,7 +76,8 @@ lemma described_table:
   shows "described (operation_table h L_class A n u v)"
 proof -
   from assms have dom: "A\<in>L_class" "u\<in>L_class" "v\<in>L_class" by (auto dest: described_in_L)
-  from transitive_ZF.operation_table_closed[OF constructible.transitive_ZF_axioms dom] have cl: "operation_table h L_class A n u v \<in> L_class" .
+  from transitive_ZF.operation_table_closed[OF constructible.transitive_ZF_axioms dom]
+  have cl: "operation_table h L_class A n u v \<in> L_class" .
   show ?thesis
     by (rule describe_action[where xs="[v,u,ord_of_nat n,A]" and h="Table h" and d="ord_of_nat (opcode (Table h))"])
        (use cl assms dom constructible.omega_closed transitive_ZF.tabulates_operation_iff[OF constructible.transitive_ZF_axioms dom(1) cl dom(2,3)] in \<open>auto intro: ordinals_constructible\<close>)
@@ -91,18 +94,23 @@ lemma described_relation_table:
 proof (induction t arbitrary: n)
   case (Diagonal i j)
   then have "i < n" "j < n" by simp_all
-  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "True"] described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare True" and n=n]
+  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "True"]
+       described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare True" and n=n]
   show ?case by (simp add: table_equations)
 next
   case (Membership i j)
   then have "i < n" "j < n" by simp_all
-  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "False"] described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare False" and n=n]
+  from transitive_ZF.compare_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)] this, of "False"]
+       described_table[OF assms(1) described_nat[of i] described_nat[of j], where h="Compare False" and n=n]
   show ?case by (simp add: table_equations)
 next
   case (Intersection t u)
-  then have t: "well_scoped n t" and desc: "described (relation_table A n t)" "described (relation_table A n u)" by auto
-  have "elts (relation_table A n t) \<subseteq> elts (tuple_power A n)" by (rule stage_rows_bound[OF relation_table_in_stage[OF t]])
-  from transitive_ZF.meet_table[OF constructible.transitive_ZF_axioms this] described_table[OF assms(1) desc, where h=Meet and n=n]
+  then have t: "well_scoped n t" and desc: "described (relation_table A n t)" "described (relation_table A n u)"
+    by auto
+  have "elts (relation_table A n t) \<subseteq> elts (tuple_power A n)"
+    by (rule stage_rows_bound[OF relation_table_in_stage[OF t]])
+  from transitive_ZF.meet_table[OF constructible.transitive_ZF_axioms this]
+       described_table[OF assms(1) desc, where h=Meet and n=n]
   show ?case by (simp add: table_equations)
 next
   case (Complement t)
@@ -112,7 +120,8 @@ next
   case (Project t)
   then have "described (relation_table A (Suc n) t)" by auto
   from described_table[OF assms(1) this described_zero, where h=Drop and n=n]
-  show ?case by (simp add: table_equations transitive_ZF.drop_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)]])
+  show ?case
+    by (simp add: table_equations transitive_ZF.drop_table[OF constructible.transitive_ZF_axioms described_in_L[OF assms(1)]])
 next
   case (Reindex js t)
   then have js: "list.set js \<subseteq> {..<n}" and t: "described (relation_table A (length js) t)" by auto
@@ -131,9 +140,11 @@ proof -
     case (step a)
     then obtain b where "b \<in> elts a" and "x \<in> elts (Def (Llevel b))" unfolding mem_Llevel by blast
     then have "Ord b" using step.prems(1) Ord_in_Ord by blast
-    from \<open>x \<in> elts (Def (Llevel b))\<close> obtain bs t where bs: "list.set bs \<subseteq> elts (Llevel b)" and "well_scoped (Suc (length bs)) t"
+    from \<open>x \<in> elts (Def (Llevel b))\<close>
+    obtain bs t where bs: "list.set bs \<subseteq> elts (Llevel b)" and "well_scoped (Suc (length bs)) t"
       and x: "x=table_section (Llevel b) (relation_table (Llevel b) (Suc (length bs)) t) bs" unfolding Def_iff_table_section by blast
-    from bs step.IH[OF \<open>b \<in> elts a\<close> \<open>Ord b\<close>] have params: "described (tuple_code bs)" by (intro described_tuple) blast
+    from bs step.IH[OF \<open>b \<in> elts a\<close> \<open>Ord b\<close>]
+    have params: "described (tuple_code bs)" by (intro described_tuple) blast
     from described_section[OF described_level[OF \<open>Ord b\<close>] described_relation_table[OF described_level[OF \<open>Ord b\<close>] \<open>well_scoped _ t\<close>] params]
     show ?case by (simp add: x table_section_def section_of_def)
   qed
@@ -144,7 +155,8 @@ theorem constructible_has_program:
   assumes "x \<in> L_class"
   obtains ds where "list.set ds \<subseteq> ON" "program_value L_class (tuple_code ds) x"
 proof -
-  from assms constructible_described obtain ds where "list.set ds \<subseteq> ON" and eval: "fold constructible.next_stack ds 0 = \<langle>x,0\<rangle>"
+  from assms constructible_described
+  obtain ds where "list.set ds \<subseteq> ON" and eval: "fold constructible.next_stack ds 0 = \<langle>x,0\<rangle>"
     unfolding described_def using constructible.zero_closed by blast
   then have "list.set ds \<subseteq> L_class" using ordinals_constructible by blast
   with assms eval have "program_value L_class (tuple_code ds) x"

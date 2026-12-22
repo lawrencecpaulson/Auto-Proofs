@@ -1,8 +1,67 @@
-section \<open>Collecting sections inside a transitive model\<close>
+section \<open>Definable subsets in transitive models\<close>
 
 theory Table_Sections
-  imports Definability_Stages Relative_Definability
+  imports Definability_Stages
 begin
+
+subsection \<open>Definable subsets in a transitive model\<close>
+
+lemma extensionality_on:
+  assumes "elts a \<subseteq> M" "elts b \<subseteq> M"
+  shows "(\<forall>x\<in>M. x \<in> elts a \<longleftrightarrow> x \<in> elts b) \<longleftrightarrow> a = b"
+  using assms by (auto intro: ZFC_in_HOL.ext)
+
+locale transitive_separation =
+  fixes M :: "V set"
+  assumes transitive: "A \<in> M \<Longrightarrow> elts A \<subseteq> M"
+    and separation: "\<lbrakk>A \<in> M; range e \<subseteq> M\<rbrakk> \<Longrightarrow>
+      ZFC_in_HOL.set {x \<in> elts A. set_satisfies M (e(v := x)) p} \<in> M"
+begin
+
+text \<open>Only the variables occurring free need the values supplied by the
+  parameter list. The set being separated supplies a default inside the model.\<close>
+
+theorem definable_subset_closed:
+  assumes "A \<in> M" "X \<in> elts (Def A)"
+  shows "X \<in> M"
+proof -
+  obtain p bs where "defines_subset A p bs X" using assms by (auto simp: mem_Def_iff)
+  then have params: "list.set bs \<subseteq> elts A" and support: "free_variables p \<subseteq> {..<Suc (length bs)}"
+    and X: "elts X = {x \<in> elts A. set_satisfies (elts A) ((!) (x # bs)) p}"
+    by (simp_all add: defines_subset_def)
+  let ?b = "\<lambda>i. if i < length bs then bs!i else A"
+  let ?e = "case_nat A (case_nat A ?b)"
+  have "range ?e \<subseteq> M"
+  proof
+    fix a assume "a \<in> range ?e"
+    then obtain n where "a = ?e n" by blast
+    moreover have "?e n \<in> M"
+      using params transitive[OF \<open>A \<in> M\<close>] \<open>A \<in> M\<close>
+      by (cases n; simp; rename_tac i; case_tac i) (auto intro: nth_mem)
+    ultimately show "a \<in> M" by simp
+  qed
+  then have closed: "ZFC_in_HOL.set {x \<in> elts A. set_satisfies M
+                          (?e(1 := x)) (relativize p)} \<in> M"
+    by (rule separation[OF \<open>A \<in> M\<close>])
+  have update: "?e(1 := x) = case_nat A (case_nat x ?b)" for x
+    by (rule HOL.ext, rename_tac n, case_tac n) (auto split: nat.splits)
+  have agree: "set_satisfies (elts A) (case_nat x ?b) p =
+               set_satisfies (elts A) ((!) (x # bs)) p" for x
+  proof (rule satisfies_cong)
+    fix i assume "i \<in> free_variables p"
+    with support have "i < Suc (length bs)" by blast
+    then show "case_nat x ?b i = (x # bs)!i" by (cases i) auto
+  qed
+  from closed show ?thesis
+    by (simp only: update relativize_to_set[OF \<open>A \<in> M\<close> transitive] agree X[symmetric] set_of_elts)
+qed
+
+end
+
+interpretation universe: transitive_separation UNIV
+  by unfold_locales simp_all
+
+subsection \<open>Collecting sections inside a transitive model\<close>
 
 abbreviation fm_or where "fm_or p q \<equiv> Neg (Conj (Neg p) (Neg q))"
 abbreviation fm_iff where "fm_iff p q \<equiv> Conj (fm_or (Neg p) q) (fm_or (Neg q) p)"
@@ -199,5 +258,65 @@ proof -
 qed
 
 end
+
+subsection \<open>Replacement for the finite stages\<close>
+
+text \<open>The output of a first-order graph belongs to the model and is
+  characterised there by the formula. The valuation supplies its parameters.\<close>
+
+definition computes_in where
+  "computes_in M p e i j x y \<longleftrightarrow>
+     y \<in> M \<and> (\<forall>z \<in> M. set_satisfies M (e(i := x, j := z)) p
+                         \<longleftrightarrow> z = y)"
+
+text \<open>Extensionality and Foundation are inherited by a transitive class.
+  Ordered pairing and transitivity give unordered pairs by the Kuratowski
+  definition. The powerset axiom collects the subsets which belong to the
+  class. Both schemata range over first-order formulas with parameters.\<close>
+
+locale transitive_ZF = transitive_pairing +
+  assumes omega_closed: "\<omega> \<in> M"
+    and union_closed: "A \<in> M \<Longrightarrow> Sup (elts A) \<in> M"
+    and internal_powerset: "A \<in> M \<Longrightarrow> \<exists>P \<in> M. elts P = {X \<in> M. X \<le> A}"
+    and replace: "\<lbrakk>A \<in> M; range e \<subseteq> M; i \<noteq> j;
+          \<And>x. x \<in> elts A \<Longrightarrow> computes_in M p e i j x (f x)\<rbrakk>
+         \<Longrightarrow> ZFC_in_HOL.set (f ` elts A) \<in> M"
+begin
+
+lemma replace_omega:
+  assumes "range e \<subseteq> M" "i \<noteq> j"
+    and graph: "\<And>k. computes_in M p e i j (ord_of_nat k) (f k)"
+  shows "ZFC_in_HOL.set (range f) \<in> M"
+proof -
+  let ?g = "f \<circ> inv ord_of_nat"
+  have "computes_in M p e i j x (?g x)" if "x \<in> elts \<omega>" for x
+    using that graph by (auto simp: elts_\<omega> inj_ord_of_nat)
+  then have "ZFC_in_HOL.set (?g ` elts \<omega>) \<in> M"
+    by (rule replace[OF omega_closed assms(1,2)])
+  moreover have "?g ` elts \<omega> = range f"
+    by (auto simp: \<omega>_def image_image inj_ord_of_nat)
+  ultimately show ?thesis by simp
+qed
+
+end
+
+interpretation universe: transitive_ZF UNIV
+proof
+  show "\<exists>P \<in> UNIV. elts P = {X \<in> UNIV. X \<le> A}" for A
+    by (intro bexI[of _ "VPow A"]) auto
+qed simp_all
+
+theorem (in transitive_ZF) Def_closed_from_stage_graph:
+  assumes "A \<in> M" "range e \<subseteq> M" "i \<noteq> j"
+    and graph: "\<And>k. computes_in M p e i j (ord_of_nat k) (stage_tables A k)"
+  shows "Def A \<in> M"
+proof -
+  have "ZFC_in_HOL.set (range (stage_tables A)) \<in> M"
+    by (rule replace_omega[OF assms(2,3) graph])
+  then have "definable_tables A \<in> M"
+    using union_closed[of "ZFC_in_HOL.set (range (stage_tables A))"]
+    by (simp add: definable_tables_def)
+  with \<open>A \<in> M\<close> internal_powerset show ?thesis using Def_closed_from_tables by blast
+qed
 
 end

@@ -26,20 +26,20 @@ proof
   have ord: "Ord a" if "measurable_cardinal a" for a
     using that cardinal_measure.ordinal unfolding measurable_cardinal_def by blast
   from exists_Ord_Least_iff[where P=measurable_cardinal] assms ord
-  obtain k where measurable: "measurable_cardinal k" and least: "\<forall>b<k. Ord b \<longrightarrow> \<not> measurable_cardinal b"
+  obtain \<kappa> where measurable: "measurable_cardinal \<kappa>" and least: "\<forall>b<\<kappa>. Ord b \<longrightarrow> \<not> measurable_cardinal b"
     by blast
-  then obtain U where "cardinal_measure k U" unfolding measurable_cardinal_def by blast
-  then interpret cardinal_measure k U .
-  let ?e = "(\<lambda>_. \<omega>)(0 := k)"
+  then obtain U where "cardinal_measure \<kappa> U" unfolding measurable_cardinal_def by blast
+  then interpret cardinal_measure \<kappa> U .
+  let ?e = "(\<lambda>_. \<omega>)(0 := \<kappa>)"
   have omega: "ultrapower_embedding \<omega> = \<omega>"
     by (rule embedding_fixes_below) (use uncountable ordinal in \<open>simp add: Ord_mem_iff_lt\<close>)
   have "set_satisfies UNIV ?e least_measurable_fm" using measurable least ordinal
     by (simp add: satisfies_least_measurable) (meson Ord_in_Ord OrdmemD)
   with embedding_elementary[of ?e least_measurable_fm] target_eq_UNIV[OF \<open>V_equals_L\<close>]
   have "set_satisfies UNIV (ultrapower_embedding \<circ> ?e) least_measurable_fm" by simp
-  then have "\<forall>b\<in>elts (ultrapower_embedding k). \<not> measurable_cardinal b"
+  then have "\<forall>b\<in>elts (ultrapower_embedding \<kappa>). \<not> measurable_cardinal b"
     by (simp add: satisfies_least_measurable omega comp_def)
-  moreover have "k \<in> elts (ultrapower_embedding k)" using embedding_moves_measure ordinal
+  moreover have "\<kappa> \<in> elts (ultrapower_embedding \<kappa>)" using embedding_moves_measure ordinal
     by (simp add: Ord_mem_iff_lt)
   ultimately show False using measurable by blast
 qed

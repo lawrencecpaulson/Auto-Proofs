@@ -38,7 +38,7 @@ the axioms used inside M and leaves its internal AC status open.
   `section_collection_absolute` characterises Def A by a first-order formula
   with that family as a parameter. `Def_closed_from_stage_graph` uses
   formula-indexed Replacement on ω to collect the stages when one formula
-  computes them uniformly in M. [Sections](../Constructible_Universe/Table_Sections.thy) · [Replacement](../Constructible_Universe/Internal_Stages.thy)
+  computes them uniformly in M. [Sections and Replacement](../Constructible_Universe/Table_Sections.thy)
 - `Rudimentary_Functions` implements terms for absolute set operations,
   including local binding and bounded image. `construction_absolute`
   supplies model closure and a generated first-order graph for every term.

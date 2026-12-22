@@ -51,7 +51,7 @@ first-order formula tests whether a subset of A is a section.
 `Def_closed_from_tables` applies this formula to M’s internal powerset of A.
 A nonempty section supplies a row from which the arity and a valid parameter
 tuple can be recovered. The empty section is handled separately.
-[Separation](../Constructible_Universe/Relative_Definability.thy) · [Collecting sections](../Constructible_Universe/Table_Sections.thy)
+[Separation and collection of sections](../Constructible_Universe/Table_Sections.thy)
 
 ### Absoluteness of Def and the levels
 

@@ -88,7 +88,8 @@ lemma (in transitive_ZF) section_of_closed:
   shows "section_of A R b \<in> M"
 proof -
   have env: "range (prefix_env [b,R] (\<lambda>_. A)) \<subseteq> M" by (intro range_prefix_env) (use assms in auto)
-  from separate_formula[OF fo_row[of 2 0 1] assms(1) env, where v=2] show ?thesis by (simp add: section_of_def)
+  from separate_formula[OF fo_row[of 2 0 1] assms(1) env, where v=2]
+  show ?thesis by (simp add: section_of_def)
 qed
 
 text \<open>A description is a finite list of ordinals, read from left to right.
@@ -135,7 +136,8 @@ lemma fo_instruction_step [first_order_intros]:
 proof -
   have "(\<exists>h. P h) \<longleftrightarrow> P Push \<or> P Make_Pair \<or> P Level \<or> P Section \<or> (\<exists>h. P (Table h))" for P
     by (metis instruction.exhaust)
-  then show ?thesis unfolding instruction_step_def by (simp only:) (intro fo_disj fo_action fo_operation_ex)
+  then show ?thesis
+    unfolding instruction_step_def by (simp only:) (intro fo_disj fo_action fo_operation_ex)
 qed
 
 lemma literal_inject: "(succ ^^ n) a = (succ ^^ n) b \<longleftrightarrow> a=b"
@@ -249,12 +251,14 @@ proof -
       ultimately have "set_satisfies M ?g program_step_fm \<longleftrightarrow> (\<exists>d\<in>M. formula_test lookup_fm M [?C,ord_of_nat i,d] \<and>
           (instruction_step M d (?f i) y \<or> ((\<not> (\<exists>z\<in>M. instruction_step M d (?f i) z)) \<and> y=0)))"
         unfolding program_step_fm_def by (subst formula_for) simp_all
-      also have "\<dots> \<longleftrightarrow> y=?f (Suc i)" using row_lookup[OF dom i] next_stack_graph[OF that, of _ "?f i"] d eq by metis
+      also have "\<dots> \<longleftrightarrow> y=?f (Suc i)"
+        using row_lookup[OF dom i] next_stack_graph[OF that, of _ "?f i"] d eq by metis
       finally show ?thesis .
     qed
     then show ?thesis by (intro conjI ballI) (simp_all only: eq next_stack_closed)
   qed
-  from iteration_absolute(2)[where f="?f" and n="length ds", OF env _ step] assms show ?thesis by (simp add: id_def)
+  from iteration_absolute(2)[where f="?f" and n="length ds", OF env _ step] assms
+  show ?thesis by (simp add: id_def)
 qed
 
 lemma program_value_iff:
@@ -277,12 +281,14 @@ proof -
     assume "program_value M C x"
     with runs len obtain ds where "list.set ds \<subseteq> M" "C=tuple_code ds"
       and "formula_test (iteration_fm program_step_fm) M [ord_of_nat (length ds),0,\<langle>x,0\<rangle>,C]" by blast
-    with program_execution[OF \<open>list.set ds \<subseteq> M\<close> zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>] show "\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>" by auto
+    with program_execution[OF \<open>list.set ds \<subseteq> M\<close> zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>]
+    show "\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>" by auto
   next
     assume "\<exists>ds. list.set ds \<subseteq> M \<and> C=tuple_code ds \<and> fold next_stack ds 0=\<langle>x,0\<rangle>"
     then obtain ds where ds: "list.set ds \<subseteq> M" "C=tuple_code ds" "fold next_stack ds 0=\<langle>x,0\<rangle>" by blast
     show "program_value M C x" unfolding runs
-      by (intro bexI[of _ "ord_of_nat (length ds)"]) (use ds len[OF nat_closed, of "length ds"] program_execution[OF ds(1) zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>] in auto)
+      by (intro bexI[of _ "ord_of_nat (length ds)"])
+         (use ds len[OF nat_closed, of "length ds"] program_execution[OF ds(1) zero_closed \<open>\<langle>x,0\<rangle> \<in> M\<close>] in auto)
   qed
 qed
 
