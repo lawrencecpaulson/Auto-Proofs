@@ -199,18 +199,36 @@ text \<open>Compare the ordinal bounds first, then lengths, then digits from
   left to right. The bound makes the predecessors of each description small.
   Several descriptions may compute the same set. Select its least one.\<close>
 
+definition minimal_elements :: "'a rel \<Rightarrow> 'a set \<Rightarrow> 'a set" where
+  "minimal_elements r S = {x\<in>S. \<forall>y\<in>S. (y,x) \<notin> r}"
+
+lemma choose_minimal_mem:
+  assumes "wf r" "S \<noteq> {}"
+  shows "some_elem (minimal_elements r S) \<in> minimal_elements r S"
+proof (rule some_elem_nonempty)
+  from wf_iff_ex_minimal[THEN iffD1, OF assms(1), rule_format, OF assms(2)]
+  show "minimal_elements r S \<noteq> {}" unfolding minimal_elements_def by blast
+qed
+
+lemma minimal_element_iff:
+  assumes "wf r" "S \<noteq> {}" "total_on D r" "S \<subseteq> D"
+  shows "x \<in> minimal_elements r S \<longleftrightarrow> x = some_elem (minimal_elements r S)"
+  using choose_minimal_mem[OF assms(1,2)] assms(3,4)
+  unfolding minimal_elements_def total_on_def by blast
+
 definition least_description where
-  "least_description x = (SOME c. describes c x \<and> (\<forall>d. describes d x \<longrightarrow> (d,c)\<notin>description_order))"
+  "least_description x = some_elem (minimal_elements description_order {c. describes c x})"
 
 lemma least_description:
   assumes "x\<in>L_class"
-  shows "describes (least_description x) x" "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order"
+  shows "describes (least_description x) x"
+    "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order"
 proof -
-  obtain c where "describes c x" using description_exists[OF assms] by blast
-  then have "\<exists>c. describes c x \<and> (\<forall>d. describes d x \<longrightarrow> (d,c)\<notin>description_order)"
-    using wf_eq_minimal[THEN iffD1, OF wf_descriptions, rule_format, of c "{c. describes c x}"] by blast
-  from someI_ex[OF this, folded least_description_def]
-  show "describes (least_description x) x" "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order" by blast+
+  have "{c. describes c x} \<noteq> {}" using description_exists[OF assms] by blast
+  from choose_minimal_mem[OF wf_descriptions this]
+  show "describes (least_description x) x"
+    "\<And>d. describes d x \<Longrightarrow> (d,least_description x)\<notin>description_order"
+    unfolding least_description_def minimal_elements_def by auto
 qed
 
 lemma least_description_inject:
@@ -221,7 +239,11 @@ lemma least_description_inject:
 lemma least_description_unique:
   assumes "x\<in>L_class" "describes c x"
   shows "(\<forall>d. describes d x \<longrightarrow> (d,c)\<notin>description_order) \<longleftrightarrow> c=least_description x"
-  using least_description[OF assms(1)] assms(2) total_descriptions unfolding total_on_def by blast
+proof -
+  have "{d. describes d x} \<noteq> {}" using assms(2) by blast
+  from minimal_element_iff[OF wf_descriptions this total_descriptions subset_UNIV, of c]
+  show ?thesis using assms(2) by (simp add: least_description_def minimal_elements_def)
+qed
 
 definition least_code where
   "least_code M C x \<longleftrightarrow> describes_in M C x \<and> (\<forall>D\<in>M. describes_in M D x \<longrightarrow> \<not>code_less M D C)"

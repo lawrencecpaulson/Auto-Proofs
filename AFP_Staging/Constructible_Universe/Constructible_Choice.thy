@@ -5,21 +5,19 @@ theory Constructible_Choice
 begin
 
 definition L_least where
-  "L_least S = (SOME x. x\<in>S \<and> (\<forall>y\<in>S. (y,x)\<notin>L_order))"
+  "L_least S = some_elem (minimal_elements L_order S)"
 
 lemma L_least:
   assumes "S \<noteq> {}"
   shows "L_least S \<in> S" "\<And>y. y\<in>S \<Longrightarrow> (y,L_least S)\<notin>L_order"
-proof -
-  have "\<exists>x. x\<in>S \<and> (\<forall>y\<in>S. (y,x)\<notin>L_order)"
-    using wf_iff_ex_minimal[THEN iffD1, OF L_wellorder(1), rule_format, OF assms] by blast
-  from someI_ex[OF this, folded L_least_def] show "L_least S \<in> S" "\<And>y. y\<in>S \<Longrightarrow> (y,L_least S)\<notin>L_order" by blast+
-qed
+  using choose_minimal_mem[OF L_wellorder(1) assms]
+  unfolding L_least_def minimal_elements_def by auto
 
 lemma L_least_iff:
   assumes "S\<subseteq>L_class" "S\<noteq>{}"
   shows "x\<in>S \<and> (\<forall>y\<in>S. (y,x)\<notin>L_order) \<longleftrightarrow> x=L_least S"
-  using L_wellorder(3)[unfolded total_on_def] L_least[OF assms(2)] assms(1) by blast
+  using minimal_element_iff[OF L_wellorder(1) assms(2) L_wellorder(3) assms(1), of x]
+  by (simp add: L_least_def minimal_elements_def)
 
 definition least_member where
   "least_member M A x \<longleftrightarrow> x\<in>elts A \<and> (\<forall>y\<in>M. y\<in>elts A \<longrightarrow> \<not>constructible_less M y x)"

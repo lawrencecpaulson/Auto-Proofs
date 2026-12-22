@@ -86,6 +86,18 @@ proof -
   ultimately show thesis using \<open>Ord ?s\<close> that by blast
 qed
 
+definition witness_or_zero :: "V set \<Rightarrow> V" where
+  "witness_or_zero S = (if S = {} then 0 else some_elem S)"
+
+lemma witness_or_zero_empty [simp]: "witness_or_zero {} = 0"
+  by (simp add: witness_or_zero_def)
+
+lemma witness_or_zero_mem: "S \<noteq> {} \<Longrightarrow> witness_or_zero S \<in> S"
+  by (simp add: witness_or_zero_def some_elem_nonempty)
+
+lemma witness_or_zero_closed: "\<lbrakk>S \<subseteq> M; 0 \<in> M\<rbrakk> \<Longrightarrow> witness_or_zero S \<in> M"
+  using witness_or_zero_mem[of S] by (cases "S = {}") auto
+
 definition elementary_level where
   "elementary_level a \<longleftrightarrow> Ord a \<and> (\<forall>p e. range e \<subseteq> elts (Llevel a) \<longrightarrow>
     set_satisfies (elts (Llevel a)) e p = set_satisfies L_class e p)"
@@ -99,9 +111,9 @@ theorem L_reflection:
   obtains a where "elementary_level a" "X \<subseteq> elts (Llevel a)"
 proof -
   let ?P = "\<lambda>(v,p) xs y. constructible y \<and> set_satisfies L_class (((!) xs)(v:=y)) p"
-  let ?w = "\<lambda>q xs. if \<exists>y. ?P q xs y then SOME y. ?P q xs y else 0"
-  have closed: "constructible (?w q xs)" for q xs
-    using ordinals_constructible[OF Ord_0] someI_ex[of "?P q xs"] by (cases q) auto
+  let ?w = "\<lambda>q xs. witness_or_zero {y. ?P q xs y}"
+  have closed: "?w q xs \<in> L_class" for q xs
+    by (rule witness_or_zero_closed) (cases q; use ordinals_constructible[OF Ord_0] in auto)+
   obtain a where "Ord a" "X \<subseteq> elts (Llevel a)" and witnesses:
       "\<And>q xs. list.set xs \<subseteq> elts (Llevel a) \<Longrightarrow> ?w q xs \<in> elts (Llevel a)"
     by (rule closed_Llevel[OF assms, where f="?w"]) (use closed in auto)
@@ -122,8 +134,8 @@ proof -
     have witness: "\<exists>y\<in>?D. set_satisfies L_class (e(v:=y)) p"
       if "\<exists>y\<in>L_class. set_satisfies L_class (e(v:=y)) p"
     proof -
-      from that same have ex: "\<exists>y. ?P (v,p) ?xs y" by simp
-      with someI_ex[OF ex] in_level same show ?thesis by (auto simp only: if_True split_conv)
+      from that same have "{y. ?P (v,p) ?xs y} \<noteq> {}" by auto
+      from witness_or_zero_mem[OF this] in_level same show ?thesis by auto
     qed
     have "range (e(v:=y)) \<subseteq> ?D" if "y \<in> ?D" for y using that Exists.prems by (auto simp: image_subset_iff)
     then have point: "set_satisfies ?D (e(v:=y)) p = set_satisfies L_class (e(v:=y)) p"

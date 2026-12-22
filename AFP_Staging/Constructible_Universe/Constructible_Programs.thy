@@ -185,20 +185,35 @@ text \<open>Assign zero on an undefined instruction so that every finite list
   sets invoke only the specified operations on their domains.\<close>
 
 definition next_stack where
-  "next_stack d s = (if \<exists>t\<in>M. instruction_step M d s t then (SOME t. t\<in>M \<and> instruction_step M d s t) else 0)"
+  "next_stack d s = witness_or_zero {t\<in>M. instruction_step M d s t}"
 
 lemma next_stack_closed: "next_stack d s \<in> M"
-  unfolding next_stack_def using someI_ex[of "\<lambda>t. t\<in>M \<and> instruction_step M d s t"] zero_closed by auto
+  unfolding next_stack_def by (rule witness_or_zero_closed) (auto intro: zero_closed)
+
+lemma next_stack_step:
+  assumes "\<exists>t\<in>M. instruction_step M d s t"
+  shows "instruction_step M d s (next_stack d s)"
+proof -
+  have "{t\<in>M. instruction_step M d s t} \<noteq> {}" using assms by blast
+  from witness_or_zero_mem[OF this] show ?thesis unfolding next_stack_def by simp
+qed
+
+lemma next_stack_default:
+  assumes "\<not> (\<exists>t\<in>M. instruction_step M d s t)"
+  shows "next_stack d s = 0"
+proof -
+  have "{t\<in>M. instruction_step M d s t} = {}" using assms by blast
+  then show ?thesis by (simp only: next_stack_def witness_or_zero_empty)
+qed
 
 lemma next_stack_eq:
   assumes "action h M d s t" "t \<in> M"
   shows "next_stack d s=t"
 proof -
   have "\<exists>t\<in>M. instruction_step M d s t" using assms unfolding instruction_step_def by blast
-  moreover have "y=t" if "instruction_step M d s y" for y
-    using that assms(1) same_action action_deterministic unfolding instruction_step_def by metis
-  ultimately show ?thesis unfolding next_stack_def
-    using someI_ex[of "\<lambda>t. t\<in>M \<and> instruction_step M d s t"] by auto
+  from next_stack_step[OF this] obtain g where "action g M d s (next_stack d s)"
+    unfolding instruction_step_def by blast
+  with assms same_action action_deterministic show ?thesis by metis
 qed
 
 lemma next_stack_graph:
@@ -208,7 +223,7 @@ proof (cases "\<exists>y\<in>M. instruction_step M d s y")
   case True
   then obtain y h where "y \<in> M" "action h M d s y" unfolding instruction_step_def by blast
   with True next_stack_eq assms show ?thesis unfolding instruction_step_def by metis
-qed (simp add: next_stack_def assms)
+qed (simp add: next_stack_default assms)
 
 end
 
