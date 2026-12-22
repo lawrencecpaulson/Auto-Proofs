@@ -9,7 +9,12 @@ session Large_Cardinals (AFP) = ZFC_in_HOL +
     Cardinal_Trees
     Aronszajn_Tree
     Measurable_Tree_Property
+    Membership_Logic
     Measurable_Ultrapower
+    Ultrapower_Collapse
+    Normal_Measure
+    Normal_Partitions
+    Measurable_Mahlo
     Graph_Colouring_Compactness
     Cardinal_Partitions
   document_files

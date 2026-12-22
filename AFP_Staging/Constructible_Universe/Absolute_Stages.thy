@@ -1,0 +1,205 @@
+section \<open>Absoluteness of the finite stages and the definable powerset\<close>
+
+theory Absolute_Stages
+  imports Absolute_Table_Operations
+begin
+
+definition stage_output where
+  "stage_output M A w S z \<longleftrightarrow> (\<exists>N\<in>M. N \<in> elts w \<and> (\<exists>R\<in>M. z = \<langle>N,R\<rangle> \<and>
+      (\<exists>h. \<exists>u\<in>M. \<exists>v\<in>M. operands h M S N w u v \<and> tabulates_operation h M A N w u v R)))"
+
+lemma fo_operation_ex:
+  assumes "\<And>h. first_order (P h)"
+  shows "first_order (\<lambda>M e. \<exists>h::table_operation. P h M e)"
+proof -
+  have "(\<exists>h. Q h) \<longleftrightarrow> Q (Compare True) \<or> Q (Compare False) \<or> Q Meet \<or> Q Invert \<or> Q Drop \<or> Q Substitute" for Q
+    by (metis table_operation.exhaust bool.exhaust)
+  then show ?thesis by (simp only:) (intro fo_disj assms)
+qed
+
+lemma fo_stage_output [first_order_intros]:
+  "first_order (\<lambda>M e. stage_output M (e a) (e w) (e s) (e z))"
+  unfolding stage_output_def by (synthesize_formula, rule fo_operation_ex, synthesize_formula)
+
+definition stage_successor_fm where
+  "stage_successor_fm = formula_for (\<lambda>M e. \<forall>z\<in>M. z \<in> elts (e 2) \<longleftrightarrow>
+      stage_output M (e 3) (e 4) (e 1) z)"
+
+lemma stage_rows_bound:
+  "(n,R) \<in> table_stage A k \<Longrightarrow> elts R \<subseteq> elts (tuple_power A n)"
+  using table_stage_sound by (fastforce simp: relation_table_def tabulate_def small_tuples)
+
+lemma elts_coded_stage:
+  "elts (coded_stage A k) = tagged_table ` table_stage A k"
+  by (simp add: coded_stage_def small_table_stage)
+
+context transitive_ZF
+begin
+
+lemma pair_components:
+  "\<langle>x,y\<rangle> \<in> M \<Longrightarrow> x \<in> M \<and> y \<in> M"
+proof -
+  assume "\<langle>x,y\<rangle> \<in> M"
+  then have "ZFC_in_HOL.set {x,y} \<in> M" using transitive[of "\<langle>x,y\<rangle>"] by (simp add: vpair_def')
+  from transitive[OF this] show ?thesis by simp
+qed
+
+lemma stage_member_closed:
+  assumes "coded_stage A k \<in> M" "(n,R) \<in> table_stage A k"
+  shows "R \<in> M"
+  using transitive[OF assms(1)] mem_coded_stage[of n R A k] assms(2) pair_components by blast
+
+lemma index_tuples:
+  assumes "v \<in> M"
+  shows "tuple_over M (ord_of_nat n) (ord_of_nat l) v \<longleftrightarrow>
+    (\<exists>js. length js=l \<and> list.set js \<subseteq> {..<n} \<and> v = tuple_code (map ord_of_nat js))"
+proof -
+  have decode: "\<exists>js. length js=l \<and> list.set js \<subseteq> {..<n} \<and> xs = map ord_of_nat js"
+    if "xs \<in> tuples (elts (ord_of_nat n)) l" for xs
+  proof -
+    let ?js = "map (inv ord_of_nat) xs"
+    have "list.set xs \<subseteq> ord_of_nat ` {..<n}" "length xs=l"
+      using that unfolding tuples_def elts_ord_of_nat by auto
+    moreover have "map ord_of_nat ?js = xs"
+      using \<open>list.set xs \<subseteq> ord_of_nat ` {..<n}\<close> by (intro nth_equalityI) (auto simp: inj_ord_of_nat dest!: subsetD[OF _ nth_mem])
+    ultimately show ?thesis by (intro exI[of _ ?js]) (auto simp: inj_ord_of_nat)
+  qed
+  show ?thesis unfolding tuple_over_iff[OF nat_closed assms] elts_tuple_power
+    using decode by (auto simp: tuples_def elts_ord_of_nat intro!: imageI)
+qed
+
+lemma table_step_operations:
+  assumes "A \<in> M" "coded_stage A k \<in> M"
+  shows "table_step A (table_stage A k) n R \<longleftrightarrow> (\<exists>h. \<exists>u\<in>M. \<exists>v\<in>M.
+      operands h M (coded_stage A k) (ord_of_nat n) \<omega> u v \<and> R = operation_table h M A n u v)"
+    (is "_ \<longleftrightarrow> ?operations")
+proof
+  note closed = stage_member_closed[OF assms(2)]
+  assume "table_step A (table_stage A k) n R"
+  then show ?operations
+  proof cases
+    case (diagonal i j)
+    then show ?thesis by (intro exI[of _ "Compare True"] bexI[of _ "ord_of_nat i"] bexI[of _ "ord_of_nat j"])
+      (simp_all add: compare_table assms)
+  next
+    case (member i j)
+    then show ?thesis by (intro exI[of _ "Compare False"] bexI[of _ "ord_of_nat i"] bexI[of _ "ord_of_nat j"])
+      (simp_all add: compare_table assms)
+  next
+    case (meet u v)
+    then show ?thesis by (intro exI[of _ Meet] bexI[of _ u] bexI[of _ v])
+      (simp_all add: meet_table stage_rows_bound mem_coded_stage closed)
+  next
+    case (compl u)
+    then show ?thesis by (intro exI[of _ Invert] bexI[of _ u] bexI[of _ u])
+      (simp_all add: invert_table mem_coded_stage closed)
+  next
+    case (project u)
+    then show ?thesis by (intro exI[of _ Drop] bexI[of _ u] bexI[of _ u])
+      (simp_all add: drop_table assms mem_coded_stage closed flip: ord_of_nat.simps)
+  next
+    case (reindex js u)
+    let ?v = "tuple_code (map ord_of_nat js)"
+    have "?v \<in> M" by (intro tuple_code_closed) auto
+    with reindex show ?thesis by (intro exI[of _ Substitute] bexI[of _ u] bexI[of _ ?v])
+      (auto simp: substitute_table assms closed intro!: bexI[of _ "ord_of_nat (length js)"]
+            simp add: mem_coded_stage index_tuples)
+  qed
+next
+  assume ?operations
+  then obtain h u v where "u \<in> M" "v \<in> M"
+    and op: "operands h M (coded_stage A k) (ord_of_nat n) \<omega> u v"
+    and R: "R = operation_table h M A n u v" by blast
+  show "table_step A (table_stage A k) n R"
+  proof (cases h)
+    case (Compare b)
+    with op obtain i j where "u = ord_of_nat i" "v = ord_of_nat j" "i<n" "j<n" by (auto simp: mem_ord_of_nat_iff)
+    with Compare R show ?thesis by (cases b) (auto simp: compare_table assms intro: table_step.diagonal table_step.member)
+  next
+    case Meet
+    with op R show ?thesis by (auto simp: mem_coded_stage meet_table stage_rows_bound intro: table_step.meet)
+  next
+    case Invert
+    with op R show ?thesis by (auto simp: mem_coded_stage invert_table intro: table_step.compl)
+  next
+    case Drop
+    with op R show ?thesis by (auto simp: drop_table assms mem_coded_stage simp flip: ord_of_nat.simps intro: table_step.project)
+  next
+    case Substitute
+    with op obtain l where "(l,u) \<in> table_stage A k" and "tuple_over M (ord_of_nat n) (ord_of_nat l) v"
+      by (auto simp: elts_\<omega> mem_coded_stage)
+    then obtain js where "(length js,u) \<in> table_stage A k" "list.set js \<subseteq> {..<n}" "v=tuple_code (map ord_of_nat js)"
+      using index_tuples[OF \<open>v \<in> M\<close>, of n l] by metis
+    with Substitute R show ?thesis by (auto simp: substitute_table assms \<open>u \<in> M\<close> intro: table_step.reindex)
+  qed
+qed
+
+lemma stage_output_absolute:
+  assumes "A \<in> M" "coded_stage A k \<in> M"
+  shows "stage_output M A \<omega> (coded_stage A k) z \<longleftrightarrow> z \<in> elts (coded_stage A (Suc k))"
+proof -
+  have step: "table_step A (table_stage A k) n R \<longleftrightarrow>
+    R \<in> M \<and> (\<exists>h. \<exists>u\<in>M. \<exists>v\<in>M. operands h M (coded_stage A k) (ord_of_nat n) \<omega> u v \<and>
+      tabulates_operation h M A (ord_of_nat n) \<omega> u v R)" for n R
+    unfolding table_step_operations[OF assms]
+    using tabulates_operation_iff[OF assms(1)] operation_table_closed[OF assms(1)] by metis
+  show ?thesis unfolding stage_output_def elts_coded_stage
+    using step nat_closed by (auto simp: elts_\<omega> image_iff) blast+
+qed
+
+definition tuple_space where "tuple_space A = Sup (range (tuple_power A))"
+
+lemma tuple_space_closed: "A \<in> M \<Longrightarrow> tuple_space A \<in> M"
+proof -
+  assume "A \<in> M"
+  have "computes_in M power_fm (\<lambda>_. A) 1 2 (ord_of_nat n) (tuple_power A n)" for n
+  proof -
+    have "set_satisfies M ((\<lambda>_. A)(1:=ord_of_nat n,2:=z)) power_fm = (z=tuple_power A n)" if "z \<in> M" for z
+      by (subst tuple_power_absolute[where n=n]) (use that \<open>A \<in> M\<close> in \<open>auto simp: image_subset_iff\<close>)
+    with power_closed[OF \<open>A \<in> M\<close>] show ?thesis unfolding computes_in_def by blast
+  qed
+  then have "ZFC_in_HOL.set (range (tuple_power A)) \<in> M"
+    by (rule replace_omega[rotated 2]) (use \<open>A \<in> M\<close> in auto)
+  from union_closed[OF this] show ?thesis by (simp add: tuple_space_def)
+qed
+
+lemma coded_successor_closed:
+  assumes "A \<in> M" "coded_stage A k \<in> M"
+  shows "coded_stage A (Suc k) \<in> M"
+proof -
+  obtain B where "B \<in> M" and B: "elts B = {R\<in>M. R \<le> tuple_space A}"
+    using internal_powerset[OF tuple_space_closed[OF assms(1)]] by blast
+  let ?D = "vtimes \<omega> B"
+  let ?e = "prefix_env [A,\<omega>,coded_stage A k] (\<lambda>_. A)"
+  have env: "range ?e \<subseteq> M" by (intro range_prefix_env) (use assms omega_closed in auto)
+  have bound: "z \<in> elts ?D" if "stage_output M A \<omega> (coded_stage A k) z" for z
+  proof -
+    from that obtain N R where "N \<in> elts \<omega>" "R \<in> M" and z: "z=\<langle>N,R\<rangle>" unfolding stage_output_def by blast
+    moreover obtain n where "N = ord_of_nat n" using \<open>N \<in> elts \<omega>\<close> unfolding elts_\<omega> by blast
+    with z that stage_output_absolute[OF assms, of z] have "(n,R) \<in> table_stage A (Suc k)" by (simp add: mem_coded_stage)
+    then have "R \<le> tuple_space A" using stage_rows_bound[of n R A "Suc k"]
+      unfolding tuple_space_def less_eq_V_def by auto
+    ultimately show ?thesis by (auto simp: elts_VSigma B)
+  qed
+  have "ZFC_in_HOL.set {z\<in>elts ?D. stage_output M A \<omega> (coded_stage A k) z} \<in> M"
+    using separate_formula[OF fo_stage_output[where a=0 and w=1 and s=2 and z=3]
+      product_closed[OF omega_closed \<open>B \<in> M\<close>] env, where v=3] by simp
+  moreover have "{z\<in>elts ?D. stage_output M A \<omega> (coded_stage A k) z} = elts (coded_stage A (Suc k))"
+    using stage_output_absolute[OF assms] bound by blast
+  ultimately show ?thesis by simp
+qed
+
+lemma stage_successor_absolute:
+  assumes "A \<in> M" "coded_stage A k \<in> M" "range e \<subseteq> M" "e 1 = coded_stage A k" "e 3 = A" "e 4 = \<omega>"
+  shows "set_satisfies M e stage_successor_fm \<longleftrightarrow> e 2 = coded_stage A (Suc k)"
+proof -
+  have fo: "first_order (\<lambda>M e. \<forall>z\<in>M. z \<in> elts (e 2) \<longleftrightarrow> stage_output M (e 3) (e 4) (e 1) z)"
+    by synthesize_formula
+  have "e 2 \<in> M" using assms by blast
+  show ?thesis unfolding stage_successor_fm_def formula_for[OF fo assms(3)] assms(4-6)
+    stage_output_absolute[OF assms(1,2)] by (rule model_extensionality[OF \<open>e 2 \<in> M\<close> coded_successor_closed[OF assms(1,2)]])
+qed
+
+end
+
+end
