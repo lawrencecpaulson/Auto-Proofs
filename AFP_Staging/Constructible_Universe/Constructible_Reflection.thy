@@ -20,12 +20,12 @@ proof -
   from bchoice[OF this] obtain f where levels: "\<And>x. x \<in> S \<Longrightarrow> Ord (f x) \<and> x \<in> elts (Llevel (f x))"
     by blast
   let ?a = "Sup (f ` S)"
-  have ord: "Ord ?a" by (intro Ord_Sup) (use levels in blast)
+  have "Ord ?a" by (intro Ord_Sup) (use levels in blast)
   have "f x \<le> ?a" if "x \<in> S" for x
     by (rule ZFC_in_HOL.Sup_upper) (use assms that in auto)
   then have "x \<in> elts (Llevel ?a)" if "x \<in> S" for x
     using levels[OF that] Llevel_mono[of "f x" ?a] that by auto
-  then show thesis by (rule_tac that[OF ord]) blast
+  then show thesis by (rule_tac that[OF \<open>Ord ?a\<close>]) blast
 qed
 
 lemma Llevel_Sup:
@@ -74,9 +74,9 @@ proof -
       by (intro Llevel_mono monoD[OF mono], simp)+
     ultimately show ?case by (intro exI[of _ "max i j"]) (auto simp: less_eq_V_def)
   qed simp
-  have "f i xs \<in> elts (Llevel ?s)" if inside: "list.set xs \<subseteq> elts (Llevel ?s)" for i xs
+  have "f i xs \<in> elts (Llevel ?s)" if "list.set xs \<subseteq> elts (Llevel ?s)" for i xs
   proof -
-    obtain n where "list.set xs \<subseteq> elts (Llevel (?b n))" using finite_bound[OF inside] by blast
+    from finite_bound[OF that] obtain n where "list.set xs \<subseteq> elts (Llevel (?b n))" by blast
     then have "f i xs \<in> ?W (?b n)" by (intro UN_I[of i] imageI) auto
     with step[OF ord[of n]] have "f i xs \<in> elts (Llevel (?b (Suc n)))" by auto
     then show ?thesis unfolding levels by blast

@@ -106,11 +106,11 @@ proof (induction a rule: eps_induct)
   proof -
     from that(2)
     obtain R where "R \<in> M" and run: "level_run M R a" and "reads M R a X" unfolding level_graph_def by blast
-    have rows: "reads M R b (Llevel b)" if b: "b \<in> elts a" for b
+    have rows: "reads M R b (Llevel b)" if "b \<in> elts a" for b
     proof -
-      from run pred(1)[OF b] b obtain t where "t \<in> M" "reads M R b t" unfolding level_run_def by blast
-      have "level_run M R b" using run b below[of b] unfolding level_run_def by auto
-      with \<open>R \<in> M\<close> \<open>reads M R b t\<close> ih(2)[OF b \<open>t \<in> M\<close>] show ?thesis unfolding level_graph_def by blast
+      from run pred(1)[OF that] that obtain t where "t \<in> M" "reads M R b t" unfolding level_run_def by blast
+      have "level_run M R b" using run that below[of b] unfolding level_run_def by auto
+      with \<open>R \<in> M\<close> \<open>reads M R b t\<close> ih(2)[OF that \<open>t \<in> M\<close>] show ?thesis unfolding level_graph_def by blast
     qed
     from run step.prems(2)
     obtain t where "t \<in> M" "reads M R a t" "level_step M R a t" unfolding level_run_def by blast

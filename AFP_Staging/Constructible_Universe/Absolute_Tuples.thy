@@ -118,13 +118,13 @@ proof -
   let ?u = "ZFC_in_HOL.set {0}"
   have unit: "set_satisfies M (e(3:=a)) (unit_fm 3) \<longleftrightarrow> a = ?u" if "a \<in> M" for a
     by (subst satisfies_unit_fm) (use env that in \<open>auto simp: image_subset_iff\<close>)
-  have U: "?u \<in> M" using doubleton_closed[OF zero_closed zero_closed] by simp
+  have "?u \<in> M" using doubleton_closed[OF zero_closed zero_closed] by simp
   let ?g = "prefix_env [e 1,?u,e 2,e 0] (e(3:=?u))"
-  have "range ?g \<subseteq> M" by (rule range_prefix_env) (use env U in \<open>auto simp: image_subset_iff\<close>)
+  have "range ?g \<subseteq> M" by (rule range_prefix_env) (use env \<open>?u \<in> M\<close> in \<open>auto simp: image_subset_iff\<close>)
   note endpoint = power_iteration[where e="?g" and n=n, OF this]
   show ?thesis unfolding power_fm_def
     apply (subst satisfies_unique_exists[where a="?u"])
-      apply (rule U)
+      apply fact
      apply (rule unit, assumption)
     using endpoint n by (simp add: satisfies_call_zero fun_upd_def)
 qed
@@ -144,19 +144,19 @@ lemma suffix_absolute:
   shows "set_satisfies M e (iteration_fm tail_step_fm) \<longleftrightarrow> e 2 = tuple_code (drop k xs)"
 proof (rule iteration_absolute(2)[where f="\<lambda>i. tuple_code (drop i xs)" and n=k, OF env])
   fix i assume "i < k" "tuple_code (drop i xs) \<in> M"
-  with k have i: "i < length xs" by simp
+  with k have "i < length xs" by simp
   let ?tail = "tuple_code (drop (Suc i) xs)"
-  have closed: "?tail \<in> M" by (rule tuple_code_closed) (meson set_drop_subset subset_trans xs)
+  have "?tail \<in> M" by (rule tuple_code_closed) (meson set_drop_subset subset_trans xs)
   have cons: "tuple_code (drop i xs) = \<langle>xs!i, ?tail\<rangle>"
-    by (subst Cons_nth_drop_Suc[OF i, symmetric]) simp
+    by (subst Cons_nth_drop_Suc[OF \<open>i < length xs\<close>, symmetric]) simp
   have "set_satisfies M (prefix_env [ord_of_nat i, tuple_code (drop i xs), y] (\<lambda>h. e (3+h))) tail_step_fm
         \<longleftrightarrow> y = ?tail" if "y \<in> M" for y
   proof -
     have "range (prefix_env [ord_of_nat i,tuple_code (drop i xs),y] (\<lambda>h. e (3+h))) \<subseteq> M"
       by (rule range_prefix_env) (use env that \<open>tuple_code (drop i xs) \<in> M\<close> in auto)
-    from satisfies_tail_step[OF this] xs i show ?thesis by (auto simp: cons dest: nth_mem)
+    from satisfies_tail_step[OF this] xs \<open>i < length xs\<close> show ?thesis by (auto simp: cons dest: nth_mem)
   qed
-  with closed show "tuple_code (drop (Suc i) xs) \<in> M \<and> (\<forall>y\<in>M.
+  with \<open>?tail \<in> M\<close> show "tuple_code (drop (Suc i) xs) \<in> M \<and> (\<forall>y\<in>M.
       set_satisfies M (prefix_env [ord_of_nat i,tuple_code (drop i xs),y] (\<lambda>h. e (3+h))) tail_step_fm
       \<longleftrightarrow> y = tuple_code (drop (Suc i) xs))" by blast
 qed (use args tuple_code_closed[OF xs] in auto)
@@ -262,7 +262,7 @@ lemma satisfies_coordinate:
 proof -
   let ?j = "ord_of_nat (js!k)"
   let ?v = "xs!(js!k)"
-  have v: "?v \<in> M" using xs nth_mem[OF index(3)] by blast
+  have "?v \<in> M" using xs nth_mem[OF index(3)] by blast
   have index_graph: "set_satisfies M (e(6:=j)) (call_formula lookup_fm [1,5,6] 0) \<longleftrightarrow> j = ?j"
     if "j \<in> M" for j
     by (subst lookup_call[where xs="map ord_of_nat js" and k=k])
@@ -275,10 +275,10 @@ proof -
       apply simp
      apply (rule index_graph, assumption)
     apply (subst satisfies_unique_exists[where a="?v"])
-      apply (rule v)
+      apply fact
      apply (rule input_graph, assumption)
     apply (subst lookup_call[where xs=ys and k=k])
-    using env v ys args index by (auto simp: image_subset_iff)
+    using env \<open>?v \<in> M\<close> ys args index by (auto simp: image_subset_iff)
 qed
 
 theorem tuple_reindex_absolute:

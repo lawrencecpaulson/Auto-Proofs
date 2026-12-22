@@ -38,18 +38,18 @@ lemma family_size:
 lemma (in cardinal_measure) code_measure: "coded_measure \<kappa> (ZFC_in_HOL.set (ZFC_in_HOL.set ` U))"
 proof -
   let ?u = "ZFC_in_HOL.set (ZFC_in_HOL.set ` U)"
-  have family: "U \<subseteq> Pow (elts \<kappa>)" using subsets by blast
-  have iff: "a \<in> elts ?u \<longleftrightarrow> elts a \<in> U" for a by (rule mem_family_code[OF family])
+  have "U \<subseteq> Pow (elts \<kappa>)" using subsets by blast
+  then have iff: "a \<in> elts ?u \<longleftrightarrow> elts a \<in> U" for a by (rule mem_family_code)
   have complete': "measure_intersection \<kappa> t \<in> elts ?u" if "t \<le> ?u" "elts t \<prec> elts \<kappa>" for t
   proof -
     have "elts ` elts t \<subseteq> U" using that(1) iff by (auto simp: less_eq_V_def)
     from complete[OF this] that(2) show ?thesis unfolding iff by (simp add: family_size measure_intersection_def)
   qed
-  have omega: "\<omega> \<in> elts \<kappa>" using uncountable ordinal by (simp add: Ord_mem_iff_lt)
+  have "\<omega> \<in> elts \<kappa>" using uncountable ordinal by (simp add: Ord_mem_iff_lt)
   show ?thesis unfolding coded_measure_def
     apply (intro conjI allI ballI impI)
     apply (rule cardinal)
-    apply (rule omega)
+    apply fact
     prefer 7 apply (rule complete', assumption+)
     unfolding iff less_eq_V_def
     apply (simp_all only: elts_0 elts_of_set small_diff small_insert_iff small_empty if_True)

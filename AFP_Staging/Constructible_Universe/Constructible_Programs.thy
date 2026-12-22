@@ -119,11 +119,11 @@ fun action where
 
 lemma fo_action [first_order_intros]: "first_order (\<lambda>M e. action h M (e d) (e s) (e t))"
 proof -
-  have stack2 [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j] (e r))" for s i j r
+  have [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j] (e r))" for s i j r
     using fo_stack[of s "[i,j]" r] by simp
-  have stack3 [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j,e k] (e r))" for s i j k r
+  have [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j,e k] (e r))" for s i j k r
     using fo_stack[of s "[i,j,k]" r] by simp
-  have stack4 [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j,e k,e l] (e r))" for s i j k l r
+  have [first_order_intros]: "first_order (\<lambda>M e. e s = stack [e i,e j,e k,e l] (e r))" for s i j k l r
     using fo_stack[of s "[i,j,k,l]" r] by simp
   note fo_successors[first_order_intros]
   show ?thesis by (cases h) (simp only: action.simps, synthesize_formula)+
@@ -174,7 +174,7 @@ proof (cases h)
   case Push with assms show ?thesis by (auto simp: literal_inject)
 next
   case (Table op)
-  have det: "x=y" if "N \<in> elts \<omega>" "A \<in> M" "u \<in> M" "v \<in> M" "x \<in> M" "y \<in> M"
+  have "x=y" if "N \<in> elts \<omega>" "A \<in> M" "u \<in> M" "v \<in> M" "x \<in> M" "y \<in> M"
       "tabulates_operation op M A N \<omega> u v x" "tabulates_operation op M A N \<omega> u v y" for A N u v x y
     using that model_extensionality[OF that(5,6)] unfolding tabulates_operation_def by blast
   with assms Table show ?thesis by auto

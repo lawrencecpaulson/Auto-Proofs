@@ -36,7 +36,7 @@ lemma fo_updated_test: "first_order (\<lambda>M e. set_satisfies M ((e \<circ> f
 
 lemma fo_skolem_graph: "first_order (skolem_graph p i)"
 proof -
-  have plain [first_order_intros]: "first_order (\<lambda>M e. set_satisfies M e p)" by (rule first_orderI) simp
+  have [first_order_intros]: "first_order (\<lambda>M e. set_satisfies M e p)" by (rule first_orderI) simp
   note fo_updated_test[first_order_intros]
   show ?thesis unfolding skolem_graph_def[abs_def] by synthesize_formula
 qed

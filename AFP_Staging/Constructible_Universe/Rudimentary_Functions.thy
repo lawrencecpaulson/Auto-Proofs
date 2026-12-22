@@ -118,15 +118,15 @@ next
   then have ij: "i < k" "j < k" "e i = f i" "e j = f j" by auto
   have "e k \<in> M" "e i \<in> M" "e j \<in> M" using Difference.prems(1) by blast+
   then have closed: "ZFC_in_HOL.set (elts (e i) - elts (e j)) \<in> M" by (intro difference_closed)
-  show ?case using ij closed model_extensionality[OF \<open>e k \<in> M\<close> closed]
+  with ij show ?case using model_extensionality[OF \<open>e k \<in> M\<close> closed]
     by (simp add: satisfies_iff_connective) blast
 next
   case (Union_of i)
   then have i: "i < k" "e i = f i" by auto
   have "e k \<in> M" "e i \<in> M" using Union_of.prems(1) by blast+
   have closed: "Sup (elts (e i)) \<in> M" by (rule union_closed[OF \<open>e i \<in> M\<close>])
-  have domain: "elts (e i) \<subseteq> M" by (rule transitive[OF \<open>e i \<in> M\<close>])
-  show ?case using i closed model_extensionality[OF \<open>e k \<in> M\<close> closed] domain
+  have "elts (e i) \<subseteq> M" by (rule transitive[OF \<open>e i \<in> M\<close>])
+  with i closed show ?case using model_extensionality[OF \<open>e k \<in> M\<close> closed]
     by (simp add: satisfies_iff_connective) blast
 next
   case (If_member i j s t)
