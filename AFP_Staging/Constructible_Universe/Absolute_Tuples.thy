@@ -58,9 +58,6 @@ definition reindex_fm where
   "reindex_fm = Membership_Logic.Exists 4 (Conj (call_formula length_fm [1,4,3] 0)
      (Conj (call_formula length_fm [2,4,3] 0) (fm_ball 5 4 coordinate_fm)))"
 
-lemma tuple_code_eq [simp]: "tuple_code xs = tuple_code ys \<longleftrightarrow> xs = ys"
-  by (rule inj_eq[OF inj_V_of_list]) simp
-
 context transitive_ZF
 begin
 

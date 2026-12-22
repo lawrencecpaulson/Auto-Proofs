@@ -9,9 +9,9 @@ type_synonym ordinal_description = "V \<times> V list"
 abbreviation description_order :: "(ordinal_description \<times> ordinal_description) set" where
   "description_order \<equiv> VWF <*lex*> lenlex VWF"
 
-lemma wf_descriptions: "wf description_order" by (intro wf_lex_prod wf_lenlex wf_VWF)
-lemma trans_descriptions: "trans description_order" by (intro trans_lex_prod lenlex_transI trans_VWF)
-lemma total_descriptions: "total description_order" by (intro total_lex_prod total_lenlex total_VWF)
+lemmas wf_descriptions = wf_lex_prod[OF wf_VWF wf_lenlex[OF wf_VWF]]
+lemmas trans_descriptions = trans_lex_prod[OF trans_VWF lenlex_transI[OF trans_VWF]]
+lemmas total_descriptions = total_lex_prod[OF total_VWF total_lenlex[OF total_VWF]]
 
 definition encode_description where
   "encode_description c = \<langle>fst c,\<langle>ord_of_nat (length (snd c)),tuple_code (snd c)\<rangle>\<rangle>"
@@ -175,7 +175,7 @@ proof -
   from constructible_has_program[OF assms]
   obtain ds where ds: "list.set ds \<subseteq> ON" "program_value L_class (tuple_code ds) x" by blast
   have "list.set ds \<subseteq> L_class" using ds(1) ordinals_constructible by blast
-  from Llevel_bound[OF finite_imp_small[OF finite_set] this]
+  from Llevel_bound[OF small_set this]
   obtain a where "Ord a" "list.set ds \<subseteq> elts (Llevel a)" by blast
   with ordinals_of_Llevel[OF \<open>Ord a\<close>] ds(1) have "list.set ds \<subseteq> elts a" by blast
   with ds(2) \<open>Ord a\<close>

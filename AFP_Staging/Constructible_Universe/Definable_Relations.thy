@@ -124,15 +124,14 @@ lemma small_tuples: "small D \<Longrightarrow> small (tuples D n)"
 
 abbreviation tuple_code :: "V list \<Rightarrow> V" where "tuple_code \<equiv> V_of_list id"
 
+lemmas tuple_code_eq [simp] = inj_eq[OF inj_V_of_list[OF inj_on_id]]
+
 definition tabulate :: "V \<Rightarrow> nat \<Rightarrow> (V list \<Rightarrow> bool) \<Rightarrow> V" where
   "tabulate A n P = ZFC_in_HOL.set (tuple_code ` {xs \<in> tuples (elts A) n. P xs})"
 
 lemma mem_tabulate:
   "tuple_code xs \<in> elts (tabulate A n P) \<longleftrightarrow> xs \<in> tuples (elts A) n \<and> P xs"
-proof -
-  have "inj tuple_code" by (rule inj_V_of_list) simp
-  then show ?thesis by (simp add: tabulate_def small_tuples image_iff inj_eq)
-qed
+  by (simp add: tabulate_def small_tuples image_iff)
 
 lemma tabulate_cong:
   assumes "\<And>xs. xs \<in> tuples (elts A) n \<Longrightarrow> P xs \<longleftrightarrow> Q xs"

@@ -31,9 +31,8 @@ proof -
     by (simp_all add: relation_table_def)
   have inf_elts: "elts (R \<sqinter> T) = elts R \<inter> elts T" for R T
     using down[OF Int_lower1, of R "elts T"] by (simp add: inf_V_def)
-  have inject: "inj tuple_code" by (rule inj_V_of_list) simp
   show "relation_table A n (Intersection s t) = relation_table A n s \<sqinter> relation_table A n t"
-    using inject by (intro ZFC_in_HOL.ext) (auto simp: inf_elts relation_table_def tabulate_def small_tuples inj_eq)
+    by (intro ZFC_in_HOL.ext) (auto simp: inf_elts relation_table_def tabulate_def small_tuples)
   show "relation_table A n (Complement s) = tabulate A n (\<lambda>xs. \<not> row xs (relation_table A n s))"
     unfolding relation_table_def by (rule tabulate_cong) (simp add: mem_tabulate)
   show "relation_table A n (Project t) = project_table A n (relation_table A (Suc n) t)"
@@ -174,11 +173,6 @@ lemma mem_definable_tables:
   unfolding definable_tables_def stage_tables_def
   by (simp add: small_table_stage image_iff) (metis prod.collapse snd_conv)
 
-lemma row_in_relation_table:
-  assumes "z \<in> elts (relation_table A n t)"
-  obtains xs where "z = tuple_code xs" "xs \<in> tuples (elts A) n"
-  using assms by (auto simp: relation_table_def tabulate_def small_tuples)
-
 lemma nonempty_table_section:
   assumes "R \<in> elts (definable_tables A)" "\<langle>x,b\<rangle> \<in> elts R"
   obtains bs k where "b = tuple_code bs" "list.set bs \<subseteq> elts A"
@@ -187,7 +181,7 @@ proof -
   obtain n k where "(n,R) \<in> table_stage A k" using assms(1) by (auto simp: mem_definable_tables)
   then obtain t where "R = relation_table A n t" using table_stage_sound by blast
   with assms(2) obtain xs where "\<langle>x,b\<rangle> = tuple_code xs" "xs \<in> tuples (elts A) n"
-    using row_in_relation_table by metis
+    by (auto simp: relation_table_def tabulate_def small_tuples)
   with \<open>(n,R) \<in> table_stage A k\<close> show thesis by (cases xs) (auto simp: tuples_def intro: that)
 qed
 

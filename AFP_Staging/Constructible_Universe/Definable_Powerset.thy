@@ -29,7 +29,7 @@ lemma DefI:
   using assms by (auto simp: mem_Def_iff defines_subset_def)
 
 lemma Def_le_VPow: "Def A \<le> VPow A"
-  by (rule vsubsetI) (auto simp: mem_Def_iff defines_subset_def less_eq_V_def)
+  by (rule vsubsetI) (auto simp: mem_Def_iff dest: defines_subset_le)
 
 lemma self_in_Def: "A \<in> elts (Def A)"
   by (rule DefI[where p="Equal 0 0" and bs="[]"]) simp_all

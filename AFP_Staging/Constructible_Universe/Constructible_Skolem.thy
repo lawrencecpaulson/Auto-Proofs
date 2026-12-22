@@ -31,13 +31,8 @@ definition skolem_graph where
      (e i=0 \<and> \<not>(\<exists>y\<in>M. set_satisfies M (e(i:=y)) p))"
 
 lemma fo_updated_test: "first_order (\<lambda>M e. set_satisfies M ((e \<circ> f)(i:=e j)) p)"
-proof (rule first_orderI[where p="rename_formula p (f(i:=j))"])
-  have "e \<circ> f(i:=j) = (e \<circ> f)(i:=e j)" for e :: "nat \<Rightarrow> V"
-    by (rule HOL.ext) simp
-  then show "\<And>M e. transitive_ZF M \<Longrightarrow> range e \<subseteq> M \<Longrightarrow>
-      set_satisfies M e (rename_formula p (f(i:=j))) = set_satisfies M ((e \<circ> f)(i:=e j)) p"
-    by (simp only: satisfies_rename_formula)
-qed
+  by (rule first_orderI[where p="rename_formula p (f(i:=j))"])
+     (simp only: satisfies_rename_formula fun_upd_comp)
 
 lemma fo_skolem_graph: "first_order (skolem_graph p i)"
 proof -
