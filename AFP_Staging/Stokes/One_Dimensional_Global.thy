@@ -62,22 +62,12 @@ lemma halfline_C1_derivative_data:
 proof -
   let ?g = "\<lambda>t. vector_derivative H (at t within {0..})"
   have der: "(H has_vector_derivative ?g t) (at t within {0..})"
-    if tC: "t \<in> C" for t
-  proof -
-    obtain U F where smooth_F: "Ck_on 1 F U" and "t \<in> U"
-      and agrees: "\<forall>s\<in>U \<inter> C. H s = F s"
-      using local[OF tC] by blast
-    have "(H has_vector_derivative
-        vector_derivative F (at t)) (at t within {0..})"
-      by (rule halfline_has_vector_derivative_of_local_C1[OF openC tC smooth_F \<open>t \<in> U\<close>])
-         (use agrees in auto)
-    moreover have "?g t = vector_derivative F (at t)"
-      by (rule halfline_vector_derivative_of_local_C1[OF openC tC smooth_F \<open>t \<in> U\<close>])
-         (use agrees in auto)
-    ultimately show ?thesis by simp
-  qed
+    if "t \<in> C" for t
+    using halfline_has_vector_derivative_of_local_C1 assms
+    using halfline_vector_derivative_of_local_C1 that by fastforce
   have cont: "continuous_on C ?g"
-  proof (simp add: continuous_on_eq_continuous_within, intro ballI)
+    unfolding continuous_on_eq_continuous_within
+  proof (intro ballI)
     fix t assume "t \<in> C"
     obtain U F where smooth_F: "Ck_on 1 F U" and "t \<in> U"
       and agrees: "\<forall>s\<in>U \<inter> C. H s = F s"
@@ -101,20 +91,16 @@ proof -
     show "continuous (at t within C) ?g"
     proof (rule continuous_transform_within[OF cont_at \<open>0 < d\<close> \<open>t \<in> C\<close>])
       fix s
-      assume "s \<in> C"
-        and "dist s t < d"
+      assume "s \<in> C" and "dist s t < d"
       have "s \<in> U"
-        using \<open>ball t d \<subseteq> U\<close> \<open>dist s t < d\<close>
-        by (auto simp: dist_commute)
+        using \<open>ball t d \<subseteq> U\<close> \<open>dist s t < d\<close> by (auto simp: dist_commute)
       show "vector_derivative F (at s) = ?g s"
-        using halfline_vector_derivative_of_local_C1
-          [OF openC \<open>s \<in> C\<close> smooth_F \<open>s \<in> U\<close>]
-          agrees by auto
+        using halfline_vector_derivative_of_local_C1 [OF openC \<open>s \<in> C\<close> smooth_F \<open>s \<in> U\<close>]
+        using agrees by auto
     qed
   qed
   show ?thesis
-    by (rule exI[where x="?g"])
-       (use der cont in auto)
+  using cont der by fastforce
 qed
 
 context oriented_C1_halfline_atlas

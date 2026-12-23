@@ -432,7 +432,8 @@ lemma chartwise_C1_reflected_derivative_continuous:
     and "j \<in> I"
   shows "continuous_on (C j) (\<lambda>x. frechet_derivative (stokes_reflect_extension
         (\<lambda>z. \<rho> (from_chart j z))) (at x) v)"
-proof (simp add: continuous_on_eq_continuous_within, intro ballI)
+  unfolding continuous_on_eq_continuous_within
+proof (intro ballI)
   fix x assume "x \<in> C j"
   obtain U G where smooth: "Ck_on 1 G U"
     and "x \<in> U"
@@ -885,17 +886,19 @@ proof -
   have part_b: "admissible_body_partition \<beta> \<phi> F"
     using part_a unity support_b
     by (auto simp: admissible_body_partition_def)
+  have *: "integral (C i) (weight_body_coeff (\<phi> i) \<alpha> i) =
+           integral (C i) (weight_body_coeff (\<phi> i) \<beta> i)"
+    if  "i \<in> I" for i
+    using \<open>i \<in> I\<close> body_chart_integral_eq_interior eq weight_body_coeff_def 
+    by (metis Henstock_Kurzweil_Integration.integral_cong)
+  have \<alpha>: "integral_body_top \<alpha> = body_chart_partition_integral \<alpha> \<phi> F"
+    using compact compat_a cont_a integral_body_top_eq_partition part_a support_a by blast
+  have \<beta>: "integral_body_top \<beta> = body_chart_partition_integral \<beta> \<phi> F"
+    using compact compat_b cont_b integral_body_top_eq_partition part_b support_b by blast
   show ?thesis
-  proof (simp only: integral_body_top_eq_partition[OF compat_a compact support_a cont_a part_a]
-      integral_body_top_eq_partition[OF compat_b compact support_b cont_b part_b]
-      body_chart_partition_integral_def, rule sum.cong[OF refl])
-    fix i assume "i \<in> F"
-    then have "i \<in> I" using part_a by (auto simp: admissible_body_partition_def)
-    show "integral (C i) (weight_body_coeff (\<phi> i) \<alpha> i) =
-        integral (C i) (weight_body_coeff (\<phi> i) \<beta> i)"
-      by (subst (1 2) body_chart_integral_eq_interior[OF \<open>i \<in> I\<close>], rule integral_cong)
-         (use eq[OF \<open>i \<in> I\<close>] in \<open>auto simp: weight_body_coeff_def\<close>)
-  qed
+    using * part_a
+    unfolding \<alpha> \<beta> body_chart_partition_integral_def admissible_body_partition_def
+    by (blast intro: sum.cong)
 qed
 
 lemma integral_boundary_top_cong_face:
@@ -916,16 +919,20 @@ proof -
   have part_b: "admissible_boundary_partition \<beta> \<phi> F"
     using part_a unity support_b
     by (auto simp: admissible_boundary_partition_def)
+  have *: "integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<alpha> i) =
+           integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<beta> i)"
+    if "i \<in> I" for i
+    by (rule integral_cong) (use eq[OF \<open>i \<in> I\<close>] in \<open>auto simp: weight_boundary_coeff_def\<close>)
+
+  have \<alpha>: "integral_boundary_top \<alpha> = boundary_chart_partition_integral \<alpha> \<phi> F"
+    using compact compat_a cont_a integral_boundary_top_eq_partition part_a support_a by blast
+  have \<beta>: "integral_boundary_top \<beta> = boundary_chart_partition_integral \<beta> \<phi> F"
+    using compact compat_b cont_b integral_boundary_top_eq_partition part_b support_b by blast
+
   show ?thesis
-  proof (simp only: integral_boundary_top_eq_partition[OF compat_a compact support_a cont_a part_a]
-      integral_boundary_top_eq_partition[OF compat_b compact support_b cont_b part_b]
-      boundary_chart_partition_integral_def, rule sum.cong[OF refl])
-    fix i assume "i \<in> F"
-    then have "i \<in> I" using part_a by (auto simp: admissible_boundary_partition_def)
-    show "integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<alpha> i) =
-        integral (halfspace_face (C i)) (weight_boundary_coeff (\<phi> i) \<beta> i)"
-      by (rule integral_cong) (use eq[OF \<open>i \<in> I\<close>] in \<open>auto simp: weight_boundary_coeff_def\<close>)
-  qed
+    using * part_a
+    unfolding \<alpha> \<beta> boundary_chart_partition_integral_def admissible_boundary_partition_def
+    by (blast intro: sum.cong)
 qed
 
 lemma near_top_partition_sum_extensions:

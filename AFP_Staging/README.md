@@ -21,7 +21,7 @@ consumer; keep its session and qualified theory name stable.
 | `Roth_Diophantine_Approximation` | Main rational Roth theorem (refactored but not dependencies) | PDF passed on 12 November; session with Wronskian dependency passed on 28 November 2026 |
 | `Bivariate_Resultants` | Bivariate specialisation, derivative multiplicity, and pair resultants | AFP-style session, PDF, browser, and outline passed on 13 November 2026 |
 | `Primitive_Real_Characters` | Primitive real-character classification and fundamental discriminants | Standalone session and PDF passed on 12 November 2026 |
-| `Stokes` | Manifold Stokes theorem | Standalone session and PDF passed on 12 November 2026 |
+| `Stokes`* | Manifold Stokes theorem | Standalone session and PDF passed on 12 November 2026 |
 | `Green_Cauchy_Pompeiu` | Planar Green, winding, and Cauchy–Pompeiu | Standalone session and PDF passed on 12 November 2026 |
 | [Large_Cardinals](Large_Cardinals/README.md) | Large cardinals, Aronszajn trees, graph colouring and partition relations for pairs | Staged. Session and PDF built with Isabelle2026 |
 | [Constructible_Universe](Constructible_Universe/document/root.tex) | Absoluteness of the constructible hierarchy, L ⊨ ZFC + V = L, and Scott’s theorem that a measurable cardinal implies V ≠ L | Session and PDF built with Isabelle2026. [Inner-model theorem](Constructible_Universe/Constructible_Choice.thy) · [Scott’s theorem](Constructible_Universe/Scott.thy) |
