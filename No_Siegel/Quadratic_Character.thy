@@ -15,28 +15,18 @@ lemma cpx_sqrt_nonsquare_irrational:
 proof (cases "0 \<le> d")
   case True
   have "\<not> is_square (nat d)"
-  proof
-    assume "is_square (nat d)"
-    then obtain m :: nat where m: "nat d = m\<^sup>2"
-      by (elim is_nth_powerE)
-    have "d = int (nat d)" using True by simp
-    with m have "d = (int m)\<^sup>2" by simp
-    then show False using assms by blast
-  qed
-  then have "sqrt (real (nat d)) \<notin> Rats"
-    by (rule irrat_sqrt_nonsquare)
+    using True assms by (metis int_nat_eq is_nth_power_def of_nat_power)
   then show ?thesis
-    using True by (simp add: cpx_sqrt_def)
+    using True cpx_sqrt_def sqrt_nat_iff_is_square sqrt_nat_or_irrat' by force
 next
   case False
   have im: "0 < Im (cpx_sqrt d)" using False by (simp add: cpx_sqrt_def)
   show ?thesis
-  proof
-    assume "cpx_sqrt d \<in> Rats"
-    then obtain r :: rat where "cpx_sqrt d = of_rat r"
-      by (elim Rats_cases)
+  proof  (*FIXME always \<rat> never Rats*)
+    assume "cpx_sqrt d \<in> \<rat>"
     then have "Im (cpx_sqrt d) = 0"
-      by (simp add: coercion_coherent[symmetric])
+      unfolding Rats_def image_iff
+      by (metis Im_complex_of_real coercion_coherent)
     with im show False by simp
   qed
 qed
@@ -100,16 +90,13 @@ lemma inert_odd_prime_euler:
   shows "[d ^ ((p - 1) div 2) = -1] (mod p)"
 proof -
   have "p \<noteq> 2"
-  proof
-    assume "p = 2"
-    then show False using \<open>odd p\<close> by simp
-  qed
+    using \<open>odd p\<close> dvd_refl by blast
   have "2 < p"
     using prime_gt_1_nat[OF \<open>prime p\<close>] \<open>p \<noteq> 2\<close> by arith
   have "[Legendre d (int p) = d ^ ((p - 1) div 2)] (mod p)"
     by (rule euler_criterion[OF \<open>prime p\<close> \<open>2 < p\<close>])
   then show ?thesis
-    using inert_odd_prime_iff[OF \<open>prime p\<close> \<open>odd p\<close>] \<open>chi p = -1\<close> by (simp add: cong_sym)
+    using assms cong_sym inert_odd_prime_iff by auto
 qed
 
 end

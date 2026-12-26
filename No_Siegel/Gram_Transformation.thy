@@ -12,13 +12,10 @@ proof -
     (\<Sum>c<n. \<Sum>e<n. \<alpha> c * \<beta> e * (x c t * y e t))"
     for t
   proof -
-    have "(\<Sum>c<n. \<alpha> c * x c t) * (\<Sum>e<n. \<beta> e * y e t) =
-      (\<Sum>c<n. (\<alpha> c * x c t) * (\<Sum>e<n. \<beta> e * y e t))"
-      by (simp only: sum_distrib_right)
-    also have "... = (\<Sum>c<n. \<Sum>e<n. (\<alpha> c * x c t) * (\<beta> e * y e t))"
-      by (simp only: sum_distrib_left)
+    have "(\<Sum>c<n. \<alpha> c * x c t) * (\<Sum>e<n. \<beta> e * y e t) = (\<Sum>c<n. \<Sum>e<n. (\<alpha> c * x c t) * (\<beta> e * y e t))"
+      using sum_product by blast
     also have "... = (\<Sum>c<n. \<Sum>e<n. \<alpha> c * \<beta> e * (x c t * y e t))"
-      by (intro sum.cong) (auto simp: algebra_simps)
+      by (auto simp: algebra_simps)
     finally show ?thesis .
   qed
   have "?lhs = (\<Sum>t\<in>I. \<Sum>c<n. \<Sum>e<n. \<alpha> c * \<beta> e * (x c t * y e t))"
@@ -28,7 +25,7 @@ proof -
   also have "... = (\<Sum>c<n. \<Sum>e<n. \<Sum>t\<in>I. \<alpha> c * \<beta> e * (x c t * y e t))"
     by (rule sum.cong[OF refl]) (rule sum.swap)
   also have "... = ?rhs"
-    by (intro sum.cong) (auto simp: sum_distrib_left)
+    by (auto simp: sum_distrib_left)
   finally show ?thesis .
 qed
 
@@ -109,7 +106,7 @@ proof -
     if "e < n" for e
     by (rule green_matrix_mult_entry[OF U G \<open>a < n\<close> that])
   have "?lhs = (\<Sum>e<n. (\<Sum>c<n. U $$ (a,c) * G $$ (c,e)) * U $$ (b,e))"
-    unfolding first by (rule sum.cong[OF refl]) (use second in auto)
+    using first second by force
   also have "... = (\<Sum>e<n. \<Sum>c<n. (U $$ (a,c) * G $$ (c,e)) * U $$ (b,e))"
     by (simp only: sum_distrib_right)
   also have "... = (\<Sum>e<n. \<Sum>c<n. U $$ (a,c) * U $$ (b,e) * G $$ (c,e))"
@@ -119,6 +116,7 @@ proof -
   finally show ?thesis .
 qed
 
+(*FIXME: similarities with green_indexed_gram_determinant_congruence; simplify?*)
 lemma green_indexed_gram_matrix_congruence:
   fixes U :: "int mat"
     and f f' :: "nat \<Rightarrow> 'i \<Rightarrow> int \<times> int"
@@ -159,13 +157,7 @@ proof -
       unfolding green_matrix_congruence_entry[OF U G an bn]
       by (intro sum.cong; simp add: green_gram_matrix_entry)
     finally show "?G' $$ (a,b) = (U * ?G * transpose_mat U) $$ (a,b)" .
-  next
-    show "dim_row ?G' = dim_row (U * ?G * transpose_mat U)"
-      using G' rhs unfolding carrier_mat_def by auto
-  next
-    show "dim_col ?G' = dim_col (U * ?G * transpose_mat U)"
-      using G' rhs unfolding carrier_mat_def by auto
-  qed
+  qed (use G' rhs carrier_mat_def in auto)
 qed
 
 lemma green_indexed_gram_determinant_congruence:
@@ -181,10 +173,8 @@ lemma green_indexed_gram_determinant_congruence:
     green_gram_determinant d I f [0..<n]" (is "?lhs = _")
 proof -
   let ?G = "green_gram_matrix d I f [0..<n]"
-  have "?G \<in> carrier_mat (length [0..<n]) (length [0..<n])"
-    by (rule green_gram_matrix_carrier)
-  then have G: "?G \<in> carrier_mat n n"
-    by (simp only: length_upt diff_zero)
+  have G: "?G \<in> carrier_mat n n"
+    by (metis green_gram_matrix_carrier length_map length_replicate map_replicate_trivial)
   have UT: "transpose_mat U \<in> carrier_mat n n" using U by simp
   have UG: "U*?G \<in> carrier_mat n n" using U G by simp
   have "?lhs = det (U*?G*transpose_mat U)"
@@ -226,15 +216,7 @@ proof (rule eq_matI)
   ultimately show "green_gram_matrix d I (\<lambda>a t. f (ks ! a) t) [0..<length ks] $$ (a,b) =
     green_gram_matrix d I f ks $$ (a,b)"
     by simp
-next
-  show "dim_row (green_gram_matrix d I (\<lambda>a t. f (ks ! a) t) [0..<length ks]) =
-    dim_row (green_gram_matrix d I f ks)"
-    by (simp add: green_gram_matrix_def)
-next
-  show "dim_col (green_gram_matrix d I (\<lambda>a t. f (ks ! a) t) [0..<length ks]) =
-    dim_col (green_gram_matrix d I f ks)"
-    by (simp add: green_gram_matrix_def)
-qed
+qed (auto simp: green_gram_matrix_def)
 
 lemma green_gram_determinant_reindex_nth:
   "green_gram_determinant d I (\<lambda>a t. f (ks ! a) t) [0..<length ks] =

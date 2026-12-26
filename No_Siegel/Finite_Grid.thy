@@ -49,7 +49,7 @@ proof -
   let ?h = "\<lambda>f. (f 0, f (Suc 0))"
   have canonical: "f = (\<lambda>i. if i = 0 then f 0 else if i = 1 then f (Suc 0) else 0)"
     if "f \<in> ?T" for f
-    using that by (auto simp: PiE_dflt_def fun_eq_iff One_nat_def)
+    using that by (auto simp: PiE_dflt_def fun_eq_iff)
   have "inj_on ?h ?E"
   proof (rule inj_on_inverseI[where g="\<lambda>(x,y) i. if i = 0 then x else if i = 1 then y else 0"])
     fix f assume "f \<in> ?E"
@@ -72,7 +72,7 @@ proof -
         insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}"
     obtain x y where xy: "p = (x, y)" by (cases p) auto
     let ?f = "\<lambda>i. if i = 0 then x else if i = 1 then y else 0"
-    have "p = ?h ?f" by (simp add: xy One_nat_def)
+    have "p = ?h ?f" by (simp add: xy)
     moreover have "?f \<in> ?E" using p xy by (auto simp: PiE_dflt_def)
     ultimately show "p \<in> ?h ` ?E"
       by (rule image_eqI)
@@ -111,7 +111,7 @@ qed
 
 lemma mpoly_subst_power:
   "poly_subst f (p ^ n) = (poly_subst f (p::'a::comm_semiring_1 mpoly)) ^ n"
-  by (induction n) (simp_all add: poly_subst_mult)
+  by (induction n) auto
 
 lemma mpoly_subst_comp:
   fixes f g :: "nat \<Rightarrow> 'a::comm_semiring_1 mpoly"
@@ -176,7 +176,7 @@ lemma diagonal_subst_eval:
 proof -
   have eq: "(insertion f \<circ> diagonal_subst a) =
     (\<lambda>i. if i = 0 then f 0 + a * f 1 else if i = 1 then f 0 - a * f 1 else f i)"
-    by (auto simp: diagonal_subst_def insertion_add insertion_mult insertion_diff)
+    by (auto simp: diagonal_subst_def)
   show ?thesis by (simp add: insertion_poly_subst eq)
 qed
 
@@ -195,14 +195,11 @@ proof -
 qed
 
 lemma diagonal_subst_nonzero:
-  assumes "a \<noteq> 0" "P \<noteq> (0::complex mpoly)"
+  assumes "a \<noteq> 0" "P \<noteq> 0"
   shows "poly_subst (diagonal_subst a) P \<noteq> 0"
-proof
-  assume z: "poly_subst (diagonal_subst a) P = 0"
-  have "poly_subst (diagonal_inverse a) (poly_subst (diagonal_subst a) P) = P"
-    by (simp add: mpoly_subst_comp diagonal_inverse_subst[OF \<open>a \<noteq> 0\<close>] poly_subst_id)
-  with z assms show False by simp
-qed
+  using assms 
+  by (metis (lifting) ext diagonal_inverse_subst mpoly_subst_comp 
+      poly_subst_id poly_subst_zero)
 
 lemma diagonal_subst_degree: "total_degree (diagonal_subst a i) \<le> 1"
   by (cases "i = 0"; cases "i = 1")
@@ -214,11 +211,9 @@ lemma diagonal_subst_vars:
   "vars (diagonal_subst a i) \<subseteq> {0, 1}" if "i \<in> {0, 1}"
 proof -
   have "vars (Var 0 + Const a * Var 1) \<subseteq> {0,1}"
-    using vars_add[of "Var 0" "Const a * Var 1"]
-      vars_mult[of "Const a" "Var 1"] by auto
+    using vars_add vars_mult by force
   moreover have "vars (Var 0 - Const a * Var 1) \<subseteq> {0,1}"
-    using vars_diff[of "Var 0" "Const a * Var 1"]
-      vars_mult[of "Const a" "Var 1"] by auto
+    using vars_diff vars_mult by force
   ultimately show ?thesis using that by (auto simp: diagonal_subst_def)
 qed
 
@@ -365,8 +360,8 @@ lemma natural_diagonal_second_distinct:
   assumes "a \<notin> Rats"
   shows "inj_on (\<lambda>p. snd (diagonal_point a p))
     (natural_grid N \<times> natural_grid N)"
-  by (rule diagonal_second_inj_on_rational_grid)
-    (use assms in \<open>auto simp: natural_grid_def\<close>)
+  by (simp add: assms diagonal_second_inj_on_rational_grid image_subsetI 
+      natural_grid_def)
 
 lemma diagonal_grid_second_distinct:
   fixes a :: complex
@@ -376,10 +371,9 @@ proof (rule inj_onI)
   fix p q
   assume p: "p \<in> diagonal_grid a S" and q: "q \<in> diagonal_grid a S"
     and "snd p = snd q"
-  obtain u where u: "u \<in> S \<times> S" "p = diagonal_point a u"
-    using p by (auto simp: diagonal_grid_def)
-  obtain v where v: "v \<in> S \<times> S" "q = diagonal_point a v"
-    using q by (auto simp: diagonal_grid_def)
+  obtain u v where u: "u \<in> S \<times> S" "p = diagonal_point a u"
+      and v: "v \<in> S \<times> S" "q = diagonal_point a v"
+    using p q by (auto simp: diagonal_grid_def)
   have "u = v"
     using diagonal_second_inj_on_rational_grid[OF assms]
       u v \<open>snd p = snd q\<close> by (auto simp: inj_on_def)
@@ -390,7 +384,8 @@ lemma natural_diagonal_grid_second_distinct:
   fixes a :: complex
   assumes "a \<notin> Rats"
   shows "inj_on snd (diagonal_grid a (natural_grid N))"
-  by (rule diagonal_grid_second_distinct)
-    (use assms in \<open>auto simp: natural_grid_def\<close>)
+  unfolding natural_grid_def
+  by (simp add: assms diagonal_grid_second_distinct image_subset_iff)
+
 
 end

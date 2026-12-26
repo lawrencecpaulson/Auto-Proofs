@@ -6,12 +6,10 @@ text \<open>Green, Section 4: elementary bounds for the lattice coordinates
   and derivative entries used in the archimedean determinant estimate.\<close>
 
 lemma green_diagonal_coordinate_norm_bound:
-  fixes a :: complex
+  fixes a :: complex and N::nat
   assumes "x < N" and "y < N"
-  shows "norm (fst (diagonal_point a (of_nat x, of_nat y))) \<le>
-    real N * (1 + norm a)"
-    and "norm (snd (diagonal_point a (of_nat x, of_nat y))) \<le>
-      real N * (1 + norm a)"
+  shows "norm (fst (diagonal_point a (of_nat x, of_nat y))) \<le> N * (1 + norm a)"
+    and "norm (snd (diagonal_point a (of_nat x, of_nat y))) \<le> N * (1 + norm a)"
 proof -
   have "real x \<le> real N" using \<open>x < N\<close> by simp
   have "real y \<le> real N" using \<open>y < N\<close> by simp
@@ -46,18 +44,17 @@ proof -
   then have ne: "real N * (1 + norm (cpx_sqrt d)) \<le> 2 * real N * sqrt (real q)"
     using lattice_slope_norm by (simp add: algebra_simps; linarith)
   then show "norm (fst (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y))) \<le>
-    2 * real N * sqrt (real q)"
+    2 * real N * sqrt q"
     using green_diagonal_coordinate_norm_bound(1)[OF assms, of "cpx_sqrt d"] by linarith
   show "norm (snd (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y))) \<le>
-    2 * real N * sqrt (real q)"
+    2 * real N * sqrt q"
     using green_diagonal_coordinate_norm_bound(2)[OF assms, of "cpx_sqrt d"] ne 
     by linarith
 qed
 
 fun green_falling_factorial :: "nat \<Rightarrow> nat \<Rightarrow> nat" where
   "green_falling_factorial r 0 = 1"
-| "green_falling_factorial r (Suc j) =
-    r * green_falling_factorial (r - 1) j"
+| "green_falling_factorial r (Suc j) = r * green_falling_factorial (r - 1) j"
 
 lemma green_complex_higher_pderiv_monom:
   fixes c :: complex
@@ -91,9 +88,9 @@ lemma green_row_value_monom_zero:
 
 lemma green_quad_coeff_pair_as_two_norms:
   fixes a b d :: int
-  shows "real_of_int (green_quad_coeff_pair d (a,b) (a,b)) =
-    norm (green_quad_embed d (a,b)) ^ 2 +
-    norm (green_quad_embed d (a, - b)) ^ 2" (is "_ = ?rhs")
+  shows "green_quad_coeff_pair d (a,b) (a,b) =
+         norm (green_quad_embed d (a,b)) ^ 2 +
+         norm (green_quad_embed d (a, - b)) ^ 2" (is "_ = ?rhs")
 proof -
   have parallelogram:
     "norm (z+w) ^ 2 + norm (z-w) ^ 2 =
@@ -103,7 +100,7 @@ proof -
     using norm_cpx_sqrt[of d] by simp
   then have "?rhs = 2 * (real_of_int a ^ 2 + real_of_int \<bar>d\<bar> * real_of_int b ^ 2)"
     using parallelogram
-    by (simp add: green_quad_embed_def norm_mult power_mult_distrib algebra_simps)
+    by (simp add: green_quad_embed_def norm_mult algebra_simps)
   then show ?thesis
     by (simp add: green_quad_coeff_pair_def power2_eq_square algebra_simps)
 qed
@@ -123,6 +120,8 @@ next
   have "j \<le> r - 1" using Suc.prems by arith
   then have smaller: "green_falling_factorial (r-1) j \<le> R ^ j"
     using Suc less_imp_diff_less by presburger
+  then show ?case
+    using Suc mult_le_mono by auto 
 qed
 
 lemma green_row_value_norm_bound:
@@ -211,7 +210,7 @@ next
     by (rule green_quadratic_integer_power[OF z])
   show ?case
     using green_quad_galois_mult[OF irrational zn z] Suc.IH
-    by (simp add: power_Suc mult.commute)
+    by (simp add: mult.commute)
 qed
 
 lemma green_quad_galois_diagonal_coordinates:
@@ -265,6 +264,7 @@ next
 qed
 
 lemma green_quad_coeff_pair_self_bound:
+  fixes M::real
   assumes irrational: "cpx_sqrt d \<notin> Rats"
     and integral: "green_quadratic_integer d z"
     and "norm z \<le> M"
@@ -279,9 +279,9 @@ proof -
   have geq: "green_quad_galois d z = green_quad_embed d (a,-b)"
     using green_quad_galois_embed[OF irrational, of a b] by (simp add: eq)
   have "norm z ^ 2 \<le> M ^ 2"
-    by (rule power_mono) (use \<open>norm z \<le> M\<close> in simp_all)
+    by (simp add: \<open>norm z \<le> M\<close> power_mono)
   moreover have "norm (green_quad_galois d z) ^ 2 \<le> M ^ 2"
-    by (rule power_mono) (use gbound in simp_all)
+    by (simp add: gbound power_mono)
   moreover have "green_quad_coeff_pair d (green_quad_coeff d z)
         (green_quad_coeff d z) =
       norm z ^ 2 + norm (green_quad_galois d z) ^ 2"
@@ -313,8 +313,8 @@ proof -
     using bounds zb wb irrational z w swap green_row_value_norm_bound green_quad_galois_row_value
     by simp
   show ?thesis
-    by (rule green_quad_coeff_pair_self_bound[OF irrational integral
-      first second])
+    using green_quad_coeff_pair_self_bound[OF irrational integral first second]
+    by simp
 qed
 
 end

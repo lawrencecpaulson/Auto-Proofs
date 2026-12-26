@@ -393,10 +393,7 @@ proof -
     using mult_right_mono[OF Xsq, of "(real ?X)\<^sup>2"] by (simp add: power_add)
   finally have cap: "2 * real (?N * ?N * ?J) \<le> (real ?X)^4" .
   have pos: "0 < (2 * real (?N * ?N * ?J))"
-  proof -
-    have "0 < ?t" using large \<open>2 \<le> cparam\<close> by linarith
-    then show ?thesis using green_paper_J_positive[OF assms] by (simp add: green_N_def)
-  qed
+    using Nsquare Xge assms(1,2) green_paper_J_positive large by force
   have "ln (2 * real (?N * ?N * ?J)) \<le> ln ((real ?X)^4)"
     by (rule ln_mono) (use pos cap in simp_all)
   also have "... = 4 * ln (real ?X)"
@@ -459,15 +456,11 @@ proof -
   have jcap_nat: "cparam * ?J \<le> ?X" by (simp add: green_J_def)
   have "?c * ?j \<le> ?x"
     using of_nat_mono[OF jcap_nat] by simp
-  have coeff: "?K \<le> ?x * (?c + 22) / 2"
+  have "?K \<le> ?x * (?c + 22) / 2"
     by (rule green_archimedean_parameter_coefficient)
       (use cge \<open>?c \<le> ?x\<close> \<open>?c * ?j \<le> ?x\<close> in simp_all)
-  have scaled: "?M * ?K * ?L \<le> ?M * (?x * (?c + 22) / 2) * ?L"
-  proof -
-    have "?M * ?K \<le> ?M * (?x * (?c + 22) / 2)"
-      by (rule mult_left_mono[OF coeff \<open>0 \<le> ?M\<close>])
-    then show ?thesis by (rule mult_right_mono[OF _ \<open>0 \<le> ?L\<close>])
-  qed
+  then have scaled: "?M * ?K * ?L \<le> ?M * (?x * (?c + 22) / 2) * ?L"
+    using \<open>0 \<le> ?L\<close> \<open>0 \<le> real ?X * real ?J\<close> by (meson mult_left_mono mult_right_mono)
   have "?c \<noteq> 0" using cge by simp
   then have "(1 / 2 + 11 / ?c) * ?c = (?c + 22) / 2"
     by (simp add: field_simps)

@@ -12,8 +12,7 @@ lemma green_real_gram_hadamard:
     and "LinearCombinations.module.lin_indpt class_ring
       (module_vec TYPE(real) m) (set fs)"
     and "distinct fs"
-  shows "det (mat_of_rows m fs * (mat_of_rows m fs)\<^sup>T) \<le>
-    prod_list (map sq_norm fs)"
+  shows "det (mat_of_rows m fs * (mat_of_rows m fs)\<^sup>T) \<le> prod_list (map sq_norm fs)"
 proof -
   interpret gs: gram_schmidt_fs_lin_indpt m fs
     by (standard) (use assms in auto)
@@ -70,11 +69,9 @@ proof -
   then show "distinct (rows M)"
     by (metis cols_transpose distinct_cols_submatrix_UNIV) 
   interpret V: vec_space "TYPE(real)" ?m .
-  have "LinearCombinations.module.lin_indpt class_ring
-    (module_vec TYPE(real) ?m) (set (cols ?A))"
-  proof (rule ccontr)
-    assume dependent: "\<not> LinearCombinations.module.lin_indpt class_ring
+  have False if dependent: "\<not> LinearCombinations.module.lin_indpt class_ring
       (module_vec TYPE(real) ?m) (set (cols ?A))"
+    proof-
     have "LinearCombinations.module.lin_dep class_ring
       (module_vec TYPE(real) (card {i. i < ?m \<and> i \<in> J}))
       (set (cols (submatrix ?A J UNIV)))"
@@ -83,7 +80,7 @@ proof -
   qed
   then show "LinearCombinations.module.lin_indpt class_ring
       (module_vec TYPE(real) (dim_col M)) (set (rows M))"
-    by simp
+    by force
 qed 
 
 lemma green_real_gram_hadamard_nonzero:
@@ -94,7 +91,7 @@ proof -
   have carrier: "set (rows M) \<subseteq> carrier_vec (dim_col M)"
     by auto
   note rows = green_real_gram_rows_independent[OF assms]
-  show ?thesis using green_real_gram_hadamard[OF carrier rows(2,1)] by simp
+  show ?thesis using green_real_gram_hadamard[OF carrier] rows by simp
 qed
 
 lemma green_gram_determinant_hadamard:

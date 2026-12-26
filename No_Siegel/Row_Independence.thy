@@ -21,7 +21,7 @@ proof -
   proof -
     have "(\<Sum>x\<in>f ` I. Polynomial.order x p) =
       (\<Sum>x\<in>f ` I. if poly p x = 0 then Polynomial.order x p else 0)"
-      by (rule sum.cong) (auto intro: order_0I)
+      by (force intro: sum.cong order_0I)
     then show ?thesis by (simp add: sum.inter_restrict[OF image_finite])
   qed
   also have "... \<le> (\<Sum>x\<in>?roots. Polynomial.order x p)"
@@ -36,7 +36,7 @@ lemma pair_eval_specialize_second:
   shows "poly (specialize_second (snd z) F) (fst z) = pair_eval F z"
 proof -
   have "insertion (\<lambda>i. if i = 0 then fst z else snd z) F =
-    insertion (\<lambda>i. if i = 0 then fst z else if i = 1 then snd z else 0) F"
+        insertion (\<lambda>i. if i = 0 then fst z else if i = 1 then snd z else 0) F"
     by (rule insertion_irrelevant_vars) (use assms in \<open>auto simp: bivariate_def\<close>)
   then show ?thesis by (simp add: poly_specialize_second pair_eval_def)
 qed
@@ -57,28 +57,17 @@ lemma sum_list_pair_products_le:
   fixes f g :: "'a \<Rightarrow> nat"
   shows "sum_list (map (\<lambda>x. f x * g x) xs) \<le>
     sum_list (map f xs) * sum_list (map g xs)"
-proof (induct xs)
-  case Nil
-  then show ?case by simp
-next
-  case (Cons x xs)
-  have "f x * g x + sum_list (map (\<lambda>y. f y * g y) xs) \<le>
-    f x * g x + sum_list (map f xs) * sum_list (map g xs)"
-    using Cons.hyps by simp
-  also have "... \<le> (f x + sum_list (map f xs)) * (g x + sum_list (map g xs))"
-    by (simp add: algebra_simps)
-  finally show ?case by simp
-qed
+  by (induct xs; simp add: algebra_simps)
 
 definition green_first_derivative ::
     "nat \<Rightarrow> complex mpoly \<Rightarrow> complex \<times> complex \<Rightarrow> complex" where
-  "green_first_derivative j F z =
+  "green_first_derivative j F z \<equiv>
     poly (map_poly (insertion (\<lambda>_. snd z))
       ((pderiv ^^ j) (mpoly_to_mpoly_poly 0 F))) (fst z)"
 
 definition green_factor_order_mass ::
     "complex mpoly list \<Rightarrow> complex \<times> complex \<Rightarrow> nat" where
-  "green_factor_order_mass Fs z =
+  "green_factor_order_mass Fs z \<equiv>
     sum_list (map (\<lambda>G. Polynomial.order (fst z)
       (specialize_second (snd z) G)) Fs)"
 
@@ -97,8 +86,7 @@ lemma irreducible_factor_order_sum:
     and "0 < MPoly_Type.degree F 0"
   shows "(\<Sum>i\<in>I. Polynomial.order (fst (point i))
       (specialize_second (snd (point i)) F)) \<le>
-    J * total_degree F +
-      2 * MPoly_Type.degree F 0 * MPoly_Type.degree F 1"
+    J * total_degree F + 2 * MPoly_Type.degree F 0 * MPoly_Type.degree F 1"
 proof -
   let ?r = "first_resultant_poly F"
   have "?r \<noteq> 0"
@@ -111,17 +99,13 @@ proof -
   proof (cases "pair_eval F (point i) = 0")
     case True
     then show ?thesis
-      using first_resultant_multiplicity_irreducible[OF assms,
-        where x="fst (point i)" and a="snd (point i)"]
-      by simp
+      using assms first_resultant_multiplicity_irreducible by presburger
   next
     case False
     have "poly (specialize_second (snd (point i)) F) (fst (point i)) \<noteq> 0"
       using False pair_eval_specialize_second[OF \<open>bivariate F\<close>] by simp
-    then have "Polynomial.order (fst (point i))
-        (specialize_second (snd (point i)) F) = 0"
-      by (rule order_0I)
-    with False show ?thesis by simp
+    with False show ?thesis
+      by (simp add: order_0I) 
   qed
   have count: "(\<Sum>i\<in>I. if pair_eval F (point i) = 0 then 1 else 0) =
     card {i \<in> I. pair_eval F (point i) = 0}"
@@ -244,12 +228,10 @@ proof -
   have multiplicity: "J \<le> Polynomial.order ?x (specialize_second ?a F)"
     using vanishing specialized_nonzero specialized_derivatives_zero_imp_order
     by (simp add: green_first_derivative_def)
-  have constant_order: "Polynomial.order ?x (specialize_second ?a F0) = 0"
-  proof -
-    have "poly (specialize_second ?a F0) ?x \<noteq> 0"
-      using pure good specialize_pure_second by simp
-    then show ?thesis by (rule order_0I)
-  qed
+  have "poly (specialize_second ?a F0) ?x \<noteq> 0"
+    using pure good specialize_pure_second by simp
+  then have constant_order: "Polynomial.order ?x (specialize_second ?a F0) = 0"
+    by (rule order_0I)
   have product_order: "Polynomial.order ?x (specialize_second ?a (prod_list Fs)) =
       green_factor_order_mass Fs z"
     unfolding green_factor_order_mass_def
@@ -353,11 +335,9 @@ proof (rule ccontr)
     by (rule mult_le_mono[OF degree_first degree_second])
   have sum_bound: "MPoly_Type.degree F 0 + MPoly_Type.degree F 1 \<le> R + S"
     using degree_first degree_second by simp
-  have "J * (MPoly_Type.degree F 0 + MPoly_Type.degree F 1) \<le>
-    J * (R + S)"
+  have "J * (MPoly_Type.degree F 0 + MPoly_Type.degree F 1) \<le> J * (R + S)"
     by (rule mult_left_mono[OF sum_bound]) simp
-  moreover have "2 * MPoly_Type.degree F 0 * MPoly_Type.degree F 1 \<le>
-    2 * R * S"
+  moreover have "2 * MPoly_Type.degree F 0 * MPoly_Type.degree F 1 \<le> 2 * R * S"
     using product_bound by (simp add: mult_left_mono mult.assoc)
   ultimately have "J * card I \<le> 2 * R * S + J * (R + S)"
     using bound by linarith
@@ -372,7 +352,7 @@ text \<open>Green, Section 3, Lemma 3.1: a linear relation between the
   derivative rows is encoded as a bivariate coefficient polynomial.\<close>
 
 definition green_monom_index :: "nat \<times> nat \<Rightarrow> nat \<Rightarrow>\<^sub>0 nat" where
-  "green_monom_index k =
+  "green_monom_index k \<equiv>
     Poly_Mapping.single 0 (fst k) + Poly_Mapping.single 1 (snd k)"
 
 lemma green_monom_index_first [simp]:
@@ -391,7 +371,7 @@ lemma green_monom_index_inj: "inj green_monom_index"
 
 definition green_row_polynomial ::
     "(nat \<times> nat) set \<Rightarrow> (nat \<times> nat \<Rightarrow> complex) \<Rightarrow> complex mpoly" where
-  "green_row_polynomial K c =
+  "green_row_polynomial K c \<equiv>
     (\<Sum>k\<in>K. MPoly_Type.monom (green_monom_index k) (c k))"
 
 lemma green_row_polynomial_coefficient:
@@ -402,11 +382,7 @@ proof -
   have "?lhs = (\<Sum>t\<in>K. if green_monom_index t = green_monom_index k then c t else 0)"
     by (simp add: green_row_polynomial_def coeff_sum[OF assms] coeff_monom)
   also have "... = (\<Sum>t\<in>K. if t = k then c t else 0)"
-  proof -
-    have "green_monom_index t = green_monom_index k \<longleftrightarrow> t = k" for t
-      using green_monom_index_inj by (auto dest: injD)
-    then show ?thesis by simp
-  qed
+    by (metis green_monom_index_inj injD)
   also have "... = ?rhs"
     using assms by simp
   finally show ?thesis .
@@ -440,8 +416,7 @@ proof -
 qed
 
 lemma green_monom_degree_le:
-  "MPoly_Type.degree (MPoly_Type.monom m (c::complex)) v \<le>
-    Poly_Mapping.lookup m v"
+  "MPoly_Type.degree (MPoly_Type.monom m (c::complex)) v \<le> Poly_Mapping.lookup m v"
   by (simp add: MPoly_Type.degree.rep_eq)
 
 lemma green_row_polynomial_degree_le:
@@ -475,7 +450,7 @@ proof (rule poly_ext)
   show "poly (specialize_second a (\<Sum>k\<in>K. F k)) x =
     poly (\<Sum>k\<in>K. specialize_second a (F k)) x"
     by (induction K rule: infinite_finite_induct)
-      (simp_all add: poly_specialize_second insertion_add)
+      (simp_all add: poly_specialize_second)
 qed
 
 lemma green_first_derivative_sum:
@@ -489,18 +464,14 @@ lemma green_first_derivative_const_mult:
 proof -
   have "specialize_second (snd z) (Const c * F) =
     Polynomial.smult c (specialize_second (snd z) F)"
-    by (rule poly_ext) (simp add: poly_specialize_second insertion_mult)
+    by (force simp: poly_specialize_second)
   then show ?thesis
     by (simp add: green_first_derivative_specialize higher_pderiv_smult)
 qed
 
 lemma green_monom_scalar:
   "MPoly_Type.monom m (c::complex) = Const c * MPoly_Type.monom m 1"
-proof -
-  have "Const c = MPoly_Type.monom 0 c"
-    by (simp add: Const.abs_eq Const\<^sub>0_def MPoly_Type.monom.abs_eq)
-  then show ?thesis by (simp add: MPoly_Type.mult_monom)
-qed
+  by (simp add: Const.abs_eq cst_poly_times_monom)
 
 lemma green_row_polynomial_derivative:
   "green_first_derivative j (green_row_polynomial K c) z =
@@ -513,28 +484,17 @@ proof -
         (MPoly_Type.monom (green_monom_index k) (c k)) z)"
     unfolding green_row_polynomial_def by (rule green_first_derivative_sum)
   also have "... = ?rhs"
-  proof (rule sum.cong)
-    show "K = K" by simp
-    fix k assume "k \<in> K"
-    have eq: "MPoly_Type.monom (green_monom_index k) (c k) =
-      Const (c k) * MPoly_Type.monom (green_monom_index k) 1"
-      by (rule green_monom_scalar)
-    show "green_first_derivative j
-      (MPoly_Type.monom (green_monom_index k) (c k)) z =
-      c k * green_first_derivative j
-      (MPoly_Type.monom (green_monom_index k) 1) z"
-      by (subst eq) (rule green_first_derivative_const_mult)
-  qed
+    by (metis green_first_derivative_const_mult green_monom_scalar)
   finally show ?thesis .
 qed
 
 definition green_row_indices :: "nat \<Rightarrow> nat \<Rightarrow> (nat \<times> nat) set" where
-  "green_row_indices R S = {..<R} \<times> {..<S}"
+  "green_row_indices R S \<equiv> {..<R} \<times> {..<S}"
 
 definition green_row_relation ::
     "(complex \<times> complex) set \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow>
       (nat \<times> nat \<Rightarrow> complex) \<Rightarrow> bool" where
-  "green_row_relation P J R S c \<longleftrightarrow>
+  "green_row_relation P J R S c \<equiv>
     (\<forall>z\<in>P. \<forall>j<J.
       (\<Sum>k\<in>green_row_indices R S. c k *
         green_first_derivative j

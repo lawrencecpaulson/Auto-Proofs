@@ -6,11 +6,11 @@ text \<open>The coefficient pairing below is Green's quadratic trace pairing
   (Sections 2 and 4). It is positive for either sign of the discriminant.\<close>
 
 definition green_quadratic_integer :: "int \<Rightarrow> complex \<Rightarrow> bool" where
-  "green_quadratic_integer d z \<longleftrightarrow>
+  "green_quadratic_integer d z \<equiv>
     (\<exists>a b::int. z = of_int a + of_int b * cpx_sqrt d)"
 
 definition green_quad_embed :: "int \<Rightarrow> int \<times> int \<Rightarrow> complex" where
-  "green_quad_embed d p = of_int (fst p) + of_int (snd p) * cpx_sqrt d"
+  "green_quad_embed d p \<equiv> of_int (fst p) + of_int (snd p) * cpx_sqrt d"
 
 lemma green_quadratic_integer_embed:
   "green_quadratic_integer d (green_quad_embed d p)"
@@ -35,7 +35,7 @@ proof (rule injI)
 qed
 
 definition green_quad_coeff :: "int \<Rightarrow> complex \<Rightarrow> int \<times> int" where
-  "green_quad_coeff d z = (SOME p. green_quad_embed d p = z)"
+  "green_quad_coeff d z \<equiv> (SOME p. green_quad_embed d p = z)"
 
 lemma green_quad_coeff_embed:
   assumes "cpx_sqrt d \<notin> Rats"
@@ -51,10 +51,10 @@ lemma green_quad_embed_coeff:
 
 definition green_quad_coeff_pair ::
   "int \<Rightarrow> int \<times> int \<Rightarrow> int \<times> int \<Rightarrow> int" where
-  "green_quad_coeff_pair d p q = 2 * (fst p * fst q + \<bar>d\<bar> * snd p * snd q)"
+  "green_quad_coeff_pair d p q \<equiv> 2 * (fst p * fst q + \<bar>d\<bar> * snd p * snd q)"
 
 definition green_quad_trace_pair :: "int \<Rightarrow> complex \<Rightarrow> complex \<Rightarrow> int" where
-  "green_quad_trace_pair d z w =
+  "green_quad_trace_pair d z w \<equiv>
     green_quad_coeff_pair d (green_quad_coeff d z) (green_quad_coeff d w)"
 
 lemma green_quad_trace_pair_embed:
@@ -70,12 +70,12 @@ lemma green_quad_trace_pair_sym:
   by (simp add: green_quad_trace_pair_def green_quad_coeff_pair_def ac_simps)
 
 definition green_quad_galois :: "int \<Rightarrow> complex \<Rightarrow> complex" where
-  "green_quad_galois d z =
+  "green_quad_galois d z \<equiv>
     green_quad_embed d
       (fst (green_quad_coeff d z), - snd (green_quad_coeff d z))"
 
 definition green_quad_field_trace :: "int \<Rightarrow> complex \<Rightarrow> complex" where
-  "green_quad_field_trace d z = z + green_quad_galois d z"
+  "green_quad_field_trace d z \<equiv> z + green_quad_galois d z"
 
 lemma green_quad_field_trace_embed:
   assumes "cpx_sqrt d \<notin> Rats"
@@ -84,9 +84,8 @@ proof -
   have coeff: "green_quad_coeff d (green_quad_embed d (a,b)) = (a,b)"
     by (rule green_quad_coeff_embed[OF assms])
   show ?thesis
-    unfolding green_quad_field_trace_def green_quad_galois_def
-    by (simp only: coeff fst_conv snd_conv;
-      simp add: green_quad_embed_def algebra_simps)
+    unfolding green_quad_field_trace_def green_quad_galois_def coeff fst_conv snd_conv
+    by (simp add: green_quad_embed_def algebra_simps)
 qed
 
 lemma green_quad_embed_mult:
@@ -136,10 +135,8 @@ proof -
   have nonneg: "0 \<le> \<bar>d\<bar> * b^2" by simp
   have "0 < a^2 + \<bar>d\<bar> * b^2"
   proof (cases "a = 0")
-    case True
-    then have "b \<noteq> 0" using pair_nz by simp
-    then have "0 < b^2" by simp
-    then show ?thesis using True \<open>0 < \<bar>d\<bar>\<close> by simp
+    case True then show ?thesis
+    using \<open>0 < \<bar>d\<bar>\<close> pair_nz by auto
   next
     case False
     then have "0 < a^2" by simp
@@ -148,7 +145,6 @@ proof -
   then show ?thesis
     by (simp add: green_quad_trace_pair_embed[OF irrational]
       power2_eq_square algebra_simps)
-
 qed
 
 lemma green_quadratic_integer_of_int [simp]:
@@ -183,18 +179,15 @@ qed
 lemma green_quadratic_integer_minus:
   assumes "green_quadratic_integer d z"
   shows "green_quadratic_integer d (- z)"
-proof -
-  obtain a b where "z = green_quad_embed d (a,b)" by (rule green_quadratic_integerE[OF assms])
-  then show ?thesis using green_quadratic_integer_embed[of d "(-a, -b)"]
-    by (simp add: green_quad_embed_def algebra_simps)
-qed
+  using assms  
+  unfolding green_quadratic_integer_def
+  by (metis minus_add_distrib minus_mult_left of_int_hom.hom_uminus)
 
 lemma green_quadratic_integer_mult:
   assumes "green_quadratic_integer d z" "green_quadratic_integer d w"
   shows "green_quadratic_integer d (z * w)"
   using assms
-  by (elim green_quadratic_integerE)
-    (simp add: green_quad_embed_mult green_quadratic_integer_embed)
+  by (metis green_quad_embed_mult green_quadratic_integerE green_quadratic_integer_embed)
 
 lemma green_quadratic_integer_power:
   assumes "green_quadratic_integer d z"
@@ -234,7 +227,7 @@ lemma green_quadratic_integer_monom_derivative:
 
 definition green_row_value ::
     "nat \<times> nat \<Rightarrow> nat \<Rightarrow> complex \<times> complex \<Rightarrow> complex" where
-  "green_row_value k j p =
+  "green_row_value k j p \<equiv>
     green_first_derivative j (MPoly_Type.monom (green_monom_index k) 1) p"
 
 lemma green_row_entry_quadratic_integer:
@@ -260,8 +253,7 @@ lemma green_lattice_row_entry_quadratic_integer:
     (green_first_derivative j
       (MPoly_Type.monom (green_monom_index (r,s)) 1)
       (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y)))"
-  by (rule green_row_entry_quadratic_integer)
-    (rule green_lattice_coordinates_quadratic_integer)+
+  by (intro green_row_entry_quadratic_integer green_lattice_coordinates_quadratic_integer)
 
 lemma green_lattice_grid_row_quadratic_integer:
   assumes "p \<in> green_lattice_grid d N"
@@ -270,10 +262,9 @@ proof -
   obtain x y :: nat where eq:
       "p = diagonal_point (cpx_sqrt d) (of_nat x, of_nat y)"
     using assms by (auto simp: diagonal_grid_def natural_grid_def)
-  obtain r s where k: "k = (r,s)" by (cases k) auto
-  show ?thesis
-    unfolding eq k green_row_value_def
-    by (rule green_lattice_row_entry_quadratic_integer)
+  then show ?thesis
+    unfolding eq green_row_value_def
+    by (metis green_lattice_row_entry_quadratic_integer prod.collapse)
 qed
 
 lemma green_gram_sum_square:
@@ -285,7 +276,7 @@ lemma green_gram_sum_square:
 
 definition green_gram_entry ::
   "int \<Rightarrow> 'i set \<Rightarrow> ('k \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> 'k \<Rightarrow> 'k \<Rightarrow> int" where
-  "green_gram_entry d I f k l = (\<Sum>i\<in>I. green_quad_coeff_pair d (f k i) (f l i))"
+  "green_gram_entry d I f k l \<equiv> (\<Sum>i\<in>I. green_quad_coeff_pair d (f k i) (f l i))"
 
 lemma green_gram_entry_sym:
   "green_gram_entry d I f k l = green_gram_entry d I f l k"
@@ -307,7 +298,7 @@ lemma green_gram_entry_field_trace:
 proof -
   have trace: "of_int (green_quad_trace_pair d (green_quad_embed d p) (green_quad_embed d q)) =
       green_quad_field_trace d (green_quad_embed d p * cnj (green_quad_embed d q))" for p q
-    by (cases p; cases q) (simp add: green_quad_trace_pair_as_field_trace[OF assms])
+    using assms by (metis green_quad_trace_pair_as_field_trace prod.collapse)
   show ?thesis by (simp add: green_gram_entry_trace[OF assms] trace)
 qed
 
@@ -324,7 +315,7 @@ lemma green_gram_point_square:
 
 definition green_gram_form ::
   "int \<Rightarrow> 'i set \<Rightarrow> ('k \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> 'k set \<Rightarrow> ('k \<Rightarrow> real) \<Rightarrow> real" where
-  "green_gram_form d I f K c =
+  "green_gram_form d I f K c \<equiv>
     (\<Sum>k\<in>K. \<Sum>l\<in>K. c k * c l * real_of_int (green_gram_entry d I f k l))"
 
 lemma green_gram_form_squares:
@@ -343,14 +334,9 @@ proof -
       green_quad_coeff_pair_def
       of_int_sum sum_distrib_left)
   moreover have "(\<Sum>k\<in>K. \<Sum>l\<in>K. \<Sum>i\<in>I. ?h k l i) = (\<Sum>k\<in>K. \<Sum>i\<in>I. \<Sum>l\<in>K. ?h k l i)"
-  proof (rule sum.cong)
-    show "K = K" by simp
-    fix k assume "k \<in> K"
-    show "(\<Sum>l\<in>K. \<Sum>i\<in>I. ?h k l i) = (\<Sum>i\<in>I. \<Sum>l\<in>K. ?h k l i)"
-      by (rule sum.swap)
-  qed
+    by (intro sum.cong sum.swap refl)
   moreover have "(\<Sum>k\<in>K. \<Sum>i\<in>I. \<Sum>l\<in>K. ?h k l i) = (\<Sum>i\<in>I. \<Sum>k\<in>K. \<Sum>l\<in>K. ?h k l i)"
-    by (rule sum.swap)
+    by (intro sum.cong sum.swap refl)
   moreover have "(\<Sum>k\<in>K. \<Sum>l\<in>K. ?h k l i) =
     2 * ((\<Sum>k\<in>K. c k * real_of_int (fst (f k i)))^2 +
       real_of_int \<bar>d\<bar> *
@@ -383,12 +369,9 @@ proof -
   have "\<exists>i\<in>I. ?A i \<noteq> 0 \<or> ?B i \<noteq> 0"
   proof (rule ccontr)
     assume "\<not> (\<exists>i\<in>I. ?A i \<noteq> 0 \<or> ?B i \<noteq> 0)"
-    then have zero: "?A i = 0" "?B i = 0" if "i \<in> I" for i
-      using that by auto
-    have "(\<Sum>k\<in>K. of_real (c k) * green_quad_embed d (f k i)) = 0"
+    then have "(\<Sum>k\<in>K. of_real (c k) * green_quad_embed d (f k i)) = 0"
       if "i \<in> I" for i
-      using green_gram_linear_eval[where c=c and K=K and d=d
-        and f="\<lambda>k. f k i"] zero[OF that]
+      using that green_gram_linear_eval[where c=c and K=K and f="\<lambda>k. f k i"] 
       by simp
     then have "\<forall>k\<in>K. c k = 0" by (rule independent)
     with nonzero show False by blast
@@ -399,8 +382,7 @@ proof -
   have "0 < ?term i"
   proof (cases "?A i = 0")
     case True
-    with nz have "?B i \<noteq> 0" by simp
-    then show ?thesis using True \<open>d \<noteq> 0\<close> by simp
+    with nz \<open>d \<noteq> 0\<close> show ?thesis by simp
   next
     case False
     then have "0 < ?A i^2" by simp
@@ -410,26 +392,22 @@ proof -
     then show ?thesis by simp
   qed
   have "0 < (\<Sum>j\<in>I. ?term j)"
-  proof (rule sum_pos2)
-    show "finite I" by fact
-    show "i \<in> I" by fact
-    show "0 < ?term i" by fact
-    fix j assume "j \<in> I"
-    show "0 \<le> ?term j" by (rule term_nonneg)
-  qed
-  then show ?thesis by (simp add: green_gram_form_squares[OF \<open>finite I\<close> \<open>finite K\<close>])
+  proof (intro term_nonneg sum_pos2)
+  qed fact+
+  then show ?thesis 
+    by (simp add: green_gram_form_squares[OF \<open>finite I\<close> \<open>finite K\<close>])
 qed
 
 definition green_row_gram_coeff ::
   "int \<Rightarrow> nat \<times> nat \<Rightarrow> (complex \<times> complex) \<times> nat \<Rightarrow> int \<times> int" where
-  "green_row_gram_coeff d k ij =
+  "green_row_gram_coeff d k ij \<equiv>
     green_quad_coeff d (green_row_value k (snd ij) (fst ij))"
 
 definition green_row_gram_form ::
   "int \<Rightarrow> (complex \<times> complex) set \<Rightarrow>
     nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow>
     (nat \<times> nat \<Rightarrow> real) \<Rightarrow> real" where
-  "green_row_gram_form d P J R S c =
+  "green_row_gram_form d P J R S c \<equiv>
     green_gram_form d (P \<times> {..<J}) (green_row_gram_coeff d)
       (green_row_indices R S) c"
 
@@ -455,7 +433,7 @@ proof -
   proof -
     have relation: "green_row_relation P J R S (\<lambda>k. of_real (e k))"
       unfolding green_row_relation_def
-    proof (intro ballI allI impI)
+    proof (intro strip)
       fix p j
       assume "p \<in> P" and "j < J"
       have coeff: "green_quad_embed d (green_row_gram_coeff d k (p,j)) =
@@ -510,8 +488,8 @@ proof -
     for e :: "nat \<times> nat \<Rightarrow> complex"
     using green_paper_rows_independent[OF \<open>even cparam\<close> \<open>2 \<le> cparam\<close> large that] by blast
   show ?thesis
-    by (rule green_row_gram_form_positive[OF finiteP \<open>d \<noteq> 0\<close> _ _ nonzero])
-      (use entries independent in auto)
+    by (simp add: \<open>d \<noteq> 0\<close> nonzero entries finiteP green_row_gram_form_positive
+        independent)
 qed
 
 end

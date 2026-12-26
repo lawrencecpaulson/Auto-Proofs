@@ -16,12 +16,10 @@ lemma green_lattice_dimension_bound:
     and "J < R"
   shows "2 * R * S + J * (R + S) < J * (N * N)"
 proof -
-  have three: "3 * R = R + R + R"
-    by (simp add: numeral_3_eq_3)
   have middle: "2 * R * S + J * (R + S) = J * (3 * R + J)"
-    by (simp add: \<open>S = J\<close> mult_2 three distrib_left ac_simps)
-  have "3 * R + J < 4 * R"
-    using \<open>J < R\<close> by simp
+    by (simp add: add_mult_distrib2 \<open>S=J\<close>)
+  have "(3 * R + J) < (4 * R)"
+    by (simp add: \<open>J < R\<close>)
   then have "J * (3 * R + J) < J * (4 * R)"
     using \<open>0 < J\<close> by (simp add: mult_strict_left_mono)
   also have "... \<le> J * (N * N)"
@@ -47,7 +45,8 @@ lemma natural_diagonal_rows_independent:
     and dimension: "J * (N * N) > 2 * R * S + J * (R + S)"
     and relation:
       "green_row_relation (diagonal_grid a (natural_grid N)) J R S c"
-  shows "\<And>k. k \<in> green_row_indices R S \<Longrightarrow> c k = 0"
+  and k: "k \<in> green_row_indices R S"
+  shows "c k = 0"
 proof -
   let ?I = "diagonal_grid a (natural_grid N)"
   interpret grid: green_point_configuration ?I id J
@@ -68,10 +67,8 @@ proof -
     by (rule natural_diagonal_grid_card[OF irrational])
   have bound: "J * card ?I > 2 * R * S + J * (R + S)"
     using dimension by (simp add: card)
-  fix k assume k: "k \<in> green_row_indices R S"
-  show "c k = 0"
-    by (rule grid.green_rows_independent[OF bound _ k])
-      (use relation in auto)
+  show ?thesis
+    using k bound grid.green_rows_independent relation by auto
 qed
 
 text \<open>Green, equations (2.1) and (3.2): the row-independence
@@ -90,11 +87,7 @@ proof -
   have "0 < C" using \<open>2 \<le> C\<close> by simp
   have "0 < t" using assms by simp
   have "N * C \<le> R"
-  proof -
-    have "2 * C * t \<le> t * t"
-      using \<open>2 * C \<le> t\<close> by (rule mult_right_mono) simp
-    then show ?thesis by (simp add: N_def R_def ac_simps)
-  qed
+    by (simp add: N_def assms)
   then have "N \<le> J"
     by (simp add: J_def R_def less_eq_div_iff_mult_less_eq[OF \<open>0 < C\<close>])
   show "N \<le> J" by (fact \<open>N \<le> J\<close>)
@@ -115,13 +108,13 @@ text \<open>Green, Section 2, parameter choice: the even exponent makes
   X a square, so N is twice its square root.\<close>
 
 definition green_X :: "nat \<Rightarrow> nat \<Rightarrow> nat" where
-  "green_X q cparam = q ^ cparam"
+  "green_X q cparam \<equiv> q ^ cparam"
 
 definition green_N :: "nat \<Rightarrow> nat \<Rightarrow> nat" where
-  "green_N q cparam = 2 * q ^ (cparam div 2)"
+  "green_N q cparam \<equiv> 2 * q ^ (cparam div 2)"
 
 definition green_J :: "nat \<Rightarrow> nat \<Rightarrow> nat" where
-  "green_J q cparam = green_X q cparam div cparam"
+  "green_J q cparam \<equiv> green_X q cparam div cparam"
 
 lemma green_X_positive:
   assumes "1 < q"
@@ -154,7 +147,8 @@ proof -
     and dimension: "2 * (?t * ?t) * ((?t * ?t) div cparam) +
       ((?t * ?t) div cparam) * ((?t * ?t) + ((?t * ?t) div cparam)) <
       ((?t * ?t) div cparam) * ((2 * ?t) * (2 * ?t))"
-    by (rule green_square_scale_parameters[OF \<open>2 \<le> cparam\<close> large]; simp)+
+    using green_square_scale_parameters[OF \<open>2 \<le> cparam\<close> large]
+    by auto
   show "green_N q cparam \<le> green_J q cparam"
     using size by (simp add: green_N_def green_J_def square)
   show "2 * green_X q cparam * green_J q cparam +
@@ -167,7 +161,7 @@ lemma green_paper_J_positive:
   assumes "even cparam" "2 \<le> cparam" "2 * cparam \<le> q ^ (cparam div 2)"
   shows "0 < green_J q cparam"
   using green_paper_row_parameters(1)[OF assms] assms
-  by (simp add: green_N_def; linarith)
+  by (simp add: green_N_def)
 
 lemma green_paper_X_lower_bound:
   assumes "even cparam" "2 \<le> cparam" "2 * cparam \<le> q ^ (cparam div 2)"
@@ -184,24 +178,20 @@ lemma (in green_quadratic_character) green_paper_rows_independent:
     and "2 \<le> cparam"
     and large: "2 * cparam \<le> q ^ (cparam div 2)"
     and relation:
-      "green_row_relation
+    "green_row_relation
         (green_lattice_grid d (green_N q cparam))
         (green_J q cparam) (green_X q cparam) (green_J q cparam) c"
-  shows "\<And>k. k \<in> green_row_indices (green_X q cparam) (green_J q cparam) \<Longrightarrow> c k =
-    0"
+  assumes k: "k \<in> green_row_indices (green_X q cparam) (green_J q cparam)"
+  shows "c k = 0"
 proof -
-  have "0 < q ^ (cparam div 2)"
-    using \<open>2 \<le> cparam\<close> large by linarith
-  then have "0 < green_N q cparam"
-    by (simp add: green_N_def)
+  have "0 < green_N q cparam"
+    using char.n green_N_positive by blast
   have Jbound: "green_N q cparam \<le> green_J q cparam"
     and dimension: "2 * green_X q cparam * green_J q cparam +
       green_J q cparam * (green_X q cparam + green_J q cparam) <
       green_J q cparam * (green_N q cparam * green_N q cparam)"
     by (rule green_paper_row_parameters[OF \<open>even cparam\<close> \<open>2 \<le> cparam\<close> large])+
-  fix k
-  assume k: "k \<in> green_row_indices (green_X q cparam) (green_J q cparam)"
-  show "c k = 0"
+  show ?thesis
     by (rule natural_diagonal_rows_independent[OF \<open>0 < green_N q cparam\<close> Jbound
       lattice_slope_irrational dimension relation k])
 qed
