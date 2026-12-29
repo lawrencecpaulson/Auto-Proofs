@@ -107,13 +107,13 @@ proof (unfold constructible.choice_fm_iff, intro ballI impI)
 qed
 
 lemma (in transitive_ZF) choice_function_iff:
-  assumes A: "A \<in> M"
+  assumes "A \<in> M"
   shows "(\<exists>F\<in>M. choice_graph M A F) \<longleftrightarrow>
          (\<exists>f. (\<forall>u\<in>elts A. f u\<in>elts u) \<and> ZFC_in_HOL.set ((\<lambda>u. \<langle>u,f u\<rangle>) ` elts A) \<in> M)"
 proof -
   have "(\<exists>F\<in>M. elts F = g ` elts A) \<longleftrightarrow> ZFC_in_HOL.set (g ` elts A) \<in> M" for g
     by (metis elts_of_set replacement small_elts set_of_elts)
-  then show ?thesis using choice_graph_iff[OF A] by metis
+  then show ?thesis using choice_graph_iff[OF assms] by metis
 qed
 
 lemma (in transitive_ZF) choice_iff_ZFC: "set_satisfies M e choice_fm \<longleftrightarrow> transitive_ZFC M"

@@ -50,8 +50,8 @@ proof -
   obtain h where bound: "\<And>x. x \<in> elts A \<Longrightarrow> h x \<in> elts \<kappa> \<and> f x \<le> Vset (h x)"
     using maps unfolding in_Vset_iff_subset_level by metis
   have "h ` elts A \<subseteq> elts \<kappa>" using bound by blast
-  from bounded_image[OF member_cardinality[OF assms(1)] this]
-  obtain b where "b \<in> elts \<kappa>" "h ` elts A \<subseteq> elts b" by blast
+  then obtain b where "b \<in> elts \<kappa>" "h ` elts A \<subseteq> elts b"
+    by (rule bounded_image[OF member_cardinality[OF \<open>A \<in> elts (Vset \<kappa>)\<close>]])
   then have "f x \<in> elts (Vset b)" if "x \<in> elts A" for x
     using bound[OF that] that by (subst in_Vset_iff_subset_level) blast
   then have "ZFC_in_HOL.set (f ` elts A) \<le> Vset b" by (auto simp: less_eq_V_def)

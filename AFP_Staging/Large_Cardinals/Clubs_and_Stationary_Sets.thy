@@ -32,7 +32,7 @@ proof -
   obtain b where "b \<in> elts \<kappa>" "range ?s \<subseteq> elts b"
     by (rule bounded_image[OF nat_lesspoll_elts[OF assms(1) cardinal], where f="?s"]) (use below in auto)
   then have "?\<delta> \<le> b" using below_ordinal unfolding less_eq_V_def by (blast intro: Ord_trans)
-  moreover have ord: "Ord ?\<delta>" by (rule Ord_Sup) (use below below_ordinal in auto)
+  moreover have "Ord ?\<delta>" by (rule Ord_Sup) (use below below_ordinal in auto)
   ultimately have "?\<delta> \<in> elts \<kappa>" using \<open>b \<in> elts \<kappa>\<close> ordinal
     by (meson Ord_mem_iff_lt OrdmemD le_less_trans)
   have "\<alpha> \<in> elts ?\<delta>" using mem[of 0] by simp
@@ -45,7 +45,7 @@ proof -
       by (meson Ord_in_Ord Ord_mem_iff_lt OrdmemD le_less_trans)
     then show ?thesis by (rule subsetD[OF incl])
   qed
-  then have "Limit ?\<delta>" using \<open>\<alpha> \<in> elts ?\<delta>\<close> below_ordinal[OF \<open>?\<delta> \<in> elts \<kappa>\<close>]
+  then have "Limit ?\<delta>" using \<open>\<alpha> \<in> elts ?\<delta>\<close> \<open>Ord ?\<delta>\<close>
     unfolding Limit_def by (metis mem_0_Ord elts_0 empty_iff)
   moreover have "f ` elts ?\<delta> \<subseteq> elts ?\<delta>"
   proof
@@ -173,19 +173,22 @@ proof -
   proof (unfold unbounded_in_def, intro ballI)
     fix \<alpha> assume "\<alpha> \<in> elts \<kappa>"
     from limit_closure_point_above[where f=f, OF assms(1) this hit[THEN conjunct1]]
-    obtain \<delta> where \<delta>: "\<delta> \<in> elts \<kappa>" "\<alpha> \<in> elts \<delta>" "Limit \<delta>" "f ` elts \<delta> \<subseteq> elts \<delta>" by blast
+    obtain \<delta> where "\<delta> \<in> elts \<kappa>" "\<alpha> \<in> elts \<delta>" "Limit \<delta>"
+      and closed: "f ` elts \<delta> \<subseteq> elts \<delta>" by blast
     have "\<delta> \<in> C i" if "i \<in> elts \<delta>" for i
-    proof (rule diagonal_limit_point[OF \<delta>(1,3) _ that])
+    proof (rule diagonal_limit_point[OF \<open>\<delta> \<in> elts \<kappa>\<close> \<open>Limit \<delta>\<close> _ that])
       fix b assume "b \<in> elts \<delta>"
-      with hit[OF Ord_trans[OF this \<delta>(1) ordinal]] \<delta>(4) show "\<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)"
+      then have "b \<in> elts \<kappa>" using \<open>\<delta> \<in> elts \<kappa>\<close> ordinal by (rule Ord_trans)
+      from hit[OF this] closed \<open>b \<in> elts \<delta>\<close> show "\<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)"
         by (intro bexI[of _ "f b"]) auto
     qed
-    with \<delta> show "\<exists>\<delta>\<in>?D. \<alpha> \<in> elts \<delta>" by blast
+    with \<open>\<delta> \<in> elts \<kappa>\<close> \<open>\<alpha> \<in> elts \<delta>\<close> show "\<exists>\<delta>\<in>?D. \<alpha> \<in> elts \<delta>" by blast
   qed
-  moreover have "\<delta> \<in> C i" if \<delta>: "\<delta> \<in> elts \<kappa>" "Limit \<delta>" "unbounded_in \<delta> (?D \<inter> elts \<delta>)" and "i \<in> elts \<delta>" for \<delta> i
-  proof (rule diagonal_limit_point[OF \<delta>(1,2) _ \<open>i \<in> elts \<delta>\<close>])
+  moreover have "\<delta> \<in> C i" if "\<delta> \<in> elts \<kappa>" "Limit \<delta>" "i \<in> elts \<delta>"
+      and unbounded: "unbounded_in \<delta> (?D \<inter> elts \<delta>)" for \<delta> i
+  proof (rule diagonal_limit_point[OF \<open>\<delta> \<in> elts \<kappa>\<close> \<open>Limit \<delta>\<close> _ \<open>i \<in> elts \<delta>\<close>])
     fix b assume "b \<in> elts \<delta>"
-    then obtain y where "y \<in> ?D" "y \<in> elts \<delta>" "b \<in> elts y" using \<delta>(3) unfolding unbounded_in_def by blast
+    then obtain y where "y \<in> ?D" "y \<in> elts \<delta>" "b \<in> elts y" using unbounded unfolding unbounded_in_def by blast
     then have "\<forall>i\<in>elts b. y \<in> C i" using ordinal by (blast intro: Ord_trans Ord_in_Ord)
     with \<open>y \<in> elts \<delta>\<close> \<open>b \<in> elts y\<close> show "\<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)" by blast
   qed
@@ -209,9 +212,9 @@ proof (rule ccontr)
   obtain \<delta> where "\<delta> \<in> S" "0 \<in> elts \<delta>" "\<delta> \<in> elts \<kappa>" "\<forall>i\<in>elts \<delta>. \<delta> \<in> C i"
     unfolding stationary_in_def by blast
   have "\<delta> \<noteq> 0" using \<open>0 \<in> elts \<delta>\<close> by auto
-  with \<open>\<delta> \<in> S\<close> have fd: "f \<delta> \<in> elts \<delta>" by (simp add: regressive)
+  with \<open>\<delta> \<in> S\<close> have "f \<delta> \<in> elts \<delta>" by (simp add: regressive)
   with \<open>\<forall>i\<in>elts \<delta>. \<delta> \<in> C i\<close> have "\<delta> \<in> C (f \<delta>)" by blast
-  with \<open>\<delta> \<in> S\<close> disjoint[OF Ord_trans[OF fd \<open>\<delta> \<in> elts \<kappa>\<close> ordinal]] show False by blast
+  with \<open>\<delta> \<in> S\<close> disjoint[OF Ord_trans[OF \<open>f \<delta> \<in> elts \<delta>\<close> \<open>\<delta> \<in> elts \<kappa>\<close> ordinal]] show False by blast
 qed
 
 end

@@ -278,25 +278,25 @@ lemma small_union_below:
     and sizes: "\<And>x. x \<in> U \<Longrightarrow> vcard x < \<kappa>"
   shows "vcard (Sup U) < \<kappa>"
 proof -
-  have sm: "small U" using family by (meson lepoll_small lesspoll_imp_lepoll small_elts)
-  have idx: "vcard (ZFC_in_HOL.set U) < \<kappa>"
-    using family sm by (simp add: vcard_less_iff_lesspoll[OF cardinal])
+  have "small U" using family by (meson lepoll_small lesspoll_imp_lepoll small_elts)
+  then have index_size: "vcard (ZFC_in_HOL.set U) < \<kappa>"
+    using family by (simp add: vcard_less_iff_lesspoll[OF cardinal])
   let ?s = "Sup (vcard ` U)"
   let ?m = "\<omega> \<squnion> vcard (ZFC_in_HOL.set U) \<squnion> ?s"
   have "vcard ` U \<subseteq> elts \<kappa>" using sizes ordinal by (simp add: Ord_mem_iff_lt image_subset_iff)
   then obtain b where "b \<in> elts \<kappa>" "vcard ` U \<subseteq> elts b"
     by (rule bounded_image[OF family])
-  then have "?s \<le> b" using below_ordinal sm
+  then have "?s \<le> b" using below_ordinal \<open>small U\<close>
     unfolding less_eq_V_def by (auto, meson Ord_trans subsetD imageI)
   then have "?s < \<kappa>" using OrdmemD[OF ordinal \<open>b \<in> elts \<kappa>\<close>] by (rule le_less_trans)
-  moreover have sc: "Card ?s" by (rule Card_Union) (auto simp: Card_def)
-  ultimately have m: "?m < \<kappa>" using assms(1) idx by (simp add: Ord_sup Card_is_Ord)
+  moreover have "Card ?s" by (rule Card_Union) (auto simp: Card_def)
+  ultimately have "?m < \<kappa>" using assms(1) index_size by (simp add: Ord_sup Card_is_Ord)
   have "Card (vcard (ZFC_in_HOL.set U))" by (simp add: Card_def)
-  then have inf: "InfCard ?m" using sc by (auto simp: InfCard_def intro: le_supI1)
+  then have "InfCard ?m" using \<open>Card ?s\<close> by (auto simp: InfCard_def intro: le_supI1)
   have "vcard (Sup U) \<le> vcard (ZFC_in_HOL.set U) \<otimes> ?m"
-    by (rule vcard_Sup_le_cmult[OF sm]) (meson ZFC_in_HOL.Sup_upper imageI le_supI2 replacement sm)
-  also have "\<dots> \<le> ?m" by (rule cmult_InfCard_le[OF _ _ inf]) (auto intro: le_supI1)
-  finally show ?thesis using m by (rule le_less_trans)
+    by (rule vcard_Sup_le_cmult[OF \<open>small U\<close>]) (meson ZFC_in_HOL.Sup_upper imageI le_supI2 replacement \<open>small U\<close>)
+  also have "\<dots> \<le> ?m" by (rule cmult_InfCard_le[OF _ _ \<open>InfCard ?m\<close>]) (auto intro: le_supI1)
+  finally show ?thesis using \<open>?m < \<kappa>\<close> by (rule le_less_trans)
 qed
 
 end
