@@ -79,12 +79,14 @@ proof
   show "\<exists>f. (\<forall>x\<in>elts A. f x \<in> elts x) \<and> ZFC_in_HOL.set ((\<lambda>x. \<langle>x,f x\<rangle>) ` elts A) \<in> ?M"
     if "A \<in> ?M" and nonempty: "\<And>x. x \<in> elts A \<Longrightarrow> elts x \<noteq> {}" for A
   proof -
-    define f where "f x = (SOME y. y \<in> elts x)" for x
-    have f: "f x \<in> elts x" if "x \<in> elts A" for x
-      unfolding f_def by (rule someI_ex) (use nonempty[OF that] in blast)
-    have "\<langle>x,f x\<rangle> \<in> ?M" if "x \<in> elts A" for x
-      using trans[OF \<open>A \<in> ?M\<close>] that f[OF that] by (blast intro: pair dest: trans)
-    then show ?thesis using replacement_closed[OF \<open>A \<in> ?M\<close>, where f="\<lambda>x. \<langle>x,f x\<rangle>"] f by blast
+    let ?pick = "\<lambda>x. some_elem (elts x)"
+    have pick: "?pick x \<in> elts x" if "x \<in> elts A" for x
+      by (rule some_elem_nonempty[OF nonempty[OF that]])
+    have "\<langle>x, ?pick x\<rangle> \<in> ?M" if "x \<in> elts A" for x
+      using trans[OF \<open>A \<in> ?M\<close>] that pick[OF that] by (blast intro: pair dest: trans)
+    then have "ZFC_in_HOL.set ((\<lambda>x. \<langle>x, ?pick x\<rangle>) ` elts A) \<in> ?M"
+      by (rule replacement_closed[OF \<open>A \<in> ?M\<close>])
+    with pick show ?thesis by (intro exI[of _ ?pick]) blast
   qed
 qed
 
