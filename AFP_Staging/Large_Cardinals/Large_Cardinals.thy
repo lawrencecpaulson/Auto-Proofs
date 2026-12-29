@@ -45,6 +45,7 @@ lemma vcard_less_iff_lesspoll:
   shows "vcard x < \<kappa> \<longleftrightarrow> elts x \<prec> elts \<kappa>"
   using assms by (metis Card_cardinal_eq Ord_cardinal cardinal_eqpoll eqpoll_sym
         eq_lesspoll_trans lt_Card_imp_lesspoll lesspoll_imp_Card_less)
+
 lemma vcard_VPow_cong:
   assumes "elts x \<approx> elts y"
   shows "vcard (VPow x) = vcard (VPow y)"

@@ -1,6 +1,6 @@
 section \<open>The rank at a strongly inaccessible cardinal\<close>
 theory Inaccessible_Rank
-  imports Large_Cardinals Transitive_Set_Models CZH_Foundations.CZH_Sets_VNHS
+  imports Large_Cardinals Membership_Logic CZH_Foundations.CZH_Sets_VNHS
 begin
 
 locale inaccessible_rank =
@@ -8,7 +8,8 @@ locale inaccessible_rank =
   assumes inaccessible: "strongly_inaccessible \<kappa>"
 begin
 
-sublocale regular_infinite_cardinal \<kappa> by unfold_locales (use inaccessible in \<open>simp add: strongly_inaccessible_def\<close>)
+sublocale regular_infinite_cardinal \<kappa>
+  by unfold_locales (use inaccessible in \<open>simp add: strongly_inaccessible_def\<close>)
 
 lemma uncountable: "\<omega> < \<kappa>" and strong_limit: "strong_limit_cardinal \<kappa>"
   using inaccessible by (simp_all add: strongly_inaccessible_def)

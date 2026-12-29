@@ -1,7 +1,7 @@
 section \<open>Definable subsets in transitive models\<close>
 
 theory Table_Sections
-  imports Definability_Stages Large_Cardinals.Transitive_Set_Models
+  imports Definability_Stages
 begin
 
 subsection \<open>Definable subsets in a transitive model\<close>
