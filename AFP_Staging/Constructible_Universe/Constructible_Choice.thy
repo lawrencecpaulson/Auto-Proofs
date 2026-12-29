@@ -106,10 +106,25 @@ proof (unfold constructible.choice_fm_iff, intro ballI impI)
   with \<open>F\<in>L_class\<close> show "\<exists>F\<in>L_class. choice_graph L_class A F" by blast
 qed
 
-locale transitive_ZFC = transitive_ZF +
-  assumes choice: "set_satisfies M e choice_fm"
+lemma (in transitive_ZF) choice_function_iff:
+  assumes A: "A \<in> M"
+  shows "(\<exists>F\<in>M. choice_graph M A F) \<longleftrightarrow>
+         (\<exists>f. (\<forall>u\<in>elts A. f u\<in>elts u) \<and> ZFC_in_HOL.set ((\<lambda>u. \<langle>u,f u\<rangle>) ` elts A) \<in> M)"
+proof -
+  have "(\<exists>F\<in>M. elts F = g ` elts A) \<longleftrightarrow> ZFC_in_HOL.set (g ` elts A) \<in> M" for g
+    by (metis elts_of_set replacement small_elts set_of_elts)
+  then show ?thesis using choice_graph_iff[OF A] by metis
+qed
 
-interpretation constructible: transitive_ZFC L_class by unfold_locales (rule L_satisfies_AC)
+lemma (in transitive_ZF) choice_iff_ZFC: "set_satisfies M e choice_fm \<longleftrightarrow> transitive_ZFC M"
+  by (simp add: choice_fm_iff choice_function_iff transitive_ZFC_def
+      transitive_ZFC_axioms_def transitive_ZF_axioms Ball_def)
+
+lemma (in transitive_ZFC) choice: "set_satisfies M e choice_fm"
+  using choice_iff_ZFC transitive_ZFC_axioms by blast
+
+interpretation constructible: transitive_ZFC L_class
+  using constructible.choice_iff_ZFC L_satisfies_AC by blast
 
 theorem L_is_inner_model: "transitive_ZFC L_class \<and> ON \<subseteq> L_class \<and> set_satisfies L_class e V_equals_L_fm"
   using constructible.transitive_ZFC_axioms ordinals_constructible L_satisfies_V_equals_L by blast

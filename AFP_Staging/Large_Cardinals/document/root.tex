@@ -13,8 +13,10 @@
 \begin{abstract}
 We define weakly inaccessible, strongly inaccessible, Mahlo, weakly compact
 and measurable cardinals in Isabelle's formalisation of ZFC in HOL.
-We prove that strong inaccessibility implies weak inaccessibility and
-that every Mahlo cardinal is a limit of strongly inaccessible cardinals.
+For every strongly inaccessible cardinal $\kappa$ we prove that
+$V_\kappa$ is a transitive model of ZFC. We prove Fodor's pressing-down
+lemma and show that a strongly inaccessible cardinal is Mahlo exactly
+when the regular cardinals below it form a stationary set.
 For measurable cardinals we prove strong inaccessibility and the tree
 property in separate theorems, obtaining weak compactness as a corollary.
 We prove {\L}o\'s's theorem for the language of set theory and show that
@@ -56,6 +58,23 @@ For an uncountable cardinal $\kappa$ we use the following definitions.
 \item Every strongly inaccessible cardinal $\kappa$ is weakly inaccessible.
   For each cardinal $\lambda<\kappa$, Cantor's theorem and the strong
   limit property give $\lambda<2^\lambda<\kappa$.
+\item If $\kappa$ is strongly inaccessible, every $V_\alpha$ with
+  $\alpha<\kappa$ has cardinality below $\kappa$. Consequently, if
+  $A\in V_\kappa$ and $f$ maps $A$ into $V_\kappa$, regularity bounds
+  the ranks of the values of $f$ below $\kappa$. Thus $f[A]\in V_\kappa$.
+  This proves Replacement. For the elementary closure properties
+  we use the von Neumann hierarchy from \path{CZH_Foundations}.
+  The theorem \path{inaccessible_rank_ZFC} collects all the axioms,
+  including Choice, for the set model $(V_\kappa,\in)$.
+\item At a regular uncountable $\kappa$, clubs are closed under
+  intersections of fewer than $\kappa$ sets and under diagonal
+  intersections. For the latter, $\alpha$ belongs to the intersection
+  when $\alpha\in C_\xi$ for every $\xi<\alpha$. Fodor's lemma follows.
+  A regressive function on a stationary set has a stationary
+  fibre. At a strongly inaccessible $\kappa$, the strong limit cardinals
+  below $\kappa$ form a club. Intersecting with this club and the tail
+  above $\omega$ gives the characterisation of Mahloness by stationary
+  regular cardinals.
 \item The strongly inaccessible cardinals below a Mahlo cardinal $\kappa$
   are unbounded in $\kappa$. For each $\alpha<\kappa$, the tail above
   $\alpha$ is closed and unbounded, so it contains a strongly inaccessible

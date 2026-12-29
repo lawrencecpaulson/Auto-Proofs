@@ -6,26 +6,8 @@ begin
 
 subsection \<open>Unbounded sets\<close>
 
-locale regular_infinite_cardinal =
-  fixes \<kappa> :: V
-  assumes regular: "regular_cardinal \<kappa>"
+context regular_infinite_cardinal
 begin
-
-lemma cardinal: "Card \<kappa>" and infinite_cardinal: "InfCard \<kappa>"
-  using regular by (auto simp: regular_cardinal_def InfCard_def)
-
-lemmas ordinal = Card_is_Ord[OF cardinal]
-lemmas limit = InfCard_is_Limit[OF infinite_cardinal]
-lemmas below_ordinal = Ord_in_Ord[OF ordinal]
-lemmas below_smaller = mem_Card_imp_lesspoll[OF _ cardinal]
-
-lemma bounded_image:
-  assumes "D \<prec> elts \<kappa>" "f ` D \<subseteq> elts \<kappa>"
-  obtains i where "i \<in> elts \<kappa>" "f ` D \<subseteq> elts i"
-proof -
-  have "f ` D \<prec> elts \<kappa>" by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
-  with \<open>f ` D \<subseteq> elts \<kappa>\<close> regular that show thesis unfolding regular_cardinal_def by meson
-qed
 
 lemma unbounded_ordertype:
   assumes "H \<subseteq> elts \<kappa>"

@@ -3,7 +3,10 @@ date = 2026-12-20
 topics = ["Logic/Set theory", "Mathematics/Combinatorics"]
 abstract = """
 We define weakly and strongly inaccessible, Mahlo and measurable cardinals
-in ZFC in HOL. We construct an Aronszajn tree at the first uncountable ordinal
+in ZFC in HOL. The rank at a strongly inaccessible cardinal is a transitive
+model of ZFC. We prove Fodor's pressing-down lemma and characterise Mahlo
+cardinals by stationarity of the regular cardinals below a strongly
+inaccessible cardinal. We construct an Aronszajn tree at the first uncountable ordinal
 using a coherent family of finite-to-one maps. A nonprincipal, cardinal-complete
 ultrafilter yields a cofinal branch in every tree of the corresponding height
 and width less than the cardinal. We prove Łoś’s theorem for the language

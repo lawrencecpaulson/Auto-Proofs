@@ -9,6 +9,11 @@ assumed locally.
 - `Large_Cardinals` defines weak and strong inaccessibility, Mahloness and
   measurability. A strongly inaccessible cardinal is weakly inaccessible,
   and every Mahlo cardinal has unboundedly many strongly inaccessibles below it.
+- `Clubs_and_Stationary_Sets` proves closure of clubs under small and
+  diagonal intersections, Fodor's pressing-down lemma, and the
+  characterisation of Mahloness by stationary regular cardinals.
+- `Inaccessible_Rank` proves that the rank at every strongly inaccessible
+  cardinal is a transitive model of ZFC, including Replacement and Choice.
 - `Aronszajn_Tree` constructs a tree at the first uncountable ordinal
   with countable levels and no cofinal branch. Its nodes are finite
   modifications of a coherent family of finite-to-one maps.
@@ -42,11 +47,6 @@ assumed locally.
   For measurable cardinals the resulting theorem has the statement
   `measurable_cardinal κ ⟹ partn_lst_VWF κ [κ, κ] 2`.
   The partition notation comes from `Ordinal_Partitions.Partitions`.
-
-## Further objectives
-
-- Prove Replacement closure of the rank below a strongly inaccessible
-  cardinal, drawing on `CZH_Foundations.CZH_Sets_VNHS`.
 
 ## Build
 

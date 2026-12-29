@@ -132,8 +132,7 @@ proof
   assume "\<And>n. eventually (P n) measure_filter"
   then have "{i\<in>elts \<kappa>. P n i} \<in> U" for n by (simp add: eventually_measure)
   moreover have "(UNIV :: nat set) \<prec> elts \<kappa>"
-    using lt_Card_imp_lesspoll[OF uncountable cardinal Ord_\<omega>]
-    by (simp add: \<omega>_def inj_ord_of_nat)
+    by (rule nat_lesspoll_elts[OF uncountable cardinal])
   ultimately show "eventually (\<lambda>i. \<forall>n. P n i) measure_filter"
     using indexed_intersection[where D="UNIV :: nat set" and F="\<lambda>n. {i\<in>elts \<kappa>. P n i}"]
     by (simp add: eventually_measure)

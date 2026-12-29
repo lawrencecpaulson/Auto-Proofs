@@ -4,36 +4,6 @@ theory Measurable_Mahlo
   imports Normal_Measure
 begin
 
-lemma vcard_VPow_cong:
-  assumes "elts x \<approx> elts y"
-  shows "vcard (VPow x) = vcard (VPow y)"
-proof -
-  have inj: "inj_on ZFC_in_HOL.set (Pow (elts a))" for a
-    by (rule inj_on_subset[OF inj_on_set]) (auto intro: down)
-  have "Pow (elts x) \<approx> Pow (elts y)" using assms unfolding eqpoll_def by (blast intro: bij_betw_Pow)
-  then show ?thesis by (intro cardinal_cong) (simp add: elts_VPow inj)
-qed
-
-lemma strong_limit_of_power_closure:
-  assumes "Ord a" and closed: "\<And>b. b \<in> elts a \<Longrightarrow> vcard (VPow b) \<in> elts a"
-  shows "strong_limit_cardinal a"
-proof -
-  have "Card a"
-  proof (rule ccontr)
-    assume "\<not> Card a"
-    moreover have "vcard a \<le> a" by (rule lepoll_cardinal_le[OF lepoll_refl \<open>Ord a\<close>])
-    ultimately have "vcard a \<in> elts a" using \<open>Ord a\<close> by (auto simp: Card_def Ord_mem_iff_lt less_le)
-    from OrdmemD[OF \<open>Ord a\<close> closed[OF this]] have "vcard (VPow (vcard a)) \<le> a" by (rule less_imp_le)
-    then have "elts (vcard (VPow (vcard a))) \<subseteq> elts a" unfolding less_eq_V_def .
-    from lepoll_imp_Card_le[OF subset_imp_lepoll[OF this]] have "vcard (VPow (vcard a)) \<le> vcard a" by simp
-    with less_vcard_VPow[of "vcard a"] show False by simp
-  qed
-  moreover have "vcard (VPow x) < a" if "vcard x < a" for x
-    using closed[of "vcard x"] that \<open>Ord a\<close> vcard_VPow_cong[OF cardinal_eqpoll, of x]
-    by (simp add: Ord_mem_iff_lt)
-  ultimately show ?thesis unfolding strong_limit_cardinal_def by blast
-qed
-
 lemma short_unbounded_sequence:
   assumes "Card a" "\<omega> \<le> a" "\<not> regular_cardinal a"
   obtains d g where "d \<in> elts a" "g ` elts d \<subseteq> elts a" "\<And>b. b \<in> elts a \<Longrightarrow> \<not> g ` elts d \<subseteq> elts b"
@@ -54,13 +24,7 @@ begin
 
 lemma strong_limits_in_measure: "{a\<in>elts \<kappa>. strong_limit_cardinal a} \<in> U"
 proof -
-  have "vcard (VPow b) \<in> elts \<kappa>" if "b \<in> elts \<kappa>" for b
-  proof -
-    have "vcard b \<le> b" by (rule lepoll_cardinal_le[OF lepoll_refl Ord_in_Ord[OF ordinal that]])
-    then have "vcard b < \<kappa>" using OrdmemD[OF ordinal that] by (rule le_less_trans)
-    with strong_limit ordinal show ?thesis by (auto simp: strong_limit_cardinal_def Ord_mem_iff_lt)
-  qed
-  from closure_points[OF this] show ?thesis
+  from closure_points[where f="\<lambda>b. vcard (VPow b)", OF strong_limit_power_below[OF strong_limit]] show ?thesis
     by (rule upward) (auto intro: strong_limit_of_power_closure Ord_in_Ord[OF ordinal])
 qed
 
