@@ -3,6 +3,9 @@ theory Inaccessible_Rank
   imports Large_Cardinals Membership_Logic CZH_Foundations.CZH_Sets_VNHS
 begin
 
+lemma in_Vset_iff_subset_level: "x \<in> elts (Vset \<alpha>) \<longleftrightarrow> (\<exists>i\<in>elts \<alpha>. x \<le> Vset i)"
+  by (subst ZFC_in_HOL.Vset) auto
+
 locale inaccessible_rank =
   fixes \<kappa> :: V
   assumes inaccessible: "strongly_inaccessible \<kappa>"
@@ -29,14 +32,11 @@ proof (induction i rule: eps_induct)
   then show ?case by (subst ZFC_in_HOL.Vset) assumption
 qed
 
-lemma member_level: "x \<in> elts (Vset k) \<longleftrightarrow> (\<exists>i\<in>elts k. x \<le> Vset i)"
-  by (subst ZFC_in_HOL.Vset) auto
-
 lemma member_cardinality:
   assumes "A \<in> elts (Vset \<kappa>)"
   shows "elts A \<prec> elts \<kappa>"
 proof -
-  obtain i where "i \<in> elts \<kappa>" "A \<le> Vset i" using assms member_level by blast
+  obtain i where "i \<in> elts \<kappa>" "A \<le> Vset i" using assms in_Vset_iff_subset_level by blast
   then have "elts A \<lesssim> elts (Vset i)" by (simp add: less_eq_V_def subset_imp_lepoll)
   moreover have "elts (Vset i) \<prec> elts \<kappa>" using level_cardinality[OF \<open>i \<in> elts \<kappa>\<close>]
     by (simp only: vcard_less_iff_lesspoll[OF cardinal])
@@ -48,14 +48,14 @@ theorem replacement_closed:
   shows "ZFC_in_HOL.set (f ` elts A) \<in> elts (Vset \<kappa>)"
 proof -
   obtain h where bound: "\<And>x. x \<in> elts A \<Longrightarrow> h x \<in> elts \<kappa> \<and> f x \<le> Vset (h x)"
-    using maps unfolding member_level by metis
+    using maps unfolding in_Vset_iff_subset_level by metis
   have "h ` elts A \<subseteq> elts \<kappa>" using bound by blast
   from bounded_image[OF member_cardinality[OF assms(1)] this]
   obtain b where "b \<in> elts \<kappa>" "h ` elts A \<subseteq> elts b" by blast
   then have "f x \<in> elts (Vset b)" if "x \<in> elts A" for x
-    using bound[OF that] that by (subst member_level) blast
+    using bound[OF that] that by (subst in_Vset_iff_subset_level) blast
   then have "ZFC_in_HOL.set (f ` elts A) \<le> Vset b" by (auto simp: less_eq_V_def)
-  with \<open>b \<in> elts \<kappa>\<close> show ?thesis by (subst member_level) blast
+  with \<open>b \<in> elts \<kappa>\<close> show ?thesis by (subst in_Vset_iff_subset_level) blast
 qed
 
 sublocale rank_model: transitive_ZFC "elts (Vset \<kappa>)"

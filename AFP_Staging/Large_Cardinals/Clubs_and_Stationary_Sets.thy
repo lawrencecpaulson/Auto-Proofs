@@ -27,10 +27,8 @@ proof -
   let ?\<delta> = "Sup (range ?s)"
   have below: "?s n \<in> elts \<kappa>" for n by (induction n) (use assms(2) step in auto)
   have inc: "?s n \<in> elts (?s (Suc n))" for n using step[OF below[of n]] by simp
-  have sm: "small (range ?s)" by simp
-  have incl: "elts (?s n) \<subseteq> elts ?\<delta>" for n
-    using ZFC_in_HOL.Sup_upper[OF rangeI[of ?s n] sm] unfolding less_eq_V_def .
-  have mem: "?s n \<in> elts ?\<delta>" for n by (rule subsetD[OF incl[of "Suc n"] inc])
+  have incl: "elts (?s n) \<subseteq> elts ?\<delta>" for n by (auto intro!: exI[of _ n])
+  have mem: "?s n \<in> elts ?\<delta>" for n using incl inc by blast
   obtain b where "b \<in> elts \<kappa>" "range ?s \<subseteq> elts b"
     by (rule bounded_image[OF nat_lesspoll_elts[OF assms(1) cardinal], where f="?s"]) (use below in auto)
   then have "?\<delta> \<le> b" using below_ordinal unfolding less_eq_V_def by (blast intro: Ord_trans)
@@ -45,7 +43,7 @@ proof -
     with inc[of n] below_ordinal[OF below[of "Suc n"]] have "succ x \<in> elts (?s (Suc n))"
       using Ord_succ below_ordinal[OF below[of n]] \<open>x \<in> elts (?s n)\<close>
       by (meson Ord_in_Ord Ord_mem_iff_lt OrdmemD le_less_trans)
-    then show ?thesis by (rule subsetD[OF incl[of "Suc n"]])
+    then show ?thesis by (rule subsetD[OF incl])
   qed
   then have "Limit ?\<delta>" using \<open>\<alpha> \<in> elts ?\<delta>\<close> below_ordinal[OF \<open>?\<delta> \<in> elts \<kappa>\<close>]
     unfolding Limit_def by (metis mem_0_Ord elts_0 empty_iff)
@@ -54,7 +52,7 @@ proof -
     fix y assume "y \<in> f ` elts ?\<delta>"
     then obtain n where "y \<in> f ` elts (?s n)" by auto
     with step[OF below[of n]] have "y \<in> elts (?s (Suc n))" by auto
-    then show "y \<in> elts ?\<delta>" by (rule subsetD[OF incl[of "Suc n"]])
+    then show "y \<in> elts ?\<delta>" by (rule subsetD[OF incl])
   qed
   ultimately show ?thesis using \<open>?\<delta> \<in> elts \<kappa>\<close> \<open>\<alpha> \<in> elts ?\<delta>\<close>
     by (intro bexI[of _ ?\<delta>]) simp_all
@@ -144,29 +142,26 @@ proof -
   with assms(2) show ?thesis unfolding stationary_in_def by blast
 qed
 
-lemma diagonal_limit_point:
-  assumes clubs: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> club_in \<kappa> (C i)"
-    and "\<delta> \<in> elts \<kappa>" "Limit \<delta>"
-    and step: "\<And>b. b \<in> elts \<delta> \<Longrightarrow> \<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)"
-    and "i \<in> elts \<delta>"
-  shows "\<delta> \<in> C i"
-proof -
-  have "unbounded_in \<delta> (C i \<inter> elts \<delta>)"
-  proof (unfold unbounded_in_def, intro ballI)
-    fix x assume "x \<in> elts \<delta>"
-    then obtain b where "b \<in> elts \<delta>" "x \<in> elts b" "i \<in> elts b" using two_below_limit[OF assms(3) _ assms(5)] by blast
-    from step[OF \<open>b \<in> elts \<delta>\<close>] obtain y where "y \<in> elts \<delta>" "b \<in> elts y" "y \<in> C i"
-      using \<open>i \<in> elts b\<close> by blast
-    then have "x \<in> elts y" using \<open>x \<in> elts b\<close> assms(3) by (meson Limit_is_Ord Ord_in_Ord Ord_trans)
-    with \<open>y \<in> C i\<close> \<open>y \<in> elts \<delta>\<close> show "\<exists>y\<in>C i \<inter> elts \<delta>. x \<in> elts y" by blast
-  qed
-  with clubs[OF Ord_trans[OF assms(5,2) ordinal]] assms(2,3) show ?thesis unfolding club_in_def by blast
-qed
-
 theorem club_diagonal_intersection:
   assumes "\<omega> < \<kappa>" and clubs: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> club_in \<kappa> (C i)"
   shows "club_in \<kappa> {\<delta>\<in>elts \<kappa>. \<forall>i\<in>elts \<delta>. \<delta> \<in> C i}" (is "club_in _ ?D")
 proof -
+  have diagonal_limit_point: "\<delta> \<in> C i"
+    if "\<delta> \<in> elts \<kappa>" "Limit \<delta>"
+      and step: "\<And>b. b \<in> elts \<delta> \<Longrightarrow> \<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)"
+      and "i \<in> elts \<delta>" for \<delta> i
+  proof -
+    have "unbounded_in \<delta> (C i \<inter> elts \<delta>)"
+    proof (unfold unbounded_in_def, intro ballI)
+      fix x assume "x \<in> elts \<delta>"
+      then obtain b where "b \<in> elts \<delta>" "x \<in> elts b" "i \<in> elts b" using two_below_limit[OF \<open>Limit \<delta>\<close> _ \<open>i \<in> elts \<delta>\<close>] by blast
+      from step[OF \<open>b \<in> elts \<delta>\<close>] obtain y where "y \<in> elts \<delta>" "b \<in> elts y" "y \<in> C i"
+        using \<open>i \<in> elts b\<close> by blast
+      then have "x \<in> elts y" using \<open>x \<in> elts b\<close> \<open>Limit \<delta>\<close> by (meson Limit_is_Ord Ord_in_Ord Ord_trans)
+      with \<open>y \<in> C i\<close> \<open>y \<in> elts \<delta>\<close> show "\<exists>y\<in>C i \<inter> elts \<delta>. x \<in> elts y" by blast
+    qed
+    with clubs[OF Ord_trans[OF \<open>i \<in> elts \<delta>\<close> \<open>\<delta> \<in> elts \<kappa>\<close> ordinal]] \<open>\<delta> \<in> elts \<kappa>\<close> \<open>Limit \<delta>\<close> show ?thesis unfolding club_in_def by blast
+  qed
   have "\<exists>y\<in>elts \<kappa>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)" if "b \<in> elts \<kappa>" for b
   proof -
     have "club_in \<kappa> {y\<in>elts \<kappa>. \<forall>i\<in>elts b. y \<in> C i}"
@@ -180,7 +175,7 @@ proof -
     from limit_closure_point_above[where f=f, OF assms(1) this hit[THEN conjunct1]]
     obtain \<delta> where \<delta>: "\<delta> \<in> elts \<kappa>" "\<alpha> \<in> elts \<delta>" "Limit \<delta>" "f ` elts \<delta> \<subseteq> elts \<delta>" by blast
     have "\<delta> \<in> C i" if "i \<in> elts \<delta>" for i
-    proof (rule diagonal_limit_point[OF clubs \<delta>(1,3) _ that])
+    proof (rule diagonal_limit_point[OF \<delta>(1,3) _ that])
       fix b assume "b \<in> elts \<delta>"
       with hit[OF Ord_trans[OF this \<delta>(1) ordinal]] \<delta>(4) show "\<exists>y\<in>elts \<delta>. b \<in> elts y \<and> (\<forall>i\<in>elts b. y \<in> C i)"
         by (intro bexI[of _ "f b"]) auto
@@ -188,7 +183,7 @@ proof -
     with \<delta> show "\<exists>\<delta>\<in>?D. \<alpha> \<in> elts \<delta>" by blast
   qed
   moreover have "\<delta> \<in> C i" if \<delta>: "\<delta> \<in> elts \<kappa>" "Limit \<delta>" "unbounded_in \<delta> (?D \<inter> elts \<delta>)" and "i \<in> elts \<delta>" for \<delta> i
-  proof (rule diagonal_limit_point[OF clubs \<delta>(1,2) _ \<open>i \<in> elts \<delta>\<close>])
+  proof (rule diagonal_limit_point[OF \<delta>(1,2) _ \<open>i \<in> elts \<delta>\<close>])
     fix b assume "b \<in> elts \<delta>"
     then obtain y where "y \<in> ?D" "y \<in> elts \<delta>" "b \<in> elts y" using \<delta>(3) unfolding unbounded_in_def by blast
     then have "\<forall>i\<in>elts b. y \<in> C i" using ordinal by (blast intro: Ord_trans Ord_in_Ord)

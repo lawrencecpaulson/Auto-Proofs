@@ -1,7 +1,7 @@
 section \<open>Measurable cardinals are Mahlo\<close>
 
 theory Measurable_Mahlo
-  imports Normal_Measure
+  imports Normal_Measure Clubs_and_Stationary_Sets
 begin
 
 lemma short_unbounded_sequence:
@@ -23,10 +23,8 @@ context normal_measure
 begin
 
 lemma strong_limits_in_measure: "{a\<in>elts \<kappa>. strong_limit_cardinal a} \<in> U"
-proof -
-  from closure_points[where f="\<lambda>b. vcard (VPow b)", OF strong_limit_power_below[OF strong_limit]] show ?thesis
-    by (rule upward) (auto intro: strong_limit_of_power_closure Ord_in_Ord[OF ordinal])
-qed
+  by (rule clubs_in_measure[OF inaccessible_strong_limits_club])
+     (use uncountable regular strong_limit in \<open>simp add: strongly_inaccessible_def\<close>)
 
 text \<open>On a set of measure one, a family of regressive sequences of a
   fixed short length has bounded range. Normality makes every coordinate
