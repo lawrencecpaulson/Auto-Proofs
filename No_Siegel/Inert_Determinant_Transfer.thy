@@ -9,16 +9,12 @@ lemma green_row_order_nth_index:
   shows "r*S+s < length (green_row_order R S)"
     and "green_row_order R S ! (r*S+s) = (r,s)"
 proof -
-  have "0 < S" using \<open>s < S\<close> by linarith
-  have lt: "r*S+s < R*S"
-  proof -
-    have "r*S+s < (r+1)*S" using \<open>s < S\<close> by (simp add: algebra_simps)
-    also have "... \<le> R*S" using \<open>r < R\<close> by (intro mult_right_mono; simp)
-    finally show ?thesis .
-  qed
+  have "r*S+s < (r+1)*S" using \<open>s < S\<close> by (simp add: algebra_simps)
+  also have "... \<le> R*S" using \<open>r < R\<close> by (intro mult_right_mono; simp)
+  finally have lt: "r*S+s < R*S" .
   then show "r*S+s < length (green_row_order R S)" by simp
   show "green_row_order R S ! (r*S+s) = (r,s)"
-    using lt assms \<open>0 < S\<close> by (simp add: green_row_order_def product_nth)
+    using lt assms \<open>s < S\<close> by (simp add: green_row_order_def product_nth)
 qed
 
 lemma green_row_order_nth_components:
@@ -73,7 +69,7 @@ lemma green_row_order_nth_index_eq:
 
 definition green_row_transform_matrix ::
   "nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> int mat" where
-  "green_row_transform_matrix p R S =
+  "green_row_transform_matrix p R S \<equiv>
     mat (R*S) (R*S) (\<lambda>(a,b).
       let (r,s) = green_row_order R S ! a;
           h = green_inert_h p S (r,s)
@@ -200,7 +196,7 @@ proof -
   have "(\<Sum>b<R*S. ?U $$ (a,b) * f b) =
       (\<Sum>b<R*S. ((if b=a then 1 else 0) +
         (\<Sum>i\<in>{1..h}. if b=?b i then ?c i else 0)) * f b)"
-    by (rule sum.cong[OF refl]) (use entry in auto)
+    by (use entry in auto)
   also have "... =
       (\<Sum>b<R*S. (if b=a then 1 else 0) * f b) +
       (\<Sum>b<R*S. (\<Sum>i\<in>{1..h}.
@@ -210,8 +206,7 @@ proof -
     f a + (\<Sum>i\<in>{1..h}. (\<Sum>b<R*S. (if b=?b i then ?c i else 0) * f b))"
     using diag swap by simp
   also have "... = f a + (\<Sum>i\<in>{1..h}. ?c i * f (?b i))"
-    by (rule arg_cong[where f="\<lambda>x. f a + x"])
-      (rule sum.cong[OF refl], rule singled, assumption)
+    using singled by fastforce
   finally show ?thesis .
 qed
 
@@ -265,33 +260,22 @@ lemma (in green_quadratic_character) green_transformed_row_coeff_binomial:
      (\<Sum>i\<le>h. ((-1::int)^i * int (h choose i)) *
        snd (green_row_gram_coeff d (r-p*i,s+i) (P,j))))"
 proof -
-  have "p*h \<le> r"
-  proof -
-    have "p*h \<le> p*(r div p)" using h by (simp add: green_inert_h_def)
-    also have "... \<le> r"
-      using div_mult_mod_eq[of r p] by (simp add: mult.commute)
-    finally show ?thesis .
-  qed
+  have "p*h \<le> p*(r div p)" using h by (simp add: green_inert_h_def)
+  also have "... \<le> r"
+    using div_mult_mod_eq[of r p] by (simp add: mult.commute)
+  finally have "p*h \<le> r" .
   have row: "green_quad_embed d (green_row_gram_coeff d (r-p*i,s+i) (P,j)) =
     green_row_value (r-p*i,s+i) j P" for i
     by (simp add: green_row_gram_coeff_def
       green_quad_embed_coeff[OF green_lattice_grid_row_quadratic_integer[OF grid]])
-  have "poly ((pderiv ^^ j)
-      (green_transformed_row_poly p h r s (snd P))) (fst P) =
+  have "poly ((pderiv ^^ j) (green_transformed_row_poly p h r s (snd P))) (fst P) =
     (\<Sum>i\<le>h. of_int ((-1::int)^i * int (h choose i)) *
       green_quad_embed d (green_row_gram_coeff d (r-p*i,s+i) (P,j)))"
-    using green_transformed_row_value_expand[OF \<open>p*h \<le> r\<close>, where j=j and s=s and P=P]
+    using green_transformed_row_value_expand[OF \<open>p*h \<le> r\<close>]
     by (simp add: row)
-  moreover have "green_quad_coeff d
-      (\<Sum>i\<le>h. of_int ((-1::int)^i * int (h choose i)) *
-        green_quad_embed d (green_row_gram_coeff d (r-p*i,s+i) (P,j))) =
-    ((\<Sum>i\<le>h. ((-1::int)^i * int (h choose i)) *
-        fst (green_row_gram_coeff d (r-p*i,s+i) (P,j))),
-     (\<Sum>i\<le>h. ((-1::int)^i * int (h choose i)) *
-        snd (green_row_gram_coeff d (r-p*i,s+i) (P,j))))"
-    by (rule green_quad_coeff_int_linear[OF lattice_slope_irrational])
-  ultimately show ?thesis
-    using h by (simp add: green_transformed_row_coeff_def)
+  then show ?thesis
+    using h unfolding green_transformed_row_coeff_def
+    by (simp flip: green_quad_coeff_int_linear[OF lattice_slope_irrational])
 qed
 
 lemma green_inert_row_shift_nth:
@@ -343,14 +327,11 @@ proof -
       q (green_row_gram_coeff d (fst ?k-p*i,snd ?k+i) (P,j)))"
     for q :: "int \<times> int \<Rightarrow> int"
   proof -
-    have action: "(\<Sum>b<R*S. ?U $$ (a,b) *
-        q (green_row_gram_coeff d (green_row_order R S ! b) (P,j))) =
-      (\<Sum>i\<le>?h. ?c i *
-        q (green_row_gram_coeff d (green_row_order R S ! ?b i) (P,j)))"
+    have action: "(\<Sum>b<R*S. ?U $$ (a,b) * q (green_row_gram_coeff d (green_row_order R S ! b) (P,j))) =
+      (\<Sum>i\<le>?h. ?c i * q (green_row_gram_coeff d (green_row_order R S ! ?b i) (P,j)))"
       by (rule green_row_transform_matrix_action_binomial[OF p \<open>a < R*S\<close> refl refl])
     show ?thesis
-      unfolding action
-      by (intro sum.cong; simp add: index)
+      by (simp add: action index)
   qed
   have "green_transformed_row_coeff d p S ?k (P,j) =
       ((\<Sum>i\<le>?h. ?c i *
@@ -359,18 +340,8 @@ proof -
        (\<Sum>i\<le>?h. ?c i *
          snd (green_row_gram_coeff d
            (fst ?k-p*i,snd ?k+i) (P,j))))"
-  proof -
-    have "green_transformed_row_coeff d p S
-        (fst ?k,snd ?k) (P,j) =
-      ((\<Sum>i\<le>?h. ?c i *
-         fst (green_row_gram_coeff d
-           (fst ?k-p*i,snd ?k+i) (P,j))),
-       (\<Sum>i\<le>?h. ?c i *
-         snd (green_row_gram_coeff d
-           (fst ?k-p*i,snd ?k+i) (P,j))))"
-      by (rule green_transformed_row_coeff_binomial[OF p grid]) simp
-    then show ?thesis by simp
-  qed
+    using green_transformed_row_coeff_binomial[OF p grid]
+    by (metis (no_types, lifting) prod.collapse sum.cong)
   then show ?thesis using linear[of fst] linear[of snd] by simp
 qed
 
@@ -399,14 +370,8 @@ proof -
     have grid: "fst t \<in> green_lattice_grid d N"
       using P \<open>t \<in> ?I\<close> by auto
     obtain Q j where tj: "t = (Q,j)" by (cases t) auto
-    with grid have Q: "Q \<in> green_lattice_grid d N"
-      by simp
-    have "?f' a t =
-      ((\<Sum>b<?n. ?U $$ (a,b) * fst (?f b t)),
-       (\<Sum>b<?n. ?U $$ (a,b) * snd (?f b t)))"
-      unfolding tj
-      by (rule green_transformed_coeff_matrix_row[OF \<open>0 < p\<close> Q \<open>a < ?n\<close>])
-    then show ?thesis by simp
+    with grid green_transformed_coeff_matrix_row[OF \<open>0 < p\<close> _ \<open>a < ?n\<close>] show ?thesis
+      by auto
   qed
   have "green_gram_determinant d ?I (green_transformed_row_coeff d p S) ?ks =
     green_gram_determinant d ?I ?f' [0..<?n]"
@@ -429,14 +394,9 @@ lemma (in green_quadratic_character) green_inert_original_paper_determinant_divi
     green_row_gram_determinant d P J R S"
 proof -
   have "0 < p" using \<open>prime p\<close> by (simp add: prime_gt_0_nat)
-  have eq: "green_gram_determinant d (P \<times> {..<J})
-      (green_transformed_row_coeff d p S) (green_row_order R S) =
-    green_row_gram_determinant d P J R S"
-    by (rule green_inert_gram_determinant_eq[OF \<open>0 < p\<close> P])
   show ?thesis
-    using green_inert_transformed_paper_determinant_divisible[
-      OF assms, where R=R and S=S and J=J]
-    by (simp only: eq)
+    using green_inert_transformed_paper_determinant_divisible[OF assms]
+    by (simp only: green_inert_gram_determinant_eq[OF \<open>0 < p\<close> P])
 qed
 
 lemma (in green_quadratic_character) green_inert_original_paper_valuation:
@@ -449,11 +409,9 @@ proof -
   have "1 < p" by (rule prime_gt_1_nat[OF \<open>prime p\<close>])
   hence "p \<noteq> 1" by linarith
   hence "\<not> is_unit (int p)" by simp
-  have dvd: "int p ^ (2 * (\<Sum>r<R. \<Sum>s<S.
-      min (r div p) (S-1-s))) dvd
-    green_row_gram_determinant d P J R S"
-    by (rule green_inert_original_paper_determinant_divisible[
-      OF odd_inert P])
+  have dvd: "int p ^ (2 * (\<Sum>r<R. \<Sum>s<S. min (r div p) (S-1-s))) dvd
+             green_row_gram_determinant d P J R S"
+    by (rule green_inert_original_paper_determinant_divisible[OF odd_inert P])
   show ?thesis by (rule multiplicity_geI[OF nonzero \<open>\<not> is_unit (int p)\<close> dvd])
 qed
 

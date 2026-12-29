@@ -1,8 +1,9 @@
 chapter AFP
 
 session No_Siegel (AFP) = Schwartz_Zippel +
-  options [timeout = 1800, quick_and_dirty = false]
+  options [timeout = 1800]
   sessions
+    "HOL-Decision_Procs"
     Diophantine_Universal_Pairs
     Dirichlet_L
     Continued_Fractions

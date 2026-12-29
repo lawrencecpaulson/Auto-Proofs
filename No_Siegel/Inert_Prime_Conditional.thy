@@ -173,8 +173,7 @@ lemma (in green_quadratic_character) green_paper_inert_conditional:
       ln (real (green_X q cparam)) + 2"
     and "green_odd_inert_theta chi (green_X q cparam) \<le>
       ln 4 * real (green_X q cparam)"
-    and "green_odd_inert_inverse_square_weight chi (green_X q cparam) \<le>
-      2"
+    and "green_odd_inert_inverse_square_weight chi (green_X q cparam) \<le> 2"
   shows "green_inert_prime_weight chi (green_X q cparam) \<le>
     (1 / 2 + 11 / cparam) * ln (real (green_X q cparam)) + 8 * real cparam + 5"
   using green_paper_odd_inert_conditional[OF assms]

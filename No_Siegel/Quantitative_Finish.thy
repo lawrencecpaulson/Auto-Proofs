@@ -20,9 +20,8 @@ next
     with Suc.IH show ?thesis by (simp add: sum.lessThan_Suc; linarith)
   next
     case False
-    then have "Suc S \<le> k" by simp
-    then have "Suc S * k \<le> k * k" by (rule mult_right_mono) simp
-    then show ?thesis by simp
+    then show ?thesis
+      by (metis mult_le_mono1 not_less_eq_eq trans_le_add1) 
   qed
 qed
 
@@ -110,19 +109,13 @@ proof -
   let ?F = "(\<Sum>r<R. real (r div p))"
   let ?M = "(\<Sum>r<R. \<Sum>s<S. real (min (r div p) (S - 1 - s)))"
   let ?E = "(\<Sum>r<R. (real (r div p))^2)"
-  have "(real (S * (\<Sum>r<R. r div p)) :: real) \<le>
-      real ((\<Sum>r<R. (r div p) * (r div p)) +
-        (\<Sum>r<R. \<Sum>s<S. min (r div p) (S - 1 - s)))"
-    by (rule of_nat_mono[OF green_double_min_sum_bound[where R=R and S=S and p=p]])
-  then have base: "real S * ?F \<le> ?E + ?M"
+  have base: "real S * ?F \<le> ?E + ?M"
+    using of_nat_mono[OF green_double_min_sum_bound]
     by (simp add: power2_eq_square)
   have floor: "?Q \<le> ?F + real R"
     by (rule green_floor_sum_quadratic[OF assms])
   have "real S * (?Q - real R) \<le> real S * ?F"
-  proof (rule mult_left_mono)
-    show "?Q - real R \<le> ?F" using floor by linarith
-    show "0 \<le> real S" by simp
-  qed
+    by (simp add: diff_le_eq floor ordered_comm_semiring_class.comm_mult_left_mono)
   moreover have "?E \<le> real R * (real R / p)^2"
     by (rule green_floor_square_sum_bound[OF assms])
   ultimately show ?thesis using base by linarith
@@ -132,13 +125,13 @@ text \<open>In Green's application, the weight below is \<open>log p\<close> and
   the finite set consists of the inert primes up to \<open>X\<close>.\<close>
 
 definition green_min_mass :: "nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> real" where
-  "green_min_mass R S p = (\<Sum>r<R. \<Sum>s<S. real (min (r div p) (S - 1 - s)))"
+  "green_min_mass R S p \<equiv> (\<Sum>r<R. \<Sum>s<S. real (min (r div p) (S - 1 - s)))"
 
 definition green_floor_main_term :: "nat \<Rightarrow> nat \<Rightarrow> real" where
-  "green_floor_main_term R p = ((real R)^2 - real R) / (2 * real p) - real R"
+  "green_floor_main_term R p \<equiv> ((real R)^2 - real R) / (2 * real p) - real R"
 
 definition green_floor_error :: "nat \<Rightarrow> nat \<Rightarrow> real" where
-  "green_floor_error R p = real R * (real R / p)^2"
+  "green_floor_error R p \<equiv> real R * (real R / p)^2"
 
 lemma green_weighted_min_mass_bound:
   fixes P :: "nat set" and w :: "nat \<Rightarrow> real"
@@ -155,19 +148,17 @@ proof -
   proof -
     have b: "real S * green_floor_main_term R p \<le>
       green_min_mass R S p + green_floor_error R p"
-      using green_double_min_sum_real_bound[OF positive[OF that], where R=R and S=S]
+      using green_double_min_sum_real_bound[OF positive[OF that]]
       by (simp add: green_min_mass_def green_floor_main_term_def green_floor_error_def)
     have "(2 * w p) * (real S * green_floor_main_term R p) \<le>
-      (2 * w p) * (green_min_mass R S p + green_floor_error R p)"
-      by (rule mult_left_mono[OF b]) (use weight[OF that] in simp)
+          (2 * w p) * (green_min_mass R S p + green_floor_error R p)"
+      using b mult_left_mono that weight by auto
     then show ?thesis by (simp add: algebra_simps)
   qed
   have "(\<Sum>p\<in>P. 2 * w p * real S * green_floor_main_term R p) \<le>
-    (\<Sum>p\<in>P. 2 * w p * green_min_mass R S p + 2 * w p * green_floor_error R p)"
-    by (rule sum_mono) (use point in auto)
-  also have "... = (\<Sum>p\<in>P. 2 * w p * green_min_mass R S p) +
-      (\<Sum>p\<in>P. 2 * w p * green_floor_error R p)"
-    by (rule sum.distrib)
+        (\<Sum>p\<in>P. 2 * w p * green_min_mass R S p) +
+        (\<Sum>p\<in>P. 2 * w p * green_floor_error R p)"
+    using point by (metis (mono_tags, lifting) sum.distrib sum_mono)
   also have "... \<le> H + (\<Sum>p\<in>P. 2 * w p * green_floor_error R p)"
     using valuation by simp
   finally show ?thesis .

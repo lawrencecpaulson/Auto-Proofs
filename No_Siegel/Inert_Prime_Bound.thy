@@ -14,7 +14,7 @@ lemma (in green_quadratic_character) green_paper_inert_bound:
     (1 / 2 + 11 / cparam) * ln (real (green_X q cparam)) + 8 * real cparam + 5"
 proof -
   have positive: "1 \<le> green_X q cparam"
-    using green_X_positive[OF char.n, of cparam] by simp
+    using char.n green_X_positive less_eq_Suc_le by force
   show ?thesis
     by (rule green_paper_inert_conditional[OF assms
       green_odd_inert_prime_weight_bound[OF positive]
@@ -54,13 +54,10 @@ corollary (in green_quadratic_character) green_paper_inert_bound_64:
   "green_inert_prime_weight chi (q ^ 64) \<le> 43 * ln (real q) + 517"
 proof -
   have "2 \<le> q" using char.n by linarith
-  have large: "2 * (64::nat) \<le> q ^ (64 div 2)"
-  proof -
-    have upper: "2 ^ 32 \<le> q ^ 32"
-      by (rule power_mono[OF \<open>2 \<le> q\<close>]) simp
-    have "128 \<le> (2::nat) ^ 32" by simp
-    show ?thesis using upper \<open>128 \<le> (2::nat) ^ 32\<close> by (simp; linarith)
-  qed
+  have "2 ^ 32 \<le> q ^ 32"
+    by (rule power_mono[OF \<open>2 \<le> q\<close>]) simp
+  then have large: "2 * (64::nat) \<le> q ^ (64 div 2)"
+    by force
   have "green_inert_prime_weight chi (green_X q 64)
       \<le> (1 / 2 + 11 / real (64::nat)) *
         ln (real (green_X q 64)) + 8 * real (64::nat) + 5"

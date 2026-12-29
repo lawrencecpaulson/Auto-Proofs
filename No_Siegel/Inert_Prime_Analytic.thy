@@ -1,5 +1,5 @@
 theory Inert_Prime_Analytic
-  imports Inert_Prime_Formula "Prime_Number_Theorem.Mertens_Theorems"
+  imports Inert_Prime_Formula "Prime_Number_Theorem.Mertens_Theorems" "HOL-Decision_Procs.Approximation"
 begin
 
 text \<open>Green, Section 6: bounds for the reciprocal-prime, theta,
@@ -59,34 +59,24 @@ proof -
     proof
       fix z assume "z \<in> ?B"
       then obtain p i where z: "z = (p, i)"
-        and "prime p"
-        and "i > 1"
+        and "prime p" "i > 1"
         and le_real: "real (p ^ i) \<le> real (X ^ 2)"
         by (cases z) auto
       have le: "p ^ i \<le> X ^ 2"
         by (rule of_nat_le_iff[THEN iffD1]) (rule le_real)
       have "2 \<le> p" using prime_gt_1_nat[OF \<open>prime p\<close>] by linarith
-      have "i < 2 ^ i" by (rule less_exp)
-      moreover have "2 ^ i \<le> p ^ i"
-        by (rule power_mono[OF \<open>2 \<le> p\<close>]) simp
-      ultimately have "i \<le> X ^ 2" using le by linarith
+      have "i \<le> X ^ 2"
+        using \<open>2 \<le> p\<close> le by (meson le_trans self_le_ge2_pow) 
       moreover have "p \<le> p ^ i"
-      proof -
-        have "p ^ 1 \<le> p ^ i"
-          using \<open>i > 1\<close> \<open>2 \<le> p\<close> by (intro power_increasing) auto
-        then show ?thesis by simp
-      qed
+        using \<open>i > 1\<close> \<open>2 \<le> p\<close>
+        by (metis add_leD2 nat_1_add_1 nat_less_le power_increasing power_one_right)
       ultimately show "z \<in> {..X ^ 2} \<times> {..X ^ 2}"
         using le z by auto
     qed
   qed simp
   have nonneg: "0 \<le> ?f z" if "z \<in> ?B" for z
-  proof -
-    obtain p i where z: "z = (p, i)" by (cases z) auto
-    with that have "prime p" by auto
-    then have "1 < p" by (rule prime_gt_1_nat)
-    then show ?thesis using z by (simp add: divide_nonneg_pos)
-  qed
+    using that prime_ge_1_nat
+    by (cases z) auto
   have reindex: "(\<Sum>z\<in>?A. ?f z) = green_odd_inert_inverse_square_weight chi X"
     unfolding green_odd_inert_inverse_square_weight_def
     by (rule sum.reindex_cong) (auto simp: inj_on_def)
@@ -96,16 +86,7 @@ proof -
   also have "... < 9 / pi ^ 2"
     by (rule mertens_remainder_aux_bound[where x="real (X ^ 2)"])
   also have "... \<le> 2"
-  proof -
-    have "0 < pi ^ 2" using pi_gt3 by simp
-    have "(3::real) ^ 2 \<le> pi ^ 2"
-      by (rule power_mono) (use pi_gt3 in auto)
-    then have "9 \<le> pi ^ 2" by simp
-    also have "... \<le> 2 * pi ^ 2"
-      by simp
-    finally have "9 \<le> 2 * pi ^ 2" .
-    then show ?thesis using \<open>0 < pi ^ 2\<close> by (simp add: divide_le_eq)
-  qed
+    by (approximation 3)
   finally show ?thesis by simp
 qed
 

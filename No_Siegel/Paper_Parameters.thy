@@ -88,9 +88,8 @@ proof -
   have "0 < t" using assms by simp
   have "N * C \<le> R"
     by (simp add: N_def assms)
-  then have "N \<le> J"
+  then show "N \<le> J"
     by (simp add: J_def R_def less_eq_div_iff_mult_less_eq[OF \<open>0 < C\<close>])
-  show "N \<le> J" by (fact \<open>N \<le> J\<close>)
   have "0 < J"
     using \<open>N \<le> J\<close> \<open>0 < t\<close> by (simp add: N_def)
   have "0 < R"

@@ -564,7 +564,8 @@ proof -
     unfolding P_def by (rule roth_aux_polynomial_cast)
   have Pindex: "ereal (real m * (1-\<epsilon>) / 2) \<le>
       roth_index m r (\<lambda>_. a) (replace_coeff of_int P)"
-  proof (simp only: roth_index_ge_iff, intro allI impI)
+    unfolding roth_index_ge_iff
+  proof (intro allI impI)
     fix J
     assume "ereal (roth_weight m r J) < ereal (real m * (1-\<epsilon>) / 2)"
     then have w: "roth_weight m r J < real m * (1-\<epsilon>) / 2"

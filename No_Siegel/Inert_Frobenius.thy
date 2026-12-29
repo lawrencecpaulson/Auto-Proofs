@@ -5,19 +5,14 @@ begin
 text \<open>Green, Section 5: divisibility inside the quadratic integer lattice.\<close>
 
 definition green_quad_divisible :: "nat \<Rightarrow> int \<Rightarrow> complex \<Rightarrow> bool" where
-  "green_quad_divisible p d z \<longleftrightarrow>
+  "green_quad_divisible p d z \<equiv>
     (\<exists>w. green_quadratic_integer d w \<and> z = of_nat p * w)"
 
 lemma green_quad_divisible_add:
   assumes "green_quad_divisible p d z" "green_quad_divisible p d w"
   shows "green_quad_divisible p d (z + w)"
-proof -
-  obtain a b where "green_quadratic_integer d a" "z = of_nat p * a"
-    "green_quadratic_integer d b" "w = of_nat p * b"
-    using assms by (auto simp: green_quad_divisible_def)
-  then show ?thesis unfolding green_quad_divisible_def
-    by (intro exI[of _ "a+b"]) (simp add: green_quadratic_integer_add distrib_left)
-qed
+  using assms unfolding green_quad_divisible_def
+  by (metis distrib_left green_quadratic_integer_add)
 
 lemma green_quad_divisible_minus:
   assumes "green_quad_divisible p d z"
@@ -28,36 +23,23 @@ lemma green_quad_divisible_mult:
   assumes a: "green_quadratic_integer d a"
     and z: "green_quad_divisible p d z"
   shows "green_quad_divisible p d (a * z)"
-proof -
-  obtain b where "green_quadratic_integer d b" "z = of_nat p * b"
-    using z by (auto simp: green_quad_divisible_def)
-  then show ?thesis unfolding green_quad_divisible_def
-    by (intro exI[of _ "a*b"]) (simp add: a green_quadratic_integer_mult mult_ac)
-qed
+  using assms unfolding green_quad_divisible_def
+  by (metis mult.left_commute green_quadratic_integer_mult)
 
 lemma green_quad_divisible_of_int:
   assumes "int p dvd a"
   shows "green_quad_divisible p d (of_int a)"
-proof -
-  obtain k where k: "a = int p * k"
-    using assms by (auto simp: dvd_def)
-  have "green_quadratic_integer d (of_int k)" by simp
-  moreover have "complex_of_int a = of_nat p * of_int k"
-    using k by simp
-  ultimately show ?thesis
-    unfolding green_quad_divisible_def by blast
-qed
+  using assms by (force simp: dvd_def green_quad_divisible_def)
 
-lemma green_quad_divisible_zero [simp]:
-  "green_quad_divisible p d 0"
-  unfolding green_quad_divisible_def by (rule exI[of _ 0]) simp
+lemma green_quad_divisible_zero [simp]: "green_quad_divisible p d 0"
+  unfolding green_quad_divisible_def
+  by force 
 
 lemma green_quad_divisible_sum:
   assumes "finite I"
     and "\<And>i. i \<in> I \<Longrightarrow> green_quad_divisible p d (f i)"
   shows "green_quad_divisible p d (\<Sum>i\<in>I. f i)"
-  using assms by (induction I rule: finite_induct)
-    (auto intro: green_quad_divisible_add)
+  using assms by (induction I rule: finite_induct) (auto intro: green_quad_divisible_add)
 
 lemma green_quad_divisible_prime_binomial:
   assumes "prime p"
@@ -72,15 +54,12 @@ proof -
   proof (rule green_quad_divisible_sum)
     show "finite ?I" by simp
     fix k assume "k \<in> ?I"
-    then have "k \<noteq> 0" and "k < p"
-      by auto
-    have "p dvd (p choose k)"
-      by (rule dvd_choose_prime[OF \<open>k < p\<close> \<open>k \<noteq> 0\<close> _ \<open>prime p\<close>]) (use \<open>0 < p\<close> in simp)
+    then have "p dvd (p choose k)"
+      using \<open>prime p\<close> dvd_choose_prime by auto
     then have coeff: "green_quad_divisible p d (of_nat (p choose k))"
       using green_quad_divisible_of_int[of p "int (p choose k)" d] by simp
     have xy: "green_quadratic_integer d (x ^ k * y ^ (p - k))"
-      by (rule green_quadratic_integer_mult;
-        rule green_quadratic_integer_power; fact x y)
+      using x y green_quadratic_integer_mult green_quadratic_integer_power by presburger
     show "green_quad_divisible p d (?f k)"
       using green_quad_divisible_mult[OF xy coeff] by (simp add: mult_ac)
   qed
@@ -90,9 +69,8 @@ proof -
     using sum.subset_diff[of "{0,p}" "{..p}" ?f] by auto
   moreover have "(\<Sum>k\<in>{0,p}. ?f k) = x ^ p + y ^ p"
     using \<open>0 < p\<close> by (simp add: insert_commute)
-  ultimately have eq: "(x + y) ^ p - x ^ p - y ^ p = (\<Sum>k\<in>?I. ?f k)"
-    by (simp add: algebra_simps)
-  show ?thesis using mid by (simp only: eq)
+  ultimately show ?thesis
+    using binomial_ring mid by (simp add: algebra_simps)
 qed
 
 lemma green_quad_divisible_nat_fermat:
@@ -143,33 +121,22 @@ proof -
   qed
   have "int p dvd d ^ ?h + 1"
     using inert_odd_prime_euler assms by (simp add: cong_iff_dvd_diff)
-  then obtain k :: int where k: "d ^ ?h + 1 = int p * k"
-    by (auto simp: dvd_def)
-  have coeff: "complex_of_int (d ^ ?h) + 1 = of_nat p * of_int k"
-  proof -
-    have "complex_of_int (d ^ ?h + 1) = of_int (int p * k)"
-      by (simp only: k)
-    then show ?thesis by simp
-  qed
+  then obtain k :: int where k: "complex_of_int (d ^ ?h + 1) = of_int (int p * k)"
+    by (metis dvd_mult_div_cancel)
+  then have coeff: "complex_of_int (d ^ ?h) + 1 = of_nat p * of_int k"
+    by simp
   have "green_quadratic_integer d (of_int k * cpx_sqrt d)"
-    by (rule green_quadratic_integer_mult; simp)
+    by (simp add: green_quadratic_integer_mult)
   moreover have "cpx_sqrt d ^ p + cpx_sqrt d = of_nat p * (of_int k * cpx_sqrt d)"
-  proof -
-    have "cpx_sqrt d ^ p + cpx_sqrt d = (of_int (d ^ ?h) + 1) * cpx_sqrt d"
-      using sqrtpow by (simp add: algebra_simps)
-    also have "... = of_nat p * (of_int k * cpx_sqrt d)"
-      using coeff by (simp add: algebra_simps)
-    finally show ?thesis .
-  qed
+    using sqrtpow coeff
+    by (metis distrib_left mult.assoc mult.commute mult_numeral_1_right numeral_code(1)) 
   ultimately show ?thesis
     by (auto simp: green_quad_divisible_def)
 qed
 
 lemma (in green_quadratic_character) green_inert_odd_prime_slope_frobenius:
   assumes "prime p" and "odd p" and "chi p = -1"
-  shows "green_quad_divisible p d
-    ((complex_of_nat y * cpx_sqrt d) ^ p +
-      of_nat y * cpx_sqrt d)"
+  shows "green_quad_divisible p d ((y * cpx_sqrt d) ^ p + of_nat y * cpx_sqrt d)"
 proof -
   let ?y = "complex_of_nat y"
   let ?s = "cpx_sqrt d"
@@ -183,16 +150,11 @@ proof -
     by (rule green_quad_divisible_nat_fermat[OF \<open>prime p\<close>])
   have second: "green_quad_divisible p d ((?y ^ p - ?y) * ?s)"
     using fy by (auto simp: mult.commute intro: green_quad_divisible_mult)
-  have eq: "(?y * ?s) ^ p + ?y * ?s =
-    ?y ^ p * (?s ^ p + ?s) - (?y ^ p - ?y) * ?s"
+  have eq: "(?y * ?s) ^ p + ?y * ?s = ?y ^ p * (?s ^ p + ?s) - (?y ^ p - ?y) * ?s"
     by (simp add: algebra_simps)
   have "green_quad_divisible p d (?y ^ p * (?s ^ p + ?s) - (?y ^ p - ?y) * ?s)"
-  proof -
-    have "green_quad_divisible p d
-        (?y ^ p * (?s ^ p + ?s) + - ((?y ^ p - ?y) * ?s))"
-      using second first green_quad_divisible_minus green_quad_divisible_add by blast
-    then show ?thesis by (simp only: diff_conv_add_uminus)
-  qed
+    using first second 
+    by (metis green_quad_divisible_add green_quad_divisible_minus uminus_add_conv_diff)
   then show ?thesis by (simp only: eq)
 qed
 
@@ -206,7 +168,7 @@ proof -
   let ?y = "complex_of_nat y"
   let ?s = "cpx_sqrt d"
   have slope_integer: "green_quadratic_integer d (?y * ?s)"
-    by (rule green_quadratic_integer_mult; simp)
+    by (simp add: green_quadratic_integer_mult)
   have binomial: "green_quad_divisible p d
       ((?x + ?y * ?s) ^ p - ?x ^ p - (?y * ?s) ^ p)"
     by (rule green_quad_divisible_prime_binomial[OF \<open>prime p\<close> _ slope_integer]) simp
@@ -218,11 +180,8 @@ proof -
       ((?x + ?y * ?s) ^ p - ?x ^ p - (?y * ?s) ^ p) +
       (?x ^ p - ?x) + ((?y * ?s) ^ p + ?y * ?s)"
     by (simp add: algebra_simps)
-  have sum1: "green_quad_divisible p d
-      (((?x + ?y * ?s) ^ p - ?x ^ p - (?y * ?s) ^ p) +
-      (?x ^ p - ?x))"
-    by (rule green_quad_divisible_add[OF binomial fx])
-  show ?thesis using sum1 fy eq by (metis green_quad_divisible_add)
+  then show ?thesis
+    using fx fy green_quad_divisible_add local.binomial by presburger
 qed
 
 end

@@ -9,6 +9,7 @@ Lets of tiny theory files (< 15KB) should be avoided by combining closely relate
 Actual Greek letters α, β, γ, ... are preferable to `alpha`, `beta`, `gamma`, excluding only those (notably λ) that are already reserved. In an ε-δ proof, ε is preferable to `eps` or `e`. Recall that Isabelle files must use special character escapes like \<alpha> rather than any Unicode character.
 
 The syntax ¦x¦ is preferable to `abs x`. Ditto for `floor`, `ceiling`, etc.
+Always use \<rat> never Rats, etc. for other number sets. Prefer \<dots> to "...".
 
 The functions `of_nat`, `of_int`, etc., may need a type constraint, but type-constrained variants of some exist; `real N` is always better than `(of_nat N :: real)`; there's also `real_of_nat`, etc.
 
