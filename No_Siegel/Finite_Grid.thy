@@ -7,11 +7,30 @@ text \<open>Green, Section 3 ("The Gram matrix is nonsingular"), paragraph after
   Lemma 3.1: the lattice points must satisfy the zero-counting hypothesis
   (2) of that lemma. We derive it from the AFP Schwartz-Zippel bound.\<close>
 
-lemma finite_grid_zeros_functions:
-  fixes P :: "'a::idom mpoly"
+definition pair_coordinates :: "'a::zero \<times> 'a \<Rightarrow> nat \<Rightarrow> 'a" where
+  "pair_coordinates z i = (if i = 0 then fst z else if i = 1 then snd z else 0)"
+
+definition pair_eval :: "'a::comm_semiring_1 mpoly \<Rightarrow> 'a \<times> 'a \<Rightarrow> 'a" where
+  "pair_eval P z = insertion (pair_coordinates z) P"
+
+lemma pair_coordinates_bij:
+  "bij_betw pair_coordinates (S \<times> S) (PiE_dflt {0::nat, 1} 0 (\<lambda>_. S))"
+  by (rule bij_betw_byWitness[where f'="\<lambda>f. (f 0, f 1)"])
+     (auto simp: pair_coordinates_def PiE_dflt_def fun_eq_iff)
+
+lemma card_Collect_bij_betw:
+  assumes "bij_betw f A B"
+  shows "card {x\<in>A. P (f x)} = card {y\<in>B. P y}"
+  by (rule bij_betw_same_card, rule bij_betw_Collect[OF assms]) simp
+
+context
+  fixes P :: "'a::idom mpoly" and S :: "'a set" and d :: nat
   assumes S: "finite S" "S \<noteq> {}"
-    and "P \<noteq> 0" "vars P \<subseteq> {0, 1}" "total_degree P \<le> d"
-  shows "card {f \<in> PiE_dflt {0::nat, 1} 0 (\<lambda>_. S). insertion f P = 0} \<le> d * card S"
+    and poly: "P \<noteq> 0" "vars P \<subseteq> {0, 1}" "total_degree P \<le> d"
+begin
+
+lemma finite_grid_zeros_functions:
+  "card {f \<in> PiE_dflt {0::nat, 1} 0 (\<lambda>_. S). insertion f P = 0} \<le> d * card S"
 proof -
   let ?T = "PiE_dflt {0::nat, 1} 0 (\<lambda>_. S)"
   let ?E = "{f \<in> ?T. insertion f P = 0}"
@@ -20,7 +39,7 @@ proof -
   have prob_bound:
     "measure_pmf.prob (Pi_pmf {0::nat, 1} 0 (\<lambda>_. pmf_of_set S))
        {f. insertion f P = 0} \<le> real d / card S"
-    by (rule schwartz_zippel) (use assms in auto)
+    by (rule schwartz_zippel) (use S poly in auto)
   have "finite ?T" "?T \<noteq> {}"
     using S by auto
   have "measure_pmf.prob (Pi_pmf {0::nat, 1} 0 (\<lambda>_. pmf_of_set S))
@@ -35,63 +54,27 @@ proof -
   then show ?thesis by (rule of_nat_le_iff[THEN iffD1])
 qed
 
-(*FIXME: too much repetition, and is the same proof below? See the similar FIXME below*)
 lemma finite_grid_zeros_pairs:
-  fixes P :: "'a::idom mpoly"
-  assumes "finite S" "S \<noteq> {}"
-    and "P \<noteq> 0" "vars P \<subseteq> {0, 1}" "total_degree P \<le> d"
-  shows "card {(x, y) \<in> S \<times> S.
-      insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}
-    \<le> d * card S"
-proof -
-  let ?T = "PiE_dflt {0::nat, 1} 0 (\<lambda>_. S)"
-  let ?E = "{f \<in> ?T. insertion f P = 0}"
-  let ?h = "\<lambda>f. (f 0, f (Suc 0))"
-  have canonical: "f = (\<lambda>i. if i = 0 then f 0 else if i = 1 then f (Suc 0) else 0)"
-    if "f \<in> ?T" for f
-    using that by (auto simp: PiE_dflt_def fun_eq_iff)
-  have "inj_on ?h ?E"
-  proof (rule inj_on_inverseI[where g="\<lambda>(x,y) i. if i = 0 then x else if i = 1 then y else 0"])
-    fix f assume "f \<in> ?E"
-    then have "f \<in> ?T" by simp
-    from canonical[OF this, symmetric] show
-      "(\<lambda>(x,y) i. if i = 0 then x else if i = 1 then y else 0) (?h f) = f" by simp
-  qed
-  have image: "?h ` ?E = {(x, y) \<in> S \<times> S.
-      insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}"
-  proof (intro equalityI subsetI)
-    fix p
-    assume "p \<in> ?h ` ?E"
-    then obtain f where f: "f \<in> ?E" "p = ?h f" by auto
-    show "p \<in> {(x, y) \<in> S \<times> S.
-        insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}"
-      using canonical f by (simp add: PiE_dflt_def)
-  next
-    fix p
-    assume p: "p \<in> {(x, y) \<in> S \<times> S.
-        insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}"
-    obtain x y where xy: "p = (x, y)" by (cases p) auto
-    let ?f = "\<lambda>i. if i = 0 then x else if i = 1 then y else 0"
-    have "p = ?h ?f" by (simp add: xy)
-    moreover have "?f \<in> ?E" using p xy by (auto simp: PiE_dflt_def)
-    ultimately show "p \<in> ?h ` ?E"
-      by (rule image_eqI)
-  qed
-  have "card {(x, y) \<in> S \<times> S.
-      insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) P = 0}
-      = card (?h ` ?E)"
-    by (simp only: image)
-  also have "... = card ?E"
-    by (rule card_image[OF \<open>inj_on ?h ?E\<close>])
-  also have "... \<le> d * card S"
-    by (rule finite_grid_zeros_functions[OF assms])
-  finally show ?thesis .
-qed
+  "card {z \<in> S \<times> S. pair_eval P z = 0} \<le> d * card S"
+  unfolding pair_eval_def
+  by (subst card_Collect_bij_betw[OF pair_coordinates_bij, where P="\<lambda>f. insertion f P = 0"])
+     (rule finite_grid_zeros_functions)
+
+end
+
+definition diagonal_point :: "complex \<Rightarrow> complex \<times> complex \<Rightarrow> complex \<times> complex" where
+  "diagonal_point a p \<equiv> (fst p + a * snd p, fst p - a * snd p)"
+
+definition diagonal_grid :: "complex \<Rightarrow> complex set \<Rightarrow> (complex \<times> complex) set" where
+  "diagonal_grid a S \<equiv> diagonal_point a ` (S \<times> S)"
+
+lemma diagonal_point_eq: "diagonal_point a = (\<lambda>(x,y). (x+a*y,x-a*y))"
+  by (auto simp: diagonal_point_def split: prod.splits)
 
 lemma linear_coordinates_inj:
   fixes a :: complex
   assumes "a \<noteq> 0"
-  shows "inj (\<lambda>(x, y). (x + a * y, x - a * y))"
+  shows "inj (diagonal_point a)"
 proof -
   have *: "x = u" if e1: "x + a * y = u + a * v"
     and e2: "x - a * y = u - a * v" for x y u v
@@ -105,9 +88,15 @@ proof -
     finally show ?thesis by simp
   qed
   show ?thesis
-    unfolding inj_on_def using assms
-    by (auto  split: prod.splits dest: *)
+    unfolding diagonal_point_eq inj_on_def using assms
+    by (auto split: prod.splits dest: *)
 qed
+
+lemma diagonal_grid_bij:
+  assumes "a \<noteq> 0"
+  shows "bij_betw (diagonal_point a) (S \<times> S) (diagonal_grid a S)"
+  unfolding diagonal_grid_def
+  by (intro inj_on_imp_bij_betw inj_on_subset[OF linear_coordinates_inj[OF assms]]) simp
 
 lemma mpoly_subst_power:
   "poly_subst f (p ^ n) = (poly_subst f (p::'a::comm_semiring_1 mpoly)) ^ n"
@@ -222,64 +211,40 @@ lemma diagonal_pullback_vars:
   shows "vars (poly_subst (diagonal_subst a) P) \<subseteq> {0,1}"
   using assms vars_poly_subst[of "diagonal_subst a" P] diagonal_subst_vars by blast
 
+lemma pair_eval_diagonal_subst:
+  "pair_eval (poly_subst (diagonal_subst a) P) z = pair_eval P (diagonal_point a z)"
+  unfolding pair_eval_def diagonal_subst_eval
+  by (rule arg_cong[where f="\<lambda>g. insertion g P"])
+     (auto simp: fun_eq_iff pair_coordinates_def diagonal_point_def)
+
+context
+  fixes S :: "complex set" and a :: complex and P :: "complex mpoly" and d :: nat
+  assumes grid: "finite S" "S \<noteq> {}" and slope: "a \<noteq> 0"
+    and poly: "P \<noteq> 0" "vars P \<subseteq> {0,1}" "total_degree P \<le> d"
+begin
+
 lemma diagonal_grid_zeros:
-  fixes P :: "complex mpoly"
-  assumes S: "finite S" "S \<noteq> {}"
-    and "a \<noteq> 0"
-    and "P \<noteq> 0" and vars: "vars P \<subseteq> {0,1}" and degree: "total_degree P \<le> d"
-  shows "card {(x,y) \<in> S \<times> S.
-      insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P = 0}
-    \<le> d * card S"
+  "card {z \<in> S \<times> S. pair_eval P (diagonal_point a z) = 0} \<le> d * card S"
 proof -
   let ?Q = "poly_subst (diagonal_subst a) P"
-  have Q: "?Q \<noteq> 0" "vars ?Q \<subseteq> {0,1}" "total_degree ?Q \<le> d"
-    using diagonal_subst_nonzero[OF \<open>a \<noteq> 0\<close> \<open>P \<noteq> 0\<close>] diagonal_pullback_vars[OF vars]
-      mpoly_subst_linear_degree[where f="diagonal_subst a" and P=P]
-      diagonal_subst_degree degree by auto
-  have eval: "insertion (\<lambda>i. if i = 0 then x else if i = 1 then y else 0) ?Q =
-    insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P"
-    for x y
-    unfolding diagonal_subst_eval
-    by (rule arg_cong[where f="\<lambda>g. insertion g P"])
-       (auto split: if_splits)
-  show ?thesis using finite_grid_zeros_pairs[OF S Q] by (simp only: eval)
+  have "total_degree ?Q \<le> total_degree P"
+    by (rule mpoly_subst_linear_degree) (rule diagonal_subst_degree)
+  also have "\<dots> \<le> d" by (rule poly(3))
+  finally have "total_degree ?Q \<le> d" .
+  from finite_grid_zeros_pairs[OF grid diagonal_subst_nonzero[OF slope poly(1)]
+      diagonal_pullback_vars[OF poly(2)] this]
+  show ?thesis by (simp only: pair_eval_diagonal_subst)
 qed
 
 lemma diagonal_grid_point_zeros:
-  fixes P :: "complex mpoly"
-  assumes "finite S" "S \<noteq> {}"
-    and "a \<noteq> 0"
-    and "P \<noteq> 0" "vars P \<subseteq> {0,1}" "total_degree P \<le> d"
-  shows "card {p \<in> (\<lambda>(x,y). (x+a*y,x-a*y)) ` (S \<times> S).
-    insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}
-    \<le> d * card S" (*FIXME: too much repetition of this*)
+  "card {z \<in> diagonal_grid a S. pair_eval P z = 0} \<le> d * card S"
 proof -
-  let ?E = "{(x,y) \<in> S \<times> S.
-    insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P = 0}"
-  let ?h = "\<lambda>(x,y). (x+a*y,x-a*y)"
-  have "inj_on ?h UNIV"
-    using linear_coordinates_inj[OF \<open>a \<noteq> 0\<close>] unfolding inj_def .
-  have "inj_on ?h ?E"
-    by (rule inj_on_subset[OF \<open>inj_on ?h UNIV\<close>]) simp
-  have eval_h: "insertion (\<lambda>i. if i = 0 then fst (?h (x,y))
-      else if i = 1 then snd (?h (x,y)) else 0) P =
-      insertion (\<lambda>i. if i = 0 then x+a*y else if i = 1 then x-a*y else 0) P"
-    for x y
-    by (rule arg_cong[where f="\<lambda>g. insertion g P"], rule ext) simp
-  have E': "?E = {q \<in> S \<times> S.
-    insertion (\<lambda>i. if i = 0 then fst (?h q) else if i = 1 then snd (?h q) else 0) P = 0}"
-    using eval_h by auto
-  have image: "?h ` ?E = {p \<in> ?h ` (S \<times> S).
-    insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}"
-    by (subst E') blast
-  have "card {p \<in> ?h ` (S \<times> S).
-    insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}
-    = card (?h ` ?E)"
-    by (simp only: image)
-  also have "... = card ?E" by (rule card_image[OF \<open>inj_on ?h ?E\<close>])
-  also have "... \<le> d * card S" by (rule diagonal_grid_zeros[OF assms])
-  finally show ?thesis .
+  from card_Collect_bij_betw[OF diagonal_grid_bij[OF slope, where S=S],
+      where P="\<lambda>z. pair_eval P z = 0"] diagonal_grid_zeros
+  show ?thesis by simp
 qed
+
+end
 
 definition natural_grid :: "nat \<Rightarrow> complex set" where
   "natural_grid N \<equiv> complex_of_nat ` {..<N}"
@@ -293,55 +258,31 @@ lemma natural_grid_finite: "finite (natural_grid N)"
 lemma natural_grid_nonempty: "natural_grid N \<noteq> {}" if "N > 0"
   using that by (auto simp: natural_grid_def)
 
-lemma natural_diagonal_grid_zeros:
-  fixes P :: "complex mpoly"
-  assumes "N > 0" and "N \<le> J" and "a \<noteq> 0"
-    and P: "P \<noteq> 0" "vars P \<subseteq> {0,1}"
-  shows "card {p \<in> (\<lambda>(x,y). (x+a*y,x-a*y)) ` (natural_grid N \<times> natural_grid N).
-    insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}
-    \<le> J * total_degree P"
-proof -
-  have "card {p \<in> (\<lambda>(x,y). (x+a*y,x-a*y)) ` (natural_grid N \<times> natural_grid N).
-    insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P = 0}
-    \<le> total_degree P * N"
-    using diagonal_grid_point_zeros[OF natural_grid_finite natural_grid_nonempty[OF \<open>N > 0\<close>]
-      \<open>a \<noteq> 0\<close> P le_refl]
-    by (simp add: natural_grid_card)
-  also have "... \<le> J * total_degree P"
-    using \<open>N \<le> J\<close> by (simp add: mult.commute mult_le_mono2)
-  finally show ?thesis .
-qed
-
-definition pair_eval :: "'a::comm_semiring_1 mpoly \<Rightarrow> 'a \<times> 'a \<Rightarrow> 'a" where
-  "pair_eval P p \<equiv> insertion (\<lambda>i. if i = 0 then fst p else if i = 1 then snd p else 0) P"
-
-definition diagonal_point :: "complex \<Rightarrow> complex \<times> complex \<Rightarrow> complex \<times> complex" where
-  "diagonal_point a p \<equiv> (fst p + a * snd p, fst p - a * snd p)"
-
-definition diagonal_grid :: "complex \<Rightarrow> complex set \<Rightarrow> (complex \<times> complex) set" where
-  "diagonal_grid a S \<equiv> diagonal_point a ` (S \<times> S)"
-
-lemma diagonal_point_eq: "diagonal_point a = (\<lambda>(x,y). (x+a*y,x-a*y))"
-  by (auto simp: diagonal_point_def split: prod.splits)
-
 lemma natural_diagonal_grid_bound:
   fixes P :: "complex mpoly"
   assumes "N > 0" and "N \<le> J" and "a \<noteq> 0"
     and "P \<noteq> 0" "vars P \<subseteq> {0,1}"
-  shows "card {p \<in> diagonal_grid a (natural_grid N). pair_eval P p = 0} \<le>
-    J * total_degree P"
-  using natural_diagonal_grid_zeros[OF assms]
-  by (simp add: diagonal_grid_def diagonal_point_eq pair_eval_def)
+  shows "card {p \<in> diagonal_grid a (natural_grid N). pair_eval P p = 0} \<le> J * total_degree P"
+    (is "?count \<le> _")
+proof -
+  have "?count \<le> total_degree P * N"
+    using diagonal_grid_point_zeros[OF natural_grid_finite natural_grid_nonempty[OF \<open>N > 0\<close>]
+      \<open>a \<noteq> 0\<close> \<open>P \<noteq> 0\<close> \<open>vars P \<subseteq> {0,1}\<close> le_refl]
+    by (simp add: natural_grid_card)
+  also have "\<dots> \<le> J * total_degree P"
+    using \<open>N \<le> J\<close> by (simp add: mult.commute mult_le_mono2)
+  finally show ?thesis .
+qed
 
 lemma irrational_mult_rational_eq_imp_zero:
   fixes a x y :: complex
-  assumes "a * y = x" "a \<notin> Rats" "x \<in> Rats" "y \<in> Rats"
+  assumes "a * y = x" "a \<notin> \<rat>" "x \<in> \<rat>" "y \<in> \<rat>"
   shows "y = 0"
   using assms by (metis Rats_divide nonzero_eq_divide_eq)
 
 lemma diagonal_second_inj_on_rational_grid:
   fixes a :: complex
-  assumes "S \<subseteq> Rats" and "a \<notin> Rats"
+  assumes "S \<subseteq> \<rat>" and "a \<notin> \<rat>"
   shows "inj_on (\<lambda>p. snd (diagonal_point a p)) (S \<times> S)"
 proof (rule inj_onI)
   fix p q
@@ -350,14 +291,14 @@ proof (rule inj_onI)
   have "a * (snd p - snd q) = fst p - fst q"
     using eq by (simp add: diagonal_point_def case_prod_beta algebra_simps)
   then have "snd p - snd q = 0"
-    by (rule irrational_mult_rational_eq_imp_zero[OF _ \<open>a \<notin> Rats\<close>])
-      (use p q \<open>S \<subseteq> Rats\<close> in \<open>auto intro!: Rats_diff\<close>)
+    by (rule irrational_mult_rational_eq_imp_zero[OF _ \<open>a \<notin> \<rat>\<close>])
+      (use p q \<open>S \<subseteq> \<rat>\<close> in \<open>auto intro!: Rats_diff\<close>)
   with eq show "p = q" by (cases p; cases q) (simp add: diagonal_point_def)
 qed
 
 lemma natural_diagonal_second_distinct:
   fixes a :: complex
-  assumes "a \<notin> Rats"
+  assumes "a \<notin> \<rat>"
   shows "inj_on (\<lambda>p. snd (diagonal_point a p))
     (natural_grid N \<times> natural_grid N)"
   by (simp add: assms diagonal_second_inj_on_rational_grid image_subsetI 
@@ -365,27 +306,16 @@ lemma natural_diagonal_second_distinct:
 
 lemma diagonal_grid_second_distinct:
   fixes a :: complex
-  assumes "S \<subseteq> Rats" and "a \<notin> Rats"
+  assumes "S \<subseteq> \<rat>" and "a \<notin> \<rat>"
   shows "inj_on snd (diagonal_grid a S)"
-proof (rule inj_onI)
-  fix p q
-  assume p: "p \<in> diagonal_grid a S" and q: "q \<in> diagonal_grid a S"
-    and "snd p = snd q"
-  obtain u v where u: "u \<in> S \<times> S" "p = diagonal_point a u"
-      and v: "v \<in> S \<times> S" "q = diagonal_point a v"
-    using p q by (auto simp: diagonal_grid_def)
-  have "u = v"
-    using diagonal_second_inj_on_rational_grid[OF assms]
-      u v \<open>snd p = snd q\<close> by (auto simp: inj_on_def)
-  then show "p = q" using u v by simp
-qed
+  unfolding diagonal_grid_def
+  by (rule inj_on_imageI) (simp add: comp_def diagonal_second_inj_on_rational_grid[OF assms])
 
 lemma natural_diagonal_grid_second_distinct:
   fixes a :: complex
-  assumes "a \<notin> Rats"
+  assumes "a \<notin> \<rat>"
   shows "inj_on snd (diagonal_grid a (natural_grid N))"
   unfolding natural_grid_def
   by (simp add: assms diagonal_grid_second_distinct image_subset_iff)
-
 
 end

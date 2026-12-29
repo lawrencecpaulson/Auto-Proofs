@@ -29,46 +29,34 @@ proof -
   finally show ?thesis .
 qed
 
+definition green_row_combination ::
+  "int mat \<Rightarrow> nat \<Rightarrow> (nat \<Rightarrow> 'i \<Rightarrow> int \<times> int) \<Rightarrow> nat \<Rightarrow> 'i \<Rightarrow> int \<times> int" where
+  "green_row_combination U n f a t =
+    ((\<Sum>c<n. U $$ (a,c) * fst (f c t)), (\<Sum>c<n. U $$ (a,c) * snd (f c t)))"
+
 lemma green_gram_entry_linear_transform:
   fixes U :: "int mat"
     and f f' :: "nat \<Rightarrow> 'i \<Rightarrow> int \<times> int"
-  assumes fst_a: "\<And>t. t \<in> I \<Longrightarrow> fst (f' a t) = (\<Sum>c<n. U $$ (a,c) * fst (f c t))"
-    and snd_a: "\<And>t. t \<in> I \<Longrightarrow> snd (f' a t) = (\<Sum>c<n. U $$ (a,c) * snd (f c t))"
-    and fst_b: "\<And>t. t \<in> I \<Longrightarrow> fst (f' b t) = (\<Sum>e<n. U $$ (b,e) * fst (f e t))"
-    and snd_b: "\<And>t. t \<in> I \<Longrightarrow> snd (f' b t) = (\<Sum>e<n. U $$ (b,e) * snd (f e t))"
+  assumes row_a: "\<And>t. t \<in> I \<Longrightarrow> f' a t = green_row_combination U n f a t"
+    and row_b: "\<And>t. t \<in> I \<Longrightarrow> f' b t = green_row_combination U n f b t"
   shows "green_gram_entry d I f' a b =
-    (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * green_gram_entry d I f c e)" (is "?lhs = _")
+    (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * green_gram_entry d I f c e)"
 proof -
-  have coordinate:
-    "(\<Sum>t\<in>I. q (f' a t) * q (f' b t)) =
-      (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * (\<Sum>t\<in>I. q (f c t) * q (f e t)))"
-    if "\<And>t. t \<in> I \<Longrightarrow> q (f' a t) = (\<Sum>c<n. U $$ (a,c) * q (f c t))"
-      and "\<And>t. t \<in> I \<Longrightarrow> q (f' b t) = (\<Sum>e<n. U $$ (b,e) * q (f e t))"
-    for q :: "int \<times> int \<Rightarrow> int"
-    using that by (simp add: green_bilinear_double_sum)
-  have xx: "(\<Sum>t\<in>I. fst (f' a t) * fst (f' b t)) =
-    (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * (\<Sum>t\<in>I. fst (f c t) * fst (f e t)))"
-    by (rule coordinate[OF fst_a fst_b])
-  have yy: "(\<Sum>t\<in>I. snd (f' a t) * snd (f' b t)) =
-    (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * (\<Sum>t\<in>I. snd (f c t) * snd (f e t)))"
-    by (rule coordinate[OF snd_a snd_b])
-  have entry: "green_gram_entry d I f c e =
-      2 * ((\<Sum>t\<in>I. fst (f c t) * fst (f e t)) +
-        \<bar>d\<bar> * (\<Sum>t\<in>I. snd (f c t) * snd (f e t)))"
-    for c e
-    by (simp add: green_gram_entry_def green_quad_coeff_pair_def
-      sum.distrib sum_distrib_left algebra_simps)
-  have entry': "?lhs =
-      2 * ((\<Sum>t\<in>I. fst (f' a t) * fst (f' b t)) +
-        \<bar>d\<bar> * (\<Sum>t\<in>I. snd (f' a t) * snd (f' b t)))"
-    by (simp add: green_gram_entry_def green_quad_coeff_pair_def
-      sum.distrib sum_distrib_left algebra_simps)
-  show ?thesis
-    unfolding entry' xx yy
-    by (simp add: entry sum.distrib sum_distrib_left algebra_simps)
+  have coordinate: "(\<Sum>t\<in>I. q (f' a t) * q (f' b t)) =
+    (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * (\<Sum>t\<in>I. q (f c t) * q (f e t)))"
+    if "q = fst \<or> q = snd" for q :: "int \<times> int \<Rightarrow> int"
+    using that by (auto simp: row_a row_b green_row_combination_def green_bilinear_double_sum
+        cong: sum.cong)
+  have entry: "green_gram_entry d I g i j =
+    2 * ((\<Sum>t\<in>I. fst (g i t) * fst (g j t)) + \<bar>d\<bar> * (\<Sum>t\<in>I. snd (g i t) * snd (g j t)))"
+    for g :: "nat \<Rightarrow> 'i \<Rightarrow> int \<times> int" and i j
+    by (simp add: green_gram_entry_def green_quad_coeff_pair_def sum.distrib sum_distrib_left algebra_simps)
+  show ?thesis unfolding entry
+    by (simp add: coordinate sum.distrib sum_distrib_left algebra_simps)
 qed
 
 lemma green_matrix_mult_entry:
+  includes green_gram_vector_syntax
   fixes A B :: "int mat"
   assumes A: "A \<in> carrier_mat m n"
     and B: "B \<in> carrier_mat n r"
@@ -116,107 +104,57 @@ proof -
   finally show ?thesis .
 qed
 
-(*FIXME: similarities with green_indexed_gram_determinant_congruence; simplify?*)
-lemma green_indexed_gram_matrix_congruence:
-  fixes U :: "int mat"
+context
+  fixes U :: "int mat" and n :: nat and I :: "'i set"
     and f f' :: "nat \<Rightarrow> 'i \<Rightarrow> int \<times> int"
   assumes U: "U \<in> carrier_mat n n"
-    and fst: "\<And>a t. a < n \<Longrightarrow> t \<in> I \<Longrightarrow>
-      fst (f' a t) = (\<Sum>c<n. U $$ (a,c) * fst (f c t))"
-    and snd: "\<And>a t. a < n \<Longrightarrow> t \<in> I \<Longrightarrow>
-      snd (f' a t) = (\<Sum>c<n. U $$ (a,c) * snd (f c t))"
-  shows "green_gram_matrix d I f' [0..<n] =
-    U * green_gram_matrix d I f [0..<n] * transpose_mat U" (is "?lhs = _")
+    and rows: "\<And>a t. a < n \<Longrightarrow> t \<in> I \<Longrightarrow> f' a t = green_row_combination U n f a t"
+begin
+
+lemma green_indexed_gram_matrix_congruence:
+  "green_gram_matrix d I f' [0..<n] =
+    U * green_gram_matrix d I f [0..<n] * transpose_mat U" (is "?lhs = ?rhs")
 proof -
   let ?G = "green_gram_matrix d I f [0..<n]"
-  let ?G' = "?lhs"
-  have "?G \<in> carrier_mat (length [0..<n]) (length [0..<n])"
-    by (rule green_gram_matrix_carrier)
-  then have G: "?G \<in> carrier_mat n n"
-    by (simp only: length_upt diff_zero)
-  have G': "?G' \<in> carrier_mat n n"
-    by (metis length_upt diff_zero green_gram_matrix_carrier)
-  have "U * ?G \<in> carrier_mat n n" using U G by simp
-  moreover have "transpose_mat U \<in> carrier_mat n n" using U by simp
-  ultimately have rhs: "U * ?G * transpose_mat U \<in> carrier_mat n n"
-    by simp
+  have G: "?G \<in> carrier_mat n n" and G': "?lhs \<in> carrier_mat n n"
+    by (simp_all add: green_gram_matrix_def)
+  have rhs: "?rhs \<in> carrier_mat n n" using U G by simp
   show ?thesis
   proof (rule eq_matI)
     fix a b
-    assume a: "a < dim_row (U * ?G * transpose_mat U)"
-      and b: "b < dim_col (U * ?G * transpose_mat U)"
-    have an: "a < n" and bn: "b < n"
-      using a b rhs unfolding carrier_mat_def by auto
-    have "?G' $$ (a,b) = green_gram_entry d I f' a b"
-      using an bn by (simp add: green_gram_matrix_entry)
-    also have "... =
-      (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * green_gram_entry d I f c e)"
-      by (rule green_gram_entry_linear_transform)
-        (use fst[OF an] snd[OF an] fst[OF bn] snd[OF bn] in auto)
-    also have "... = (U * ?G * transpose_mat U) $$ (a,b)"
-      unfolding green_matrix_congruence_entry[OF U G an bn]
+    assume "a < dim_row ?rhs" "b < dim_col ?rhs"
+    then have ab: "a < n" "b < n" by (simp_all only: carrier_matD[OF rhs])
+    then have "?lhs $$ (a,b) = green_gram_entry d I f' a b"
+      by (simp add: green_gram_matrix_entry)
+    also have "\<dots> = (\<Sum>c<n. \<Sum>e<n. U $$ (a,c) * U $$ (b,e) * green_gram_entry d I f c e)"
+      by (rule green_gram_entry_linear_transform[OF rows[OF ab(1)] rows[OF ab(2)]])
+    also have "\<dots> = ?rhs $$ (a,b)"
+      unfolding green_matrix_congruence_entry[OF U G ab]
       by (intro sum.cong; simp add: green_gram_matrix_entry)
-    finally show "?G' $$ (a,b) = (U * ?G * transpose_mat U) $$ (a,b)" .
-  qed (use G' rhs carrier_mat_def in auto)
+    finally show "?lhs $$ (a,b) = ?rhs $$ (a,b)" .
+  qed (simp_all only: carrier_matD[OF G'] carrier_matD[OF rhs])
 qed
 
 lemma green_indexed_gram_determinant_congruence:
-  fixes U :: "int mat"
-    and f f' :: "nat \<Rightarrow> 'i \<Rightarrow> int \<times> int"
-  assumes U: "U \<in> carrier_mat n n"
-    and fst: "\<And>a t. a < n \<Longrightarrow> t \<in> I \<Longrightarrow>
-      fst (f' a t) = (\<Sum>c<n. U $$ (a,c) * fst (f c t))"
-    and snd: "\<And>a t. a < n \<Longrightarrow> t \<in> I \<Longrightarrow>
-      snd (f' a t) = (\<Sum>c<n. U $$ (a,c) * snd (f c t))"
-    and "det U = 1"
-  shows "green_gram_determinant d I f' [0..<n] =
-    green_gram_determinant d I f [0..<n]" (is "?lhs = _")
+  assumes "det U = 1"
+  shows "green_gram_determinant d I f' [0..<n] = green_gram_determinant d I f [0..<n]"
 proof -
   let ?G = "green_gram_matrix d I f [0..<n]"
-  have G: "?G \<in> carrier_mat n n"
-    by (metis green_gram_matrix_carrier length_map length_replicate map_replicate_trivial)
-  have UT: "transpose_mat U \<in> carrier_mat n n" using U by simp
-  have UG: "U*?G \<in> carrier_mat n n" using U G by simp
-  have "?lhs = det (U*?G*transpose_mat U)"
-    by (simp add: green_gram_determinant_def
-      green_indexed_gram_matrix_congruence[OF U fst snd])
-  also have "... = det U * det ?G * det (transpose_mat U)"
-    by (simp only: Determinant.det_mult[OF UG UT] Determinant.det_mult[OF U G])
-  also have "... = det ?G"
-    by (simp add: Determinant.det_transpose[OF U] \<open>det U = 1\<close>)
-  finally show ?thesis by (simp add: green_gram_determinant_def)
+  have G: "?G \<in> carrier_mat n n" by (simp add: green_gram_matrix_def)
+  have UT: "transpose_mat U \<in> carrier_mat n n" and UG: "U * ?G \<in> carrier_mat n n"
+    using U G by simp_all
+  show ?thesis
+    unfolding green_gram_determinant_def green_indexed_gram_matrix_congruence
+    by (simp only: Determinant.det_mult[OF UG UT] Determinant.det_mult[OF U G]
+        Determinant.det_transpose[OF U] assms mult_1_left mult_1_right)
 qed
+
+end
 
 lemma green_gram_matrix_reindex_nth:
   "green_gram_matrix d I (\<lambda>a t. f (ks ! a) t) [0..<length ks] =
     green_gram_matrix d I f ks"
-proof (rule eq_matI)
-  fix a b
-  assume a: "a < dim_row (green_gram_matrix d I f ks)"
-    and b: "b < dim_col (green_gram_matrix d I f ks)"
-  have al: "a < length ks" and bl: "b < length ks"
-    using a b by (auto simp: green_gram_matrix_def)
-  have al': "a < length [0..<length ks]" using al by simp
-  have bl': "b < length [0..<length ks]" using bl by simp
-  have "green_gram_matrix d I (\<lambda>a t. f (ks ! a) t)
-      [0..<length ks] $$ (a,b) =
-    green_gram_entry d I f (ks ! a) (ks ! b)"
-  proof -
-    have "green_gram_matrix d I (\<lambda>a t. f (ks ! a) t)
-        [0..<length ks] $$ (a,b) =
-      green_gram_entry d I (\<lambda>a t. f (ks ! a) t)
-        ([0..<length ks] ! a) ([0..<length ks] ! b)"
-      by (rule green_gram_matrix_entry[OF al' bl'])
-    with al bl show ?thesis
-      by (simp add: green_gram_entry_def)
-  qed
-  moreover have "green_gram_matrix d I f ks $$ (a,b) =
-    green_gram_entry d I f (ks ! a) (ks ! b)"
-    by (rule green_gram_matrix_entry[OF al bl])
-  ultimately show "green_gram_matrix d I (\<lambda>a t. f (ks ! a) t) [0..<length ks] $$ (a,b) =
-    green_gram_matrix d I f ks $$ (a,b)"
-    by simp
-qed (auto simp: green_gram_matrix_def)
+  by (rule eq_matI) (simp_all add: green_gram_matrix_def green_gram_entry_def)
 
 lemma green_gram_determinant_reindex_nth:
   "green_gram_determinant d I (\<lambda>a t. f (ks ! a) t) [0..<length ks] =

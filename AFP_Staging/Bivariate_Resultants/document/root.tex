@@ -20,6 +20,25 @@ bound on common-root fibres. The derivative-resultant arguments abstract
 Section 3 and Appendix A of Green's note \cite{green}.
 \end{abstract}
 
+\section{Specialisation in one variable}
+
+Every nonzero \(F \in \mathbb{C}[x,y]\) factors as a polynomial in \(y\)
+times a product of irreducible factors of positive \(x\)-degree. For each
+such factor \(G\), the specialisation \(G(x,a)\) is a nonzero polynomial
+for every \(a\in\mathbb{C}\). It has full \(x\)-degree and only simple roots
+outside a set of at most \(2\deg_x(G)\deg_y(G)\) values of \(a\).
+More precisely, write \(R_G(y)=\operatorname{Res}_x(G,\partial G/\partial x)\).
+The theorem \path{first_resultant_multiplicity_irreducible} bounds the
+multiplicity of any root of \(G(x,a)\) by \(1+\operatorname{ord}_a R_G\),
+even when the degree drops at \(a\).
+
+For two polynomials \(F,G\), specialising their resultant amounts to
+evaluating the Sylvester determinant with the original \(x\)-degrees.
+This formula also applies when a leading coefficient vanishes. If the
+resultant is nonzero and \(\deg_x(G)>0\), the number of full-degree fibres
+in which \(F(x,a)\) and \(G(x,a)\) share a root is at most
+\(\deg_x(F)\deg_y(G)+\deg_x(G)\deg_y(F)\).
+
 \input{session}
 
 \begin{thebibliography}{9}

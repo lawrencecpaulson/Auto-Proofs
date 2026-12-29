@@ -16,24 +16,6 @@ session No_Siegel (AFP) = Schwartz_Zippel +
     Bivariate_Resultants
     Primitive_Real_Characters
   theories
-    Finite_Grid
-    Quadratic_Character
-    Row_Independence
-    Paper_Parameters
-    Quadratic_Gram
-    Gram_Determinant
-    Gram_Hadamard
-    Archimedean_Conjugate
-    Archimedean_Log_Bound
-    Inert_Frobenius
-    Inert_Rows
-    Gram_Transformation
-    Inert_Determinant_Transfer
-    Quantitative_Finish
-    Prime_Valuation_Log
-    Inert_Prime_Formula
-    Inert_Prime_Conditional
-    Inert_Prime_Analytic
-    Inert_Prime_Bound
+    No_Siegel
   document_files
     "root.tex"

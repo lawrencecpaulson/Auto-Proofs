@@ -169,19 +169,19 @@ text \<open>Green, Section 4: the two embeddings of a lattice row are
   bounded by the same coordinate estimate.\<close>
 
 lemma green_quad_galois_embed:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_galois d (green_quad_embed d (a,b)) =
     green_quad_embed d (a,-b)"
   by (simp add: green_quad_galois_def green_quad_coeff_embed[OF assms])
 
 lemma green_quad_galois_of_nat:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_galois d (of_nat n) = of_nat n"
   using green_quad_galois_embed[OF assms, of "int n" 0]
   by (simp add: green_quad_embed_def)
 
 lemma green_quad_galois_mult:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and z: "green_quadratic_integer d z"
     and w: "green_quadratic_integer d w"
   shows "green_quad_galois d (z * w) =
@@ -197,7 +197,7 @@ proof -
 qed
 
 lemma green_quad_galois_power:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and z: "green_quadratic_integer d z"
   shows "green_quad_galois d (z ^ n) = green_quad_galois d z ^ n"
 proof (induction n)
@@ -214,7 +214,7 @@ next
 qed
 
 lemma green_quad_galois_diagonal_coordinates:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_galois d
       (fst (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y))) =
       snd (diagonal_point (cpx_sqrt d) (of_nat x, of_nat y))"
@@ -226,7 +226,7 @@ lemma green_quad_galois_diagonal_coordinates:
   by (simp_all add: diagonal_point_def green_quad_embed_def algebra_simps)
 
 lemma green_quad_galois_row_value:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and z: "green_quadratic_integer d (fst p)"
     and w: "green_quadratic_integer d (snd p)"
     and swap: "green_quad_galois d (fst p) = snd p"
@@ -265,7 +265,7 @@ qed
 
 lemma green_quad_coeff_pair_self_bound:
   fixes M::real
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and integral: "green_quadratic_integer d z"
     and "norm z \<le> M"
     and gbound: "norm (green_quad_galois d z) \<le> M"
@@ -290,7 +290,7 @@ proof -
 qed
 
 lemma green_row_coeff_pair_bound:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and z: "green_quadratic_integer d (fst p)"
     and w: "green_quadratic_integer d (snd p)"
     and swap: "green_quad_galois d (fst p) = snd p"

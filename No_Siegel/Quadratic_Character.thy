@@ -11,7 +11,7 @@ text \<open>Green, Sections 2, 3 and 5: the quadratic parameter of the
 lemma cpx_sqrt_nonsquare_irrational:
   fixes d :: int
   assumes "\<not> (\<exists>m::int. d = m\<^sup>2)"
-  shows "cpx_sqrt d \<notin> Rats"
+  shows "cpx_sqrt d \<notin> \<rat>"
 proof (cases "0 \<le> d")
   case True
   have "\<not> is_square (nat d)"
@@ -22,7 +22,7 @@ next
   case False
   have im: "0 < Im (cpx_sqrt d)" using False by (simp add: cpx_sqrt_def)
   show ?thesis
-  proof  (*FIXME always \<rat> never Rats*)
+  proof
     assume "cpx_sqrt d \<in> \<rat>"
     then have "Im (cpx_sqrt d) = 0"
       unfolding Rats_def image_iff
@@ -52,7 +52,7 @@ lemma lattice_slope_norm:
   "norm (cpx_sqrt d) = sqrt (real q)"
   using norm_cpx_sqrt[of d] discriminant_abs by simp
 
-lemma lattice_slope_irrational: "cpx_sqrt d \<notin> Rats"
+lemma lattice_slope_irrational: "cpx_sqrt d \<notin> \<rat>"
   by (rule cpx_sqrt_nonsquare_irrational[OF discriminant_nonsquare])
 
 lemma prime_character_zero_iff:

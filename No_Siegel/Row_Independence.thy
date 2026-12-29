@@ -36,8 +36,8 @@ lemma pair_eval_specialize_second:
   shows "poly (specialize_second (snd z) F) (fst z) = pair_eval F z"
 proof -
   have "insertion (\<lambda>i. if i = 0 then fst z else snd z) F =
-        insertion (\<lambda>i. if i = 0 then fst z else if i = 1 then snd z else 0) F"
-    by (rule insertion_irrelevant_vars) (use assms in \<open>auto simp: bivariate_def\<close>)
+        insertion (pair_coordinates z) F"
+    by (rule insertion_irrelevant_vars) (use assms in \<open>auto simp: bivariate_def pair_coordinates_def\<close>)
   then show ?thesis by (simp add: poly_specialize_second pair_eval_def)
 qed
 

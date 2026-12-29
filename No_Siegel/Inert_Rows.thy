@@ -52,7 +52,7 @@ lemma green_quad_power_divisible_quadratic_integer:
     green_quadratic_integer_power)
 
 lemma green_quad_power_divisible_coeff:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and divisible: "green_quad_power_divisible p h d z"
   obtains a b :: int where
     "green_quad_coeff d z = (int p ^ h * a, int p ^ h * b)"
@@ -69,7 +69,7 @@ proof -
 qed
 
 lemma green_gram_entry_power_divisible:
-  assumes irrational: "cpx_sqrt d \<notin> Rats"
+  assumes irrational: "cpx_sqrt d \<notin> \<rat>"
     and left: "\<And>i. i \<in> I \<Longrightarrow> green_quad_power_divisible p h d
       (green_quad_embed d (f u i))"
     and right: "\<And>i. i \<in> I \<Longrightarrow> green_quad_power_divisible p k d

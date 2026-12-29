@@ -238,7 +238,7 @@ qed
 section \<open>Determinant transfer and valuation\<close>
 
 lemma green_quad_coeff_int_linear:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_coeff d (\<Sum>i\<in>I. of_int (c i) * green_quad_embed d (f i)) =
     ((\<Sum>i\<in>I. c i * fst (f i)), (\<Sum>i\<in>I. c i * snd (f i)))"
 proof -
@@ -308,10 +308,8 @@ lemma (in green_quadratic_character) green_transformed_coeff_matrix_row:
     and "a < R*S"
   shows "green_transformed_row_coeff d p S
       (green_row_order R S ! a) (P,j) =
-    ((\<Sum>b<R*S. green_row_transform_matrix p R S $$ (a,b) *
-        fst (green_row_gram_coeff d (green_row_order R S ! b) (P,j))),
-     (\<Sum>b<R*S. green_row_transform_matrix p R S $$ (a,b) *
-        snd (green_row_gram_coeff d (green_row_order R S ! b) (P,j))))"
+    green_row_combination (green_row_transform_matrix p R S) (R*S)
+      (\<lambda>b. green_row_gram_coeff d (green_row_order R S ! b)) a (P,j)"
 proof -
   let ?k = "green_row_order R S ! a"
   let ?h = "green_inert_h p S ?k"
@@ -342,7 +340,7 @@ proof -
            (fst ?k-p*i,snd ?k+i) (P,j))))"
     using green_transformed_row_coeff_binomial[OF p grid]
     by (metis (no_types, lifting) prod.collapse sum.cong)
-  then show ?thesis using linear[of fst] linear[of snd] by simp
+  then show ?thesis using linear[of fst] linear[of snd] by (simp add: green_row_combination_def)
 qed
 
 lemma (in green_quadratic_character) green_inert_gram_determinant_eq:
@@ -361,10 +359,7 @@ proof -
   have U: "?U \<in> carrier_mat ?n ?n"
     by (rule green_row_transform_matrix_carrier)
   have "det ?U = 1" by (rule green_row_transform_matrix_det[OF \<open>0 < p\<close>])
-  have linear: "fst (?f' a t) =
-      (\<Sum>b<?n. ?U $$ (a,b) * fst (?f b t)) \<and>
-    snd (?f' a t) =
-      (\<Sum>b<?n. ?U $$ (a,b) * snd (?f b t))"
+  have linear: "?f' a t = green_row_combination ?U ?n ?f a t"
     if "a < ?n" and "t \<in> ?I" for a t
   proof -
     have grid: "fst t \<in> green_lattice_grid d N"
@@ -378,8 +373,7 @@ proof -
     using green_gram_determinant_reindex_nth[of d ?I "green_transformed_row_coeff d p S" ?ks]
     by simp
   also have "... = green_gram_determinant d ?I ?f [0..<?n]"
-    by (rule green_indexed_gram_determinant_congruence[OF U _ _ \<open>det ?U = 1\<close>])
-       (use linear in blast)+
+    by (rule green_indexed_gram_determinant_congruence[OF U linear \<open>det ?U = 1\<close>])
   also have "... = green_row_gram_determinant d P J R S"
     using green_gram_determinant_reindex_nth[of d ?I "green_row_gram_coeff d" ?ks]
     by (simp add: green_row_gram_determinant_def)

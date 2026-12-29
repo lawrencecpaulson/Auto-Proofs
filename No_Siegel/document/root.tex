@@ -24,6 +24,18 @@ this entry.
 
 \section{Formal development}
 
+For every even \(C\geq 2\) and every primitive real character \(\chi\)
+of conductor \(q\geq 2C\), the main theorem
+\path{green_primitive_real_inert_bound} in \path{No_Siegel.thy} gives
+\[
+  \sum_{\substack{p\leq q^C\\p\ \mathrm{prime}\\\chi(p)=-1}}
+       \frac{\log p}{p}
+  \;\leq\;
+  \left(\frac12+\frac{11}{C}\right)\log(q^C)+8C+5 .
+\]
+The companion theorem \path{green_primitive_real_inert_bound_64} gives
+the bound \(43\log q+517\) at \(C=64\) for every primitive real character.
+
 \input{session}
 
 \begin{thebibliography}{1}

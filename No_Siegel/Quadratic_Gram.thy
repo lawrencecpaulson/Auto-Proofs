@@ -22,7 +22,7 @@ lemma green_quadratic_integerE:
   using assms by (auto simp: green_quad_embed_def green_quadratic_integer_def)
 
 lemma green_quad_embed_inj:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "inj (green_quad_embed d)"
 proof (rule injI)
   fix p q
@@ -38,7 +38,7 @@ definition green_quad_coeff :: "int \<Rightarrow> complex \<Rightarrow> int \<ti
   "green_quad_coeff d z \<equiv> (SOME p. green_quad_embed d p = z)"
 
 lemma green_quad_coeff_embed:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_coeff d (green_quad_embed d p) = p"
   unfolding green_quad_coeff_def
   by (rule some_equality) (auto dest: injD[OF green_quad_embed_inj[OF assms]])
@@ -59,7 +59,7 @@ definition green_quad_trace_pair :: "int \<Rightarrow> complex \<Rightarrow> com
 
 lemma green_quad_trace_pair_embed:
   fixes p q :: "int \<times> int"
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_trace_pair d (green_quad_embed d p) (green_quad_embed d q) =
     2 * (fst p * fst q + \<bar>d\<bar> * snd p * snd q)"
   by (simp add: green_quad_trace_pair_def green_quad_coeff_pair_def
@@ -78,7 +78,7 @@ definition green_quad_field_trace :: "int \<Rightarrow> complex \<Rightarrow> co
   "green_quad_field_trace d z \<equiv> z + green_quad_galois d z"
 
 lemma green_quad_field_trace_embed:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_quad_field_trace d (green_quad_embed d (a,b)) = of_int (2*a)"
 proof -
   have coeff: "green_quad_coeff d (green_quad_embed d (a,b)) = (a,b)"
@@ -99,7 +99,7 @@ lemma cnj_cpx_sqrt:
   by (simp add: cpx_sqrt_def)
 
 lemma green_quad_trace_pair_as_field_trace:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "of_int (green_quad_trace_pair d
       (green_quad_embed d (a,b)) (green_quad_embed d (c,e))) =
     green_quad_field_trace d
@@ -124,7 +124,7 @@ qed
 
 lemma green_quad_trace_pair_self_pos:
   assumes "d \<noteq> 0"
-    and irrational: "cpx_sqrt d \<notin> Rats"
+    and irrational: "cpx_sqrt d \<notin> \<rat>"
     and nz: "green_quad_embed d (a,b) \<noteq> 0"
   shows "0 < green_quad_trace_pair d
     (green_quad_embed d (a,b)) (green_quad_embed d (a,b))"
@@ -283,14 +283,14 @@ lemma green_gram_entry_sym:
   by (simp add: green_gram_entry_def green_quad_coeff_pair_def ac_simps)
 
 lemma green_gram_entry_trace:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "green_gram_entry d I f k l =
     (\<Sum>i\<in>I. green_quad_trace_pair d
       (green_quad_embed d (f k i)) (green_quad_embed d (f l i)))"
   by (simp add: green_gram_entry_def green_quad_trace_pair_def green_quad_coeff_embed[OF assms])
 
 lemma green_gram_entry_field_trace:
-  assumes "cpx_sqrt d \<notin> Rats"
+  assumes "cpx_sqrt d \<notin> \<rat>"
   shows "of_int (green_gram_entry d I f k l) =
     (\<Sum>i\<in>I. green_quad_field_trace d
       (green_quad_embed d (f k i) *

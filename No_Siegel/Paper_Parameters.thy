@@ -28,20 +28,16 @@ proof -
 qed
 
 lemma natural_diagonal_grid_card:
-  assumes "a \<notin> Rats"
-  shows "card (diagonal_grid a (natural_grid N)) = N * N" (is "?lhs = _")
+  assumes "a \<notin> \<rat>"
+  shows "card (diagonal_grid a (natural_grid N)) = N * N"
 proof -
-  have inj: "inj_on (diagonal_point a) (natural_grid N \<times> natural_grid N)"
-    using natural_diagonal_second_distinct[OF assms] by (auto simp: inj_on_def)
-  have "?lhs = card (natural_grid N \<times> natural_grid N)"
-    unfolding diagonal_grid_def by (rule card_image[OF inj])
-  also have "... = N * N"
-    by (simp add: card_cartesian_product natural_grid_card natural_grid_finite)
-  finally show ?thesis .
+  have "a \<noteq> 0" using assms by auto
+  from bij_betw_same_card[OF diagonal_grid_bij[OF this, where S="natural_grid N"]]
+  show ?thesis by (simp add: card_cartesian_product natural_grid_card)
 qed
 
 lemma natural_diagonal_rows_independent:
-  assumes "0 < N" and "N \<le> J" and irrational: "a \<notin> Rats"
+  assumes "0 < N" and "N \<le> J" and irrational: "a \<notin> \<rat>"
     and dimension: "J * (N * N) > 2 * R * S + J * (R + S)"
     and relation:
       "green_row_relation (diagonal_grid a (natural_grid N)) J R S c"

@@ -3,8 +3,14 @@ theory Gram_Determinant
     Smith_Normal_Form.Cauchy_Binet
 begin
 
-(*FIXME eliminate syntactic ambiguities caused by e.g. Formal_Power_Series.fps.fps_nth
-by suppressing infix status for $ via no_notation*)
+text \<open>Here the component index and scalar product are those of the
+  vectors used by the Jordan Normal Form library.\<close>
+bundle green_gram_vector_syntax
+begin
+no_notation fps_nth (infixl \<open>$\<close> 75)
+  and Finite_Cartesian_Product.vec_nth (infixl \<open>$\<close> 90)
+  and inner (infix \<open>\<bullet>\<close> 70)
+end
 
 text \<open>The finite integer Gram matrix uses Green's derivative rows; the real
   feature vectors give its two quadratic coordinate blocks.\<close>
@@ -67,6 +73,9 @@ lemma green_gram_feature_carrier [simp]:
   "green_gram_feature d is f k \<in> carrier_vec (2 * length is)"
   by (metis (lifting) append_carrier_vec green_gram_feature_def 
       mult_2 vec_carrier_vec)
+
+context includes green_gram_vector_syntax
+begin
 
 lemma green_gram_feature_dot:
   assumes "distinct is" and "set is = I"
@@ -204,6 +213,8 @@ proof
     by (rule positive[OF nonzero])
   ultimately show False by simp
 qed
+
+end
 
 lemma green_submatrix_transpose:
   "submatrix (M\<^sup>T) J UNIV = (submatrix M UNIV J)\<^sup>T"
