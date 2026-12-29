@@ -134,6 +134,9 @@ qed
 definition unbounded_in :: "V \<Rightarrow> V set \<Rightarrow> bool" where
   "unbounded_in \<kappa> C \<longleftrightarrow> (\<forall>\<alpha>\<in>elts \<kappa>. \<exists>\<beta>\<in>C. \<alpha> \<in> elts \<beta>)"
 
+lemma unbounded_in_mono: "unbounded_in \<kappa> C \<Longrightarrow> C \<subseteq> D \<Longrightarrow> unbounded_in \<kappa> D"
+  unfolding unbounded_in_def by blast
+
 definition club_in :: "V \<Rightarrow> V set \<Rightarrow> bool" where
   "club_in \<kappa> C \<longleftrightarrow> C \<subseteq> elts \<kappa> \<and> unbounded_in \<kappa> C \<and>
      (\<forall>\<delta>\<in>elts \<kappa>. Limit \<delta> \<and> unbounded_in \<delta> (C \<inter> elts \<delta>) \<longrightarrow> \<delta> \<in> C)"
@@ -273,6 +276,18 @@ proof -
   with \<open>f ` D \<subseteq> elts \<kappa>\<close> regular that show thesis unfolding regular_cardinal_def by meson
 qed
 
+lemma small_image_Sup_below:
+  assumes "I \<prec> elts \<kappa>" "f ` I \<subseteq> elts \<kappa>"
+  shows "Sup (f ` I) \<in> elts \<kappa>"
+proof -
+  obtain b where "b \<in> elts \<kappa>" "f ` I \<subseteq> elts b" by (rule bounded_image[OF assms])
+  then have "Sup (f ` I) \<le> b"
+    by (intro ZFC_in_HOL.Sup_least) (meson below_ordinal OrdmemD less_imp_le subsetD)
+  moreover have "Ord (Sup (f ` I))" using assms(2) by (intro Ord_Sup) (blast intro: below_ordinal)
+  ultimately show ?thesis using \<open>b \<in> elts \<kappa>\<close> ordinal
+    by (meson Ord_mem_iff_lt OrdmemD le_less_trans)
+qed
+
 lemma small_union_below:
   assumes "\<omega> < \<kappa>" and family: "U \<prec> elts \<kappa>"
     and sizes: "\<And>x. x \<in> U \<Longrightarrow> vcard x < \<kappa>"
@@ -284,20 +299,31 @@ proof -
   let ?s = "Sup (vcard ` U)"
   let ?m = "\<omega> \<squnion> vcard (ZFC_in_HOL.set U) \<squnion> ?s"
   have "vcard ` U \<subseteq> elts \<kappa>" using sizes ordinal by (simp add: Ord_mem_iff_lt image_subset_iff)
-  then obtain b where "b \<in> elts \<kappa>" "vcard ` U \<subseteq> elts b"
-    by (rule bounded_image[OF family])
-  then have "?s \<le> b" using below_ordinal \<open>small U\<close>
-    unfolding less_eq_V_def by (auto, meson Ord_trans subsetD imageI)
-  then have "?s < \<kappa>" using OrdmemD[OF ordinal \<open>b \<in> elts \<kappa>\<close>] by (rule le_less_trans)
+  then have "?s \<in> elts \<kappa>" by (rule small_image_Sup_below[OF family])
+  then have "?s < \<kappa>" by (rule OrdmemD[OF ordinal])
   moreover have "Card ?s" by (rule Card_Union) (auto simp: Card_def)
   ultimately have "?m < \<kappa>" using assms(1) index_size by (simp add: Ord_sup Card_is_Ord)
   have "Card (vcard (ZFC_in_HOL.set U))" by (simp add: Card_def)
   then have "InfCard ?m" using \<open>Card ?s\<close> by (auto simp: InfCard_def intro: le_supI1)
   have "vcard (Sup U) \<le> vcard (ZFC_in_HOL.set U) \<otimes> ?m"
-    by (rule vcard_Sup_le_cmult[OF \<open>small U\<close>]) (meson ZFC_in_HOL.Sup_upper imageI le_supI2 replacement \<open>small U\<close>)
+    by (rule vcard_Sup_le_cmult[OF \<open>small U\<close>])
+       (meson ZFC_in_HOL.Sup_upper imageI le_supI2 replacement \<open>small U\<close>)
   also have "\<dots> \<le> ?m" by (rule cmult_InfCard_le[OF _ _ \<open>InfCard ?m\<close>]) (auto intro: le_supI1)
   finally show ?thesis using \<open>?m < \<kappa>\<close> by (rule le_less_trans)
 qed
+
+end
+
+locale inaccessible_cardinal =
+  fixes \<kappa> :: V
+  assumes inaccessible: "strongly_inaccessible \<kappa>"
+begin
+
+sublocale regular_infinite_cardinal \<kappa>
+  by unfold_locales (use inaccessible in \<open>simp add: strongly_inaccessible_def\<close>)
+
+lemma uncountable: "\<omega> < \<kappa>" and strong_limit: "strong_limit_cardinal \<kappa>"
+  using inaccessible by (simp_all add: strongly_inaccessible_def)
 
 end
 

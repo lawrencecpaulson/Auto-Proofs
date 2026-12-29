@@ -144,6 +144,6 @@ locale transitive_ZF = transitive_pairing +
 text \<open>Choice requires the graph of the choice function to be a set of the model.\<close>
 locale transitive_ZFC = transitive_ZF +
   assumes choice_function: "\<lbrakk>A \<in> M; \<And>x. x \<in> elts A \<Longrightarrow> elts x \<noteq> {}\<rbrakk> \<Longrightarrow>
-    \<exists>f. (\<forall>x\<in>elts A. f x \<in> elts x) \<and> ZFC_in_HOL.set ((\<lambda>x. \<langle>x, f x\<rangle>) ` elts A) \<in> M"
+    \<exists>f. (\<forall>x\<in>elts A. f x \<in> elts x) \<and> VLambda A f \<in> M"
 
 end
