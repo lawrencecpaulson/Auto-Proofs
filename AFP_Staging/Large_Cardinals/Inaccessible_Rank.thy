@@ -1,10 +1,38 @@
 section \<open>The rank at a strongly inaccessible cardinal\<close>
 theory Inaccessible_Rank
-  imports Large_Cardinals Membership_Logic CZH_Foundations.CZH_Sets_VNHS
+  imports Large_Cardinals Membership_Logic
 begin
 
 lemma in_Vset_iff_subset_level: "x \<in> elts (Vset \<alpha>) \<longleftrightarrow> (\<exists>i\<in>elts \<alpha>. x \<le> Vset i)"
   by (subst ZFC_in_HOL.Vset) auto
+
+lemma subset_in_Vset: "a \<le> b \<Longrightarrow> b \<in> elts (Vset \<alpha>) \<Longrightarrow> a \<in> elts (Vset \<alpha>)"
+  unfolding in_Vset_iff_subset_level by (meson order_trans)
+
+lemma VPow_in_limit_Vset:
+  assumes "Limit \<alpha>" "A \<in> elts (Vset \<alpha>)"
+  shows "VPow A \<in> elts (Vset \<alpha>)"
+proof -
+  obtain i where "i \<in> elts \<alpha>" "A \<le> Vset i"
+    using assms(2) unfolding in_Vset_iff_subset_level by blast
+  then have "VPow A \<le> Vset (succ i)"
+    by (simp add: Vset_succ Ord_in_Ord[OF Limit_is_Ord[OF assms(1)]])
+  with \<open>i \<in> elts \<alpha>\<close> show ?thesis
+    unfolding in_Vset_iff_subset_level by (meson succ_in_Limit_iff assms(1))
+qed
+
+lemma doubleton_in_limit_Vset:
+  assumes "Limit \<alpha>" "x \<in> elts (Vset \<alpha>)" "y \<in> elts (Vset \<alpha>)"
+  shows "ZFC_in_HOL.set {x,y} \<in> elts (Vset \<alpha>)"
+proof -
+  obtain i j where "i \<in> elts \<alpha>" "j \<in> elts \<alpha>" "x \<in> elts (Vset i)" "y \<in> elts (Vset j)"
+    using assms(2,3) unfolding Limit_Vfrom_eq[OF assms(1)] by auto
+  then have "i \<squnion> j \<in> elts \<alpha>"
+    by (metis Limit_is_Ord Ord_in_Ord Ord_linear_le assms(1) sup.absorb1 sup.absorb2)
+  moreover have "ZFC_in_HOL.set {x,y} \<le> Vset (i \<squnion> j)"
+    using \<open>x \<in> elts (Vset i)\<close> \<open>y \<in> elts (Vset j)\<close> by (simp add: Vfrom_sup less_eq_V_def)
+  ultimately show ?thesis unfolding in_Vset_iff_subset_level by blast
+qed
 
 locale inaccessible_rank = inaccessible_cardinal
 begin
@@ -54,18 +82,21 @@ qed
 sublocale rank_model: transitive_ZFC "elts (Vset \<kappa>)"
 proof
   let ?M = "elts (Vset \<kappa>)"
-  show trans: "elts A \<subseteq> ?M" if "A \<in> ?M" for A using that Vset_trans by blast
+  show trans: "elts A \<subseteq> ?M" if "A \<in> ?M" for A
+    using that Transset_Vset[of \<kappa>] unfolding Transset_def less_eq_V_def by blast
   show "ZFC_in_HOL.set {x\<in>elts A. set_satisfies ?M (e(v := x)) p} \<in> ?M"
     if "A \<in> ?M" "range e \<subseteq> ?M" for A e v p
-    by (rule vsubset_in_VsetI[OF _ that(1)]) (auto simp: less_eq_V_def)
-  show "0 \<in> ?M" by (rule Limit_vempty_in_VsetI[OF limit])
+    by (rule subset_in_Vset[OF _ that(1)]) (auto simp: less_eq_V_def)
+  show "\<omega> \<in> ?M" by (rule Ord_VsetI[OF ordinal]) (simp add: rank_of_Ord uncountable)
+  then show "0 \<in> ?M" using trans zero_in_omega by blast
   show pair: "\<langle>x,y\<rangle> \<in> ?M" if "x \<in> ?M" "y \<in> ?M" for x y
-    by (rule Limit_vpair_in_VsetI[OF limit that])
-  show "\<omega> \<in> ?M" by (rule Ord_in_in_VsetI[OF ordinal]) (simp add: Ord_mem_iff_lt ordinal uncountable)
-  show "Sup (elts A) \<in> ?M" if "A \<in> ?M" for A using VUnion_in_VsetI[OF that] by (simp add: Sup_V_def)
+    unfolding vpair_def' by (intro doubleton_in_limit_Vset[OF limit] that)
+  show "Sup (elts A) \<in> ?M" if "A \<in> ?M" for A
+    using that unfolding in_Vset_iff_subset_level
+    by (meson Transset_Vset Transset_def ZFC_in_HOL.Sup_least vsubsetD)
   show "\<exists>P\<in>?M. elts P = {X \<in> ?M. X \<le> A}" if "A \<in> ?M" for A
     by (intro bexI[of _ "VPow A"])
-       (auto intro: vsubset_in_VsetI[OF _ that] Limit_VPow_in_VsetI[OF limit that])
+       (auto intro: subset_in_Vset[OF _ that] VPow_in_limit_Vset[OF limit that])
   show "ZFC_in_HOL.set (f ` elts A) \<in> ?M"
     if "A \<in> ?M" "range e \<subseteq> ?M" "i \<noteq> j" "\<And>x. x \<in> elts A \<Longrightarrow> computes_in ?M p e i j x (f x)"
     for A e i j p f

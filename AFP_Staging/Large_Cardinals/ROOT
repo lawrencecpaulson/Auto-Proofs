@@ -3,7 +3,6 @@ chapter AFP
 session Large_Cardinals (AFP) = ZFC_in_HOL +
   sessions
     Ordinal_Partitions
-    CZH_Foundations
     "HOL-Nonstandard_Analysis"
   theories
     Large_Cardinals
