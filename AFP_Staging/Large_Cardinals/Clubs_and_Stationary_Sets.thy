@@ -147,6 +147,21 @@ proof -
   ultimately show ?thesis by simp
 qed
 
+lemma club_imp_stationary:
+  assumes "club_in \<kappa> C"
+  shows "stationary_in \<kappa> C"
+proof -
+  have "0 \<in> elts \<kappa>" using limit by (simp add: Limit_def)
+  have "C \<inter> D \<noteq> {}" if "club_in \<kappa> D" for D
+  proof -
+    have "unbounded_in \<kappa> (C \<inter> D)"
+      using club_Int[OF assms that] unfolding club_in_def by blast
+    with \<open>0 \<in> elts \<kappa>\<close> show ?thesis unfolding unbounded_in_def by blast
+  qed
+  moreover have "C \<subseteq> elts \<kappa>" using assms unfolding club_in_def by blast
+  ultimately show ?thesis unfolding stationary_in_def by blast
+qed
+
 lemma stationary_Int_club:
   assumes "stationary_in \<kappa> S" "club_in \<kappa> C"
   shows "stationary_in \<kappa> (S \<inter> C)"

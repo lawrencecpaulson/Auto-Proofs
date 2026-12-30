@@ -9,11 +9,10 @@ lemma L_lepoll_from_image:
   shows "L_lepoll B D"
 proof -
   let ?P = "\<lambda>M y x g. \<langle>x,y\<rangle> \<in> elts (g 0)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
-  have cl: "relation_set B D (\<lambda>y x. \<langle>x,y\<rangle> \<in> elts (VLambda D f)) \<in> L_class"
-    by (rule constructible.relation_set_closed[where g="\<lambda>_. VLambda D f", OF fo assms(2,1)]) (use assms(3) in simp)
-  show ?thesis by (rule L_lepollI[OF cl]) (use assms(4) in \<open>unfold labels_def, simp only: VLambda_row, blast\<close>)
+  have fo: "first_order_relation ?P" by synthesize_formula
+  show ?thesis
+    by (rule L_lepoll_by_labels[where g="\<lambda>_. VLambda D f", OF fo assms(2,1)])
+       (use assms(3) in simp, use assms(4) in \<open>unfold labels_def, simp only: VLambda_row, blast\<close>)
 qed
 
 lemma constructible_ordinal_enumeration:
@@ -21,8 +20,8 @@ lemma constructible_ordinal_enumeration:
   obtains f where "bij_betw f (elts A) (elts (ordertype (elts A) VWF))" "VLambda A f \<in> L_class"
 proof -
   let ?R = "relation_set A A (\<lambda>x y. x \<in> elts y)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> x \<in> elts y)" by synthesize_formula
-  have R: "?R \<in> L_class" by (rule constructible.relation_set_closed[where P="\<lambda>M x y _. x \<in> elts y" and g="\<lambda>_.A", OF fo A A]) (use A in simp)
+  have fo: "first_order_relation (\<lambda>M x y _. x \<in> elts y)" by synthesize_formula
+  have R: "?R \<in> L_class" by (rule constructible.definable_relation_closed[where P="\<lambda>M x y _. x \<in> elts y" and g="\<lambda>_.A", OF fo A A]) (use A in simp)
   have on: "Ord x" if "x \<in> elts A" for x using ord that by blast
   have rel: "(x,y) \<in> coded_rel ?R \<longleftrightarrow> x \<in> elts A \<and> y \<in> elts A \<and> (x,y) \<in> VWF" for x y
   proof (cases "x \<in> elts A \<and> y \<in> elts A")
@@ -49,7 +48,7 @@ proof -
   let ?b = "ordertype ?S VWF"
   have b: "Limit ?b" and image: "ordermap (elts H) universe_membership ` elts H = elts (Llevel ?b)"
     using restricted_condensation[OF h(1,3)] by blast+
-  have a: "Ord a" using h(1) unfolding elementary_level_def by blast
+  have a: "Ord a" by (rule elementary_level_ordinal[OF h(1)])
   have fo: "first_order (\<lambda>M e. e 0 \<in> elts ((e \<circ> Suc) 0))" by (simp only: comp_apply; synthesize_formula)
   have B: "?B \<in> L_class"
     using constructible.separate_parameters[where P="\<lambda>M x g. x \<in> elts (g 0)" and g="\<lambda>_.a", OF fo h(2)] ordinal_in_L[OF a]
@@ -60,7 +59,7 @@ proof -
     by (rule constructible_ordinal_enumeration[OF B ord])
   have bL: "?b \<in> L_class" by (rule ordinal_in_L[OF Limit_is_Ord[OF b]])
   have le: "L_lepoll ?b ?B" by (rule L_lepoll_from_image[OF B bL f(2)]) (use f(1)[unfolded bij_betw_def] in \<open>simp only: eB\<close>)
-  have "L_lepoll ?b H" by (rule L_lepoll_trans[OF bL B h(2) le L_lepoll_subset[OF B h(2)]]) (auto simp only: less_eq_V_def eB Int_lower1)
+  have "L_lepoll ?b H" by (rule L_lepoll_mono_right[OF bL B h(2) le]) (auto simp only: less_eq_V_def eB Int_lower1)
   then have "L_lepoll ?b \<kappa>" by (rule L_lepoll_trans[OF bL h(2) \<kappa> _ h(6)])
   then have below: "?b \<in> elts (L_hartogs \<kappa>)" by (simp only: L_lepoll_ordinal_iff[OF Limit_is_Ord[OF b] \<kappa>])
   have "ordermap (elts H) universe_membership x=x" by (rule collapse_fixes_members)
@@ -179,9 +178,9 @@ lemma L_compose_maps:
 proof -
   let ?P = "\<lambda>M x y h. \<exists>z \<in> M. \<langle>x,z\<rangle> \<in> elts (h 0) \<and> \<langle>z,y\<rangle> \<in> elts (h 1)"
   let ?e = "case_nat (VLambda A f) (\<lambda>_.VLambda B g)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))" by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have "relation_set A C (\<lambda>x y. ?P L_class x y ?e) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo assms(1,2)]) (use assms(3,4) in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
+    by (rule constructible.definable_relation_closed[OF fo assms(1,2)]) (use assms(3,4) in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
   moreover have "relation_set A C (\<lambda>x y. ?P L_class x y ?e)=VLambda A (g \<circ> f)"
     by (rule trans[OF relation_set_cong relation_set_graph]) (use assms(5,6) L_transitive[OF assms(7)] in \<open>auto simp: VLambda_row\<close>)
   ultimately show ?thesis by simp

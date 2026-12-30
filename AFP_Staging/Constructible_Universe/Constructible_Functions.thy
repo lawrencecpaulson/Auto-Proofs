@@ -29,6 +29,12 @@ lemma relation_set_cong:
   shows "relation_set A B P = relation_set A B Q"
   unfolding relation_set_def by (intro arg_cong[where f=ZFC_in_HOL.set]) (use assms in \<open>auto simp: elts_VSigma\<close>)
 
+definition first_order_relation where
+  "first_order_relation P \<longleftrightarrow>
+    first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0 = \<langle>x,y\<rangle> \<and> P M x y (e \<circ> Suc))"
+
+lemmas [first_order_intros] = first_order_relation_def[THEN iffD2]
+
 context transitive_ZF
 begin
 
@@ -42,18 +48,20 @@ proof -
   with separate_formula[OF fo assms(2) env, where v=0] show ?thesis by simp
 qed
 
-lemma relation_set_closed:
-  assumes fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> P M x y (e \<circ> Suc))"
+lemma definable_relation_closed:
+  assumes fo: "first_order_relation P"
     and "A \<in> M" "B \<in> M" "range g \<subseteq> M"
   shows "relation_set A B (\<lambda>x y. P M x y g) \<in> M"
 proof -
   have "ZFC_in_HOL.set {z \<in> elts (vtimes A B). \<exists>x \<in> M. \<exists>y \<in> M. z=\<langle>x,y\<rangle> \<and> P M x y g} \<in> M"
-    by (rule separate_parameters[OF fo product_closed[OF assms(2,3)] assms(4)])
+    by (rule separate_parameters[OF fo[unfolded first_order_relation_def] product_closed[OF assms(2,3)] assms(4)])
   moreover have "{z \<in> elts (vtimes A B). \<exists>x \<in> M. \<exists>y \<in> M. z=\<langle>x,y\<rangle> \<and> P M x y g}
      = {z \<in> elts (vtimes A B). \<exists>x y. z=\<langle>x,y\<rangle> \<and> P M x y g}"
     using transitive[OF assms(2)] transitive[OF assms(3)] by (auto simp: elts_VSigma)
   ultimately show ?thesis unfolding relation_set_def by simp
 qed
+
+lemmas relation_set_closed = definable_relation_closed[unfolded first_order_relation_def]
 
 end
 
@@ -135,9 +143,8 @@ proof -
   let ?P = "\<lambda>M x a g. \<exists>F \<in> M. partial_collapse M (g 0) (g 1) F \<and> \<langle>x,a\<rangle> \<in> elts F"
   let ?g = "case_nat D (\<lambda>_. R)"
   let ?G = "relation_set D B (\<lambda>x a. ?P L_class x a ?g)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
-  have closed: "?G \<in> L_class" by (rule constructible.relation_set_closed[OF fo domain assms(1)])
+  have fo: "first_order_relation ?P" by synthesize_formula
+  have closed: "?G \<in> L_class" by (rule constructible.definable_relation_closed[OF fo domain assms(1)])
     (use domain relation in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
   have sound: "a = collapse x" if "\<langle>x,a\<rangle> \<in> elts ?G" for x a
     using that partial_collapse_sound by auto
@@ -208,13 +215,15 @@ lemma L_lepollI:
   shows "L_lepoll A B"
   unfolding L_lepoll_def using assms by (intro bexI[where x="relation_set A B P"]) (auto simp: labels_def)
 
+lemmas L_lepoll_by_labels = L_lepollI[OF constructible.definable_relation_closed]
+
 lemma L_lepoll_subset:
   assumes "A \<in> L_class" "B \<in> L_class" "A \<le> B"
   shows "L_lepoll A B"
 proof (rule L_lepollI[where P="(=)"])
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> x=y)" by synthesize_formula
+  have fo: "first_order_relation (\<lambda>M x y _. x=y)" by synthesize_formula
   show "relation_set A B (=) \<in> L_class"
-    by (rule constructible.relation_set_closed[where P="\<lambda>_ x y _. x=y" and g="\<lambda>_. A", OF fo assms(1,2)])
+    by (rule constructible.definable_relation_closed[where P="\<lambda>_ x y _. x=y" and g="\<lambda>_. A", OF fo assms(1,2)])
        (use assms(1) in auto)
   show "labels A B (=)" using assms(3) by (auto simp: labels_def less_eq_V_def)
 qed
@@ -228,14 +237,18 @@ proof -
     using assms(4,5) unfolding L_lepoll_def by blast
   let ?P = "\<lambda>M x i g. \<exists>y \<in> M. y \<in> elts (g 0) \<and> \<langle>x,y\<rangle> \<in> elts (g 1) \<and> \<langle>y,i\<rangle> \<in> elts (g 2)"
   let ?g = "prefix_env [B,R,S] (\<lambda>_. B)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have "relation_set A C (\<lambda>x i. ?P L_class x i ?g) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo assms(1,3) range_prefix_env]) (use assms R S in auto)
+    by (rule constructible.definable_relation_closed[OF fo assms(1,3) range_prefix_env]) (use assms R S in auto)
   moreover have "labels A C (\<lambda>x i. ?P L_class x i ?g)"
     using R(2) S(2) L_transitive[OF assms(2)] unfolding labels_def by (simp; blast)
   ultimately show ?thesis by (rule L_lepollI)
 qed
+
+lemma L_lepoll_mono_right:
+  assumes "A \<in> L_class" "B \<in> L_class" "C \<in> L_class" "L_lepoll A B" "B \<le> C"
+  shows "L_lepoll A C"
+  by (rule L_lepoll_trans[OF assms(1-4) L_lepoll_subset[OF assms(2,3,5)]])
 
 lemma L_lepoll_iff_injection:
   assumes "A \<in> L_class" "B \<in> L_class"
@@ -249,10 +262,9 @@ proof
   have selected: "?f x \<in> ?S x" if "x \<in> elts A" for x by (rule L_least(1)[OF nz[OF that]])
   let ?P = "\<lambda>M x y g. \<langle>x,y\<rangle> \<in> elts (g 0) \<and> (\<forall>z \<in> M. z \<in> elts (g 1) \<and> \<langle>x,z\<rangle> \<in> elts (g 0) \<longrightarrow> \<not>constructible_less M z y)"
   let ?g = "case_nat R (\<lambda>_. B)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have "relation_set A B (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo assms])
+    by (rule constructible.definable_relation_closed[OF fo assms])
        (use R(1) assms(2) in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
   moreover have "relation_set A B (\<lambda>x y. ?P L_class x y ?g) = relation_set A B (\<lambda>x y. y=?f x)"
   proof (rule relation_set_cong)
@@ -296,10 +308,9 @@ proof -
   have inj: "inj_on ?f (elts (succ a))" using notin by (auto simp: inj_on_def split: if_splits)
   let ?P = "\<lambda>M x y g. (x=g 0 \<and> y=0) \<or> (x \<noteq> g 0 \<and> ((x \<in> elts (g 1) \<and> y=succ x) \<or> (x \<notin> elts (g 1) \<and> y=x)))"
   let ?g = "case_nat a (\<lambda>_. \<omega>)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have "relation_set (succ a) a (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo ordinal_in_L[OF Ord_succ[OF assms(1)]] a])
+    by (rule constructible.definable_relation_closed[OF fo ordinal_in_L[OF Ord_succ[OF assms(1)]] a])
        (use a constructible.omega_closed in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
   moreover have "relation_set (succ a) a (\<lambda>x y. ?P L_class x y ?g) = VLambda (succ a) ?f"
     by (rule trans[OF relation_set_cong relation_set_graph[OF into]]) auto
@@ -345,11 +356,19 @@ lemma L_lepoll_ordinal_iff:
   assumes "Ord b" "A \<in> L_class"
   shows "L_lepoll b A \<longleftrightarrow> b \<in> elts (L_hartogs A)"
 proof
-  assume le: "L_lepoll b A"
+  assume "L_lepoll b A"
+  have "Ord (L_hartogs A)" by (rule L_hartogs(1)[OF assms(2)])
+  then have h: "L_hartogs A \<in> L_class" by (rule ordinal_in_L)
   have "\<not> L_hartogs A \<le> b"
-    using L_lepoll_trans[OF ordinal_in_L[OF L_hartogs(1)[OF assms(2)]] ordinal_in_L[OF assms(1)] assms(2) _ le]
-      L_lepoll_subset L_hartogs[OF assms(2)] ordinal_in_L[OF assms(1)] ordinal_in_L[OF L_hartogs(1)[OF assms(2)]] by blast
-  then show "b \<in> elts (L_hartogs A)" using Ord_linear[OF assms(1) L_hartogs(1)[OF assms(2)]] by (metis OrdmemD[OF assms(1)] less_imp_le order_refl)
+  proof
+    assume "L_hartogs A \<le> b"
+    then have "L_lepoll (L_hartogs A) b" by (rule L_lepoll_subset[OF h ordinal_in_L[OF assms(1)]])
+    then have "L_lepoll (L_hartogs A) A"
+      by (rule L_lepoll_trans[OF h ordinal_in_L[OF assms(1)] assms(2) _ \<open>L_lepoll b A\<close>])
+    with L_hartogs(2)[OF assms(2)] show False by contradiction
+  qed
+  then show "b \<in> elts (L_hartogs A)"
+    by (simp add: Ord_not_le Ord_mem_iff_lt assms \<open>Ord (L_hartogs A)\<close>)
 next
   assume "b \<in> elts (L_hartogs A)"
   then have "b < L_hartogs A" by (rule OrdmemD[OF L_hartogs(1)[OF assms(2)]])

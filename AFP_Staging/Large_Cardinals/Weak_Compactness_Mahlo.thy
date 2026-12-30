@@ -218,24 +218,27 @@ end
 
 subsection \<open>Weakly compact cardinals are Mahlo\<close>
 
-lemma (in regular_infinite_cardinal) no_regressive_injection_on_club:
+lemma (in regular_infinite_cardinal) no_regressive_injection_on_stationary:
+  assumes "\<omega> < \<kappa>" "stationary_in \<kappa> S"
+  shows "\<not> regressive_injection S f"
+proof
+  assume "regressive_injection S f"
+  then have "inj_on f S" and regresses: "\<And>x. x \<in> S \<Longrightarrow> f x \<in> elts x"
+    unfolding regressive_injection_def by blast+
+  obtain i where "stationary_in \<kappa> {x\<in>S. f x = i}"
+    using pressing_down[OF assms, of f] regresses by blast
+  then have fibre: "unbounded_in \<kappa> {x\<in>S. f x = i}" by (rule stationary_imp_unbounded[OF limit])
+  have "0 \<in> elts \<kappa>" using limit by (simp add: Limit_def)
+  then obtain x where "x \<in> S" "f x = i" using fibre unfolding unbounded_in_def by blast
+  then obtain y where "y \<in> S" "f y = i" "x \<in> elts y"
+    using fibre assms(2) unfolding unbounded_in_def stationary_in_def by blast
+  with \<open>x \<in> S\<close> \<open>f x = i\<close> \<open>inj_on f S\<close> show False by (metis inj_onD mem_not_refl)
+qed
+
+corollary (in regular_infinite_cardinal) no_regressive_injection_on_club:
   assumes "\<omega> < \<kappa>" "club_in \<kappa> C"
   shows "\<not> regressive_injection C f"
-proof
-  assume "regressive_injection C f"
-  then have "inj_on f C" and regresses: "\<And>x. x \<in> C \<Longrightarrow> f x \<in> elts x"
-    unfolding regressive_injection_def by blast+
-  let ?g = "\<lambda>y. if y \<in> f ` C then inv_into C f y else 0"
-  have "0 \<in> elts \<kappa>" using limit by (simp add: Limit_def)
-  have "?g y \<in> elts \<kappa>" for y
-    using \<open>club_in \<kappa> C\<close> \<open>0 \<in> elts \<kappa>\<close> \<open>inj_on f C\<close> unfolding club_in_def by auto
-  then have "club_in \<kappa> (C \<inter> {x\<in>elts \<kappa>. ?g ` elts x \<subseteq> elts x})"
-    by (intro club_Int[OF assms] closure_points_club[OF assms(1)])
-  then obtain x where "x \<in> C" "?g ` elts x \<subseteq> elts x"
-    using \<open>0 \<in> elts \<kappa>\<close> unfolding club_in_def unbounded_in_def by blast
-  with regresses[OF \<open>x \<in> C\<close>] have "?g (f x) \<in> elts x" by blast
-  with \<open>x \<in> C\<close> \<open>inj_on f C\<close> show False by simp
-qed
+  by (rule no_regressive_injection_on_stationary[OF assms(1) club_imp_stationary[OF assms]])
 
 theorem weakly_compact_imp_mahlo:
   assumes "weakly_compact_cardinal \<kappa>"

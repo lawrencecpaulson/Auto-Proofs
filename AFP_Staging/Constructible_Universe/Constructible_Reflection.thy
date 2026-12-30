@@ -102,6 +102,14 @@ definition elementary_level where
   "elementary_level a \<longleftrightarrow> Ord a \<and> (\<forall>p e. range e \<subseteq> elts (Llevel a) \<longrightarrow>
     set_satisfies (elts (Llevel a)) e p = set_satisfies L_class e p)"
 
+lemma
+  assumes "elementary_level a"
+  shows elementary_level_ordinal: "Ord a"
+    and elementary_level_satisfies:
+      "range e \<subseteq> elts (Llevel a) \<Longrightarrow>
+       set_satisfies (elts (Llevel a)) e p = set_satisfies L_class e p"
+  using assms unfolding elementary_level_def by blast+
+
 text \<open>The choice of witnesses takes place in HOL. Each formula depends
   on a finite parameter tuple. At the union of the chain, such a tuple
   already belongs to a single earlier level.\<close>

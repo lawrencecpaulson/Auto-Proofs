@@ -40,14 +40,13 @@ theorem constructible_comprehension:
 proof -
   obtain a where level: "elementary_level a" and inside: "S \<union> range e \<subseteq> elts (Llevel a)"
     by (rule L_reflection[where X="S \<union> range e"]) (use assms(1-3) in auto)
-  from level have "Ord a" unfolding elementary_level_def by simp
+  have "Ord a" by (rule elementary_level_ordinal[OF level])
   let ?D = "elts (Llevel a)"
   have "S = {x\<in>?D. set_satisfies ?D (e(v:=x)) p}"
   proof (intro set_eqI)
     fix x
-    have "range (e(v:=x)) \<subseteq> ?D" if "x \<in> ?D" using that inside by (auto simp: image_subset_iff)
-    with level have "set_satisfies ?D (e(v:=x)) p = set_satisfies L_class (e(v:=x)) p" if "x \<in> ?D"
-      using that unfolding elementary_level_def by blast
+    have "set_satisfies ?D (e(v:=x)) p = set_satisfies L_class (e(v:=x)) p" if "x \<in> ?D"
+      by (rule elementary_level_satisfies[OF level]) (use that inside in \<open>auto simp: image_subset_iff\<close>)
     with inside truth[of x] Llevel_subset[OF \<open>Ord a\<close>] show "x \<in> S \<longleftrightarrow> x \<in> {x\<in>?D. set_satisfies ?D (e(v:=x)) p}"
       by blast
   qed

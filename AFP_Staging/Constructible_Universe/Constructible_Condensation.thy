@@ -107,15 +107,15 @@ corollary restricted_condensation:
     and "Limit \<beta>" and "\<beta> \<le> a"
 proof -
   let ?N = "elts (Llevel a)"
-  have "Ord a" using level by (simp add: elementary_level_def)
+  have "Ord a" by (rule elementary_level_ordinal[OF level])
   interpret transitive_elementary_theory L_class ?N
   proof (intro transitive_elementary_theory.intro constructible.transitive_ZF_axioms transitive_elementary_theory_axioms.intro)
     show "elts x \<subseteq> ?N" if "x \<in> ?N" for x
       using Transset_Llevel that unfolding Transset_def less_eq_V_def by blast
     show "?N \<noteq> {}" using submodel unfolding elementary_substructure_def by blast
     show "set_satisfies ?N e p" if "\<And>g. range g \<subseteq> L_class \<Longrightarrow> set_satisfies L_class g p"
-      "range e \<subseteq> ?N" for e p using that level Llevel_subset[OF \<open>Ord a\<close>]
-      unfolding elementary_level_def by blast
+      "range e \<subseteq> ?N" for e p using that elementary_level_satisfies[OF level that(2), of p]
+        Llevel_subset[OF \<open>Ord a\<close>] by blast
   qed
   show "ordermap X universe_membership ` X = elts (Llevel \<beta>)" "Limit \<beta>" "\<beta> \<le> a"
     unfolding \<beta>_def using condensation_at_ZF_level[OF \<open>Ord a\<close> model_ZF submodel] by blast+

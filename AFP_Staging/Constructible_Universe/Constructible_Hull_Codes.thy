@@ -54,9 +54,7 @@ lemma described_le_words:
   shows "L_lepoll B (words A)"
 proof -
   let ?P = "\<lambda>M x t (g::nat\<Rightarrow>V). pushes_value M t x"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))" by synthesize_formula
-  have cl: "relation_set B (words A) (\<lambda>x y. pushes_value L_class y x) \<in> L_class"
-    by (rule constructible.relation_set_closed[where g="\<lambda>_.A", OF fo B words_closed[OF alphabet]]) (use alphabet in simp)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have unique: "x=y" if row: "t \<in> elts (words A)" "x \<in> elts B" "y \<in> elts B" "pushes_value L_class t x" "pushes_value L_class t y"
     for x y t
   proof -
@@ -67,8 +65,9 @@ proof -
         constructible.zero_closed L_transitive[OF B] by blast+
     then show ?thesis by simp
   qed
-  show ?thesis by (rule L_lepollI[OF cl])
-    (use description_iff cover unique L_transitive[OF B] in \<open>unfold labels_def, blast\<close>)
+  show ?thesis
+    by (rule L_lepoll_by_labels[where g="\<lambda>_. A", OF fo B words_closed[OF alphabet]])
+       (use alphabet in simp, use description_iff cover unique L_transitive[OF B] in \<open>unfold labels_def, blast\<close>)
 qed
 
 definition hull_in where
@@ -135,9 +134,8 @@ theorem hull_elementary:
   shows "elementary_substructure (elts (hull_in (Llevel a))) (elts (Llevel a))"
 proof -
   let ?D = "Llevel a" and ?H = "elts (hull_in (Llevel a))"
-  have o: "Ord a" using lev unfolding elementary_level_def by blast
-  have ref: "set_satisfies (elts ?D) e p = set_satisfies L_class e p" if "range e \<subseteq> elts ?D" for e p
-    using lev that unfolding elementary_level_def by blast
+  have o: "Ord a" by (rule elementary_level_ordinal[OF lev])
+  note ref = elementary_level_satisfies[OF lev]
   have inc: "?H \<subseteq> elts ?D" by simp
   have nz: "0 \<in> ?H" using zero programs.described_zero by simp
   show ?thesis
@@ -183,9 +181,9 @@ proof -
   obtain R where R: "R \<in> L_class" "labels A k (\<lambda>x i. \<langle>x,i\<rangle> \<in> elts R)" using assms(5) unfolding L_lepoll_def by blast
   let ?P = "\<lambda>M x i g. (x=g 0 \<and> i=g 1) \<or> (x \<noteq> g 0 \<and> i \<in> elts (g 1) \<and> \<langle>x,i\<rangle> \<in> elts (g 2))"
   let ?g = "prefix_env [u,k,R] (\<lambda>_.k)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))" by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have cl: "relation_set (vinsert u A) (succ k) (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo U s range_prefix_env]) (use assms(1) k R(1) in auto)
+    by (rule constructible.definable_relation_closed[OF fo U s range_prefix_env]) (use assms(1) k R(1) in auto)
   have covers: "\<exists>i \<in> elts (succ k). ?P L_class x i ?g" if "x \<in> elts (vinsert u A)" for x
   proof (cases "x=u")
     case True then show ?thesis by (intro bexI[of _ k]) simp_all
@@ -239,7 +237,7 @@ proof -
   have k: "k \<in> L_class" by (rule ordinal_in_L[OF o])
   obtain a where lev: "elementary_level a" and seed: "insert x (elts k) \<subseteq> elts (Llevel a)"
     by (rule L_reflection[where X="insert x (elts k)"]) (use L_transitive[OF k] x in auto)
-  have oa: "Ord a" using lev unfolding elementary_level_def by blast
+  have oa: "Ord a" by (rule elementary_level_ordinal[OF lev])
   have D: "Llevel a \<in> L_class" by (rule constructible.Llevel_closed[OF oa ordinal_in_L[OF oa]])
   obtain xs where xs: "list.set xs \<subseteq> ON" "\<forall>s \<in> L_class. fold constructible.next_stack xs s=\<langle>x,s\<rangle>"
     using constructible_described x unfolding described_def by blast

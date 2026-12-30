@@ -179,16 +179,21 @@ proof -
   ultimately show ?thesis unfolding club_in_def by blast
 qed
 
+lemma stationary_imp_unbounded:
+  assumes "Limit \<kappa>" "stationary_in \<kappa> S"
+  shows "unbounded_in \<kappa> S"
+  using ordinal_tail_club[OF assms(1)] assms(2)
+  unfolding stationary_in_def unbounded_in_def by blast
+
 theorem mahlo_inaccessibles_unbounded:
   assumes "mahlo_cardinal \<kappa>" "\<alpha> \<in> elts \<kappa>"
   obtains \<beta> where "\<beta> \<in> elts \<kappa>" "\<alpha> \<in> elts \<beta>" "strongly_inaccessible \<beta>"
 proof -
   have "InfCard \<kappa>" using mahlo_imp_strongly_inaccessible[OF \<open>mahlo_cardinal \<kappa>\<close>]
     by (auto simp: strongly_inaccessible_def regular_cardinal_def InfCard_def)
-  then have "club_in \<kappa> (ordinal_tail \<kappa> \<alpha>)" using \<open>\<alpha> \<in> elts \<kappa>\<close>
-    by (intro ordinal_tail_club InfCard_is_Limit)
-  with \<open>mahlo_cardinal \<kappa>\<close> show thesis
-    unfolding mahlo_cardinal_def stationary_in_def using that by blast
+  then have "unbounded_in \<kappa> {\<beta>\<in>elts \<kappa>. strongly_inaccessible \<beta>}"
+    by (intro stationary_imp_unbounded InfCard_is_Limit) (use assms in \<open>simp add: mahlo_cardinal_def\<close>)+
+  with assms(2) show thesis unfolding unbounded_in_def using that by blast
 qed
 
 text \<open>The measure consists of subsets of the specified carrier. Complements

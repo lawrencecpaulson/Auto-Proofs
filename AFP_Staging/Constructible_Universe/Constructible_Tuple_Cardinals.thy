@@ -54,10 +54,9 @@ proof -
     using assms L_lepoll_iff_injection by blast
   let ?P = "\<lambda>M x y g. maps_word M (g 0) (g 1) (g 2) x y"
   let ?g = "prefix_env [VLambda A f,A,B] (\<lambda>_. A)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have closed: "relation_set (words A) (words B) (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo words_closed[OF assms(1)] words_closed[OF assms(2)] range_prefix_env])
+    by (rule constructible.definable_relation_closed[OF fo words_closed[OF assms(1)] words_closed[OF assms(2)] range_prefix_env])
        (use assms f in auto)
   have eq: "?P L_class (tuple_code xs) (tuple_code ys) ?g \<longleftrightarrow> ys=map f xs"
     if "xs \<in> lists (elts A)" "ys \<in> lists (elts B)" for xs ys
@@ -115,12 +114,11 @@ lemma description_space_closed:
 proof -
   let ?P = "\<lambda>M a p (g::nat\<Rightarrow>V). \<exists>z \<in> M. z=\<langle>a,p\<rangle> \<and> (\<exists>n \<in> M. \<exists>d \<in> M. p=\<langle>n,d\<rangle> \<and> n \<in> elts a \<and> code_parts M z a n d)"
   let ?B = "vtimes \<omega> (words k)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by synthesize_formula
+  have fo: "first_order_relation ?P" by synthesize_formula
   have k: "k \<in> L_class" by (rule ordinal_in_L[OF assms])
   have B: "?B \<in> L_class" by (rule transitive_ZF.product_closed[OF constructible.transitive_ZF_axioms constructible.omega_closed words_closed[OF k]])
   have closed: "relation_set k ?B (\<lambda>a p. ?P L_class a p (\<lambda>_.k)) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo k B]) (use k in auto)
+    by (rule constructible.definable_relation_closed[OF fo k B]) (use k in auto)
   have "description_space k = relation_set k ?B (\<lambda>a p. ?P L_class a p (\<lambda>_.k))"
   proof (rule V_equalityI, rule iffI)
     fix z assume "z \<in> elts (description_space k)"
@@ -165,9 +163,9 @@ lemma domainI:
 
 lemma relation_closed: "R \<in> L_class"
 proof -
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> code_less M x y)" by synthesize_formula
+  have fo: "first_order_relation (\<lambda>M x y _. code_less M x y)" by synthesize_formula
   show ?thesis unfolding description_relation_def
-    by (rule constructible.relation_set_closed[where P="\<lambda>M x y _. code_less M x y" and g="\<lambda>_. k", OF fo description_space_closed[OF ordinal] description_space_closed[OF ordinal]])
+    by (rule constructible.definable_relation_closed[where P="\<lambda>M x y _. code_less M x y" and g="\<lambda>_. k", OF fo description_space_closed[OF ordinal] description_space_closed[OF ordinal]])
        (use ordinal_in_L[OF ordinal] in auto)
 qed
 
@@ -235,9 +233,9 @@ lemma words_le_space:
   shows "L_lepoll (words k) D"
 proof -
   let ?P = "\<lambda>M t z (g::nat\<Rightarrow>V). \<exists>a \<in> M. \<exists>n \<in> M. code_parts M z a n t"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))" by synthesize_formula
+  have fo: "first_order_relation ?P" by synthesize_formula
   have cl: "relation_set (words k) D (\<lambda>x y. ?P L_class x y (\<lambda>_.k)) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo words_closed[OF ordinal_in_L[OF ordinal]] description_space_closed[OF ordinal]])
+    by (rule constructible.definable_relation_closed[OF fo words_closed[OF ordinal_in_L[OF ordinal]] description_space_closed[OF ordinal]])
        (use ordinal_in_L[OF ordinal] in auto)
   show ?thesis
   proof (rule L_lepollI[OF cl], unfold labels_def, intro conjI)
@@ -282,11 +280,10 @@ proof -
   let ?A = "C.collapse z" and ?B = "words (succ a)" and ?G = "VLambda D C.collapse"
   let ?P = "\<lambda>M i w g. \<exists>u \<in> M. \<exists>b \<in> M. \<exists>n \<in> M. \<exists>t \<in> M.
      code_parts M u b n t \<and> w=\<langle>b,t\<rangle> \<and> \<langle>u,i\<rangle> \<in> elts (g 0)"
-  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
-    by (simp only: comp_apply; synthesize_formula)
+  have fo: "first_order_relation ?P" by synthesize_formula
   have rk: "Ord ?A" by (rule wf_Ord_ordermap[OF wellorder(1,2)])
   have cl: "relation_set ?A ?B (\<lambda>x y. ?P L_class x y (\<lambda>_.?G)) \<in> L_class"
-    by (rule constructible.relation_set_closed[OF fo ordinal_in_L[OF rk] words_closed[OF ordinal_in_L[OF Ord_succ[OF assms(3)]]]])
+    by (rule constructible.definable_relation_closed[OF fo ordinal_in_L[OF rk] words_closed[OF ordinal_in_L[OF Ord_succ[OF assms(3)]]]])
        (use graph in auto)
   have covers: "\<exists>w \<in> elts ?B. ?P L_class i w (\<lambda>_.?G)" if "i \<in> elts ?A" for i
   proof -
@@ -370,7 +367,7 @@ proof (induction k rule: eps_induct)
     have "L_lepoll k a" using L_lepoll_succ[OF a(1) inf] a(2) by simp
     then have w: "L_lepoll (words k) (words a)" by (rule L_lepoll_words_mono[OF k A])
     have "L_lepoll (words k) a" by (rule L_lepoll_trans[OF words_closed[OF k] words_closed[OF A] A w step.IH[OF ak a(1) inf]])
-    then show ?thesis by (rule L_lepoll_trans[OF words_closed[OF k] A k _ L_lepoll_subset[OF A k]])
+    then show ?thesis by (rule L_lepoll_mono_right[OF words_closed[OF k] A k])
       (use ak step.prems(1) in \<open>auto intro: Ord_trans\<close>)
   next
     assume lim: "Limit k"
@@ -379,7 +376,7 @@ proof (induction k rule: eps_induct)
     show ?thesis
     proof (cases "W.type_of \<le> k")
       case True
-      have "L_lepoll W.D k" by (rule L_lepoll_trans[OF D T k W.space_le_type L_lepoll_subset[OF T k True]])
+      have "L_lepoll W.D k" by (rule L_lepoll_mono_right[OF D T k W.space_le_type True])
       then show ?thesis by (rule L_lepoll_trans[OF words_closed[OF k] D k W.words_le_space[OF lim step.prems(2)]])
     next
       case False
@@ -403,7 +400,7 @@ proof (induction k rule: eps_induct)
       then have "L_lepoll k (succ a)" by (rule L_lepoll_trans[OF k words_closed[OF s] s _ w])
       then have "L_lepoll (words k) (words (succ a))" by (rule L_lepoll_words_mono[OF k s])
       then have "L_lepoll (words k) (succ a)" by (rule L_lepoll_trans[OF words_closed[OF k] words_closed[OF s] s _ w])
-      then show ?thesis by (rule L_lepoll_trans[OF words_closed[OF k] s k _ L_lepoll_subset[OF s k less_imp_le[OF OrdmemD[OF step.prems(1) sa]]]])
+      then show ?thesis by (rule L_lepoll_mono_right[OF words_closed[OF k] s k _ less_imp_le[OF OrdmemD[OF step.prems(1) sa]]])
     qed
   qed
 qed
