@@ -12,6 +12,7 @@ session Large_Cardinals (AFP) = ZFC_in_HOL +
     Aronszajn_Tree
     Measurable_Tree_Property
     Membership_Logic
+    Mostowski_Collapse
     Inaccessible_Rank
     Measurable_Ultrapower
     Ultrapower_Collapse
