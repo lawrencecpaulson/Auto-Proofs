@@ -87,19 +87,18 @@ proof -
   then show lt: "\<kappa> < ?h" by (rule OrdmemD[OF h(1)])
   show "Limit ?h"
   proof (rule non_succ_LimitI[OF _ h(1)], goal_cases zero succ)
-    case zero
     show "?h \<noteq> 0" using lt by auto
   next
     case (succ a) show ?case
     proof
       assume eq: "succ a=?h"
       have a: "a \<in> elts ?h" by (simp add: eq[symmetric])
-      have oa: "Ord a" by (rule Ord_in_Ord[OF h(1) a])
-      have ak: "L_lepoll a \<kappa>" using L_lepoll_ordinal_iff[OF oa \<kappa>] a by simp
-      have "\<kappa> \<le> a" using \<open>\<kappa>\<in>elts ?h\<close> eq in_succ_iff[OF oa, of \<kappa>] by auto
+      have "Ord a" by (rule Ord_in_Ord[OF h(1) a])
+      then have ak: "L_lepoll a \<kappa>" using L_lepoll_ordinal_iff[of a \<kappa>] \<open>\<kappa> \<in> L_class\<close> a by simp
+      have "\<kappa> \<le> a" using \<open>\<kappa>\<in>elts ?h\<close> eq in_succ_iff[OF \<open>Ord a\<close>, of \<kappa>] by auto
       then have "\<omega> \<le> a" by (rule order_trans[OF inf])
-      then have "L_lepoll ?h a" using L_lepoll_succ[OF oa] eq by simp
-      then have "L_lepoll ?h \<kappa>" by (rule L_lepoll_trans[OF ordinal_in_L[OF h(1)] ordinal_in_L[OF oa] \<kappa> _ ak])
+      then have "L_lepoll ?h a" using L_lepoll_succ[OF \<open>Ord a\<close>] eq by simp
+      then have "L_lepoll ?h \<kappa>" by (rule L_lepoll_trans[OF ordinal_in_L[OF h(1)] ordinal_in_L[OF \<open>Ord a\<close>] \<kappa> _ ak])
       with h(2) show False by contradiction
     qed
   qed
@@ -195,7 +194,7 @@ text \<open>The image of the constructible injection into the Hartogs ordinal
   contradiction.\<close>
 
 theorem constructible_GCH_bijection:
-  assumes o: "Ord \<kappa>" and inf: "\<omega> \<le> \<kappa>"
+  assumes o: "Ord \<kappa>" and "\<omega> \<le> \<kappa>"
   obtains f where "bij_betw f (elts (L_powerset \<kappa>)) (elts (L_hartogs \<kappa>))" "VLambda (L_powerset \<kappa>) f \<in> L_class"
 proof -
   let ?P = "L_powerset \<kappa>" and ?h = "L_hartogs \<kappa>"
@@ -313,17 +312,17 @@ lemma GCH_sentence: "free_variables GCH_fm = {}" unfolding GCH_fm_def by (rule u
 
 theorem L_satisfies_GCH: "set_satisfies L_class e GCH_fm"
 proof (unfold GCH_fm_def constructible.universal_sentence_iff[OF fo_GCH_at] GCH_at_def, intro ballI impI)
-  fix \<kappa> assume \<kappa>: "\<kappa> \<in> L_class" and inf: "Ord \<kappa> \<and> (\<exists>w \<in> L_class. w=\<omega> \<and> w \<le> \<kappa>)"
-  then have o: "Ord \<kappa>" and le: "\<omega> \<le> \<kappa>" by auto
+  fix \<kappa> assume \<kappa>: "\<kappa> \<in> L_class" and "Ord \<kappa> \<and> (\<exists>w \<in> L_class. w=\<omega> \<and> w \<le> \<kappa>)"
+  then have "Ord \<kappa>" "\<omega> \<le> \<kappa>" by auto
   let ?P = "L_powerset \<kappa>" and ?h = "L_hartogs \<kappa>"
   have P: "?P \<in> L_class" and h: "?h \<in> L_class" by (rule L_powerset(1)[OF \<kappa>], rule ordinal_in_L[OF L_hartogs(1)[OF \<kappa>]])
-  obtain f where f: "bij_betw f (elts ?P) (elts ?h)" "VLambda ?P f \<in> L_class" by (rule constructible_GCH_bijection[OF o le])
+  obtain f where f: "bij_betw f (elts ?P) (elts ?h)" "VLambda ?P f \<in> L_class" by (rule constructible_GCH_bijection[OF \<open>Ord \<kappa>\<close> \<open>\<omega> \<le> \<kappa>\<close>])
   have rev: "L_lepoll ?h ?P" by (rule L_lepoll_from_image[OF P h f(2)]) (use f(1) in \<open>simp add: bij_betw_def\<close>)
   show "\<exists>P \<in> L_class. (\<forall>x \<in> L_class. (x \<in> elts P) = (x \<le> \<kappa>)) \<and> (\<exists>h \<in> L_class. hartogs_in L_class \<kappa> h \<and> cardinal_le_in L_class P h \<and> cardinal_le_in L_class h P)"
   proof (rule bexI[OF _ P], rule conjI)
     show "\<forall>x \<in> L_class. (x \<in> elts ?P)=(x \<le> \<kappa>)" by (simp add: L_powerset(2)[OF \<kappa>])
     show "\<exists>h \<in> L_class. hartogs_in L_class \<kappa> h \<and> cardinal_le_in L_class ?P h \<and> cardinal_le_in L_class h ?P"
-      by (rule bexI[OF _ h]) (simp only: hartogs_in_L[OF \<kappa>] cardinal_le_in_L[OF P h] cardinal_le_in_L[OF h P] constructible_powerset_le_successor[OF o le] rev simp_thms)
+      by (rule bexI[OF _ h]) (simp only: hartogs_in_L[OF \<kappa>] cardinal_le_in_L[OF P h] cardinal_le_in_L[OF h P] constructible_powerset_le_successor[OF \<open>Ord \<kappa>\<close> \<open>\<omega> \<le> \<kappa>\<close>] rev simp_thms)
   qed
 qed
 
@@ -337,10 +336,10 @@ proof -
   have o: "Ord \<kappa>" by (rule Card_is_Ord[OF c])
   have \<kappa>: "\<kappa> \<in> L_class" by (rule ordinal_in_L[OF o])
   obtain b where b: "Limit b" "b \<in> elts (L_hartogs \<kappa>)" "x \<in> elts (Llevel b)" by (rule internal_early_appearance[OF o inf x])
-  have ob: "Ord b" by (rule Limit_is_Ord[OF b(1)])
-  have "L_lepoll b \<kappa>" by (simp only: L_lepoll_ordinal_iff[OF ob \<kappa>] b(2))
-  then have "elts b \<lesssim> elts \<kappa>" by (rule L_lepoll_imp_lepoll[OF ordinal_in_L[OF ob] \<kappa>])
-  then have "b < csucc \<kappa>" using lt_csucc_iff[OF ob c] lepoll_cardinal_le[OF _ o] by blast
+  have "Ord b" by (rule Limit_is_Ord[OF b(1)])
+  with b(2) have "L_lepoll b \<kappa>" by (simp add: L_lepoll_ordinal_iff[OF _ \<kappa>])
+  then have "elts b \<lesssim> elts \<kappa>" by (rule L_lepoll_imp_lepoll[OF ordinal_in_L[OF \<open>Ord b\<close>] \<kappa>])
+  then have "b < csucc \<kappa>" using lt_csucc_iff[OF \<open>Ord b\<close> c] lepoll_cardinal_le[OF _ o] by blast
   then show thesis by (rule that[OF b(1) _ b(3)])
 qed
 

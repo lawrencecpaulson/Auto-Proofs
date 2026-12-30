@@ -155,7 +155,7 @@ proof -
       using dom ordinal_formula_absolute[OF env trans] by (simp only: Membership_Logic.satisfies.simps fun_upd_apply; auto; fastforce)
     also have "\<dots> \<longleftrightarrow> Limit (g 0)"
     proof
-      assume rhs: "Ord (g 0) \<and> elts (g 0) \<noteq> {} \<and> (\<forall>x\<in>elts (g 0). \<exists>y\<in>elts (g 0). x \<in> elts y)"
+      assume "Ord (g 0) \<and> elts (g 0) \<noteq> {} \<and> (\<forall>x\<in>elts (g 0). \<exists>y\<in>elts (g 0). x \<in> elts y)"
       then show "Limit (g 0)"
         by (intro non_succ_LimitI) (auto, metis elts_succ insertE insertI1 mem_not_refl mem_not_sym)
     qed (auto simp: Limit_def, metis elts_succ insertI1)
@@ -295,7 +295,7 @@ definition elementary_substructure :: "V set \<Rightarrow> V set \<Rightarrow> b
 
 lemma Tarski_Vaught_membership:
   assumes "X \<noteq> {}" "X \<subseteq> D"
-    and witnesses: "\<And>e i p. range e \<subseteq> X \<Longrightarrow> (\<exists>y\<in>D. set_satisfies D (e(i:=y)) p)
+    and "\<And>e i p. range e \<subseteq> X \<Longrightarrow> (\<exists>y\<in>D. set_satisfies D (e(i:=y)) p)
         \<Longrightarrow> \<exists>y\<in>X. set_satisfies D (e(i:=y)) p"
   shows "elementary_substructure X D"
   unfolding elementary_substructure_def

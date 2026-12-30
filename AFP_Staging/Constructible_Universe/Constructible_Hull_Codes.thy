@@ -160,7 +160,7 @@ proof -
     have eq: "set_satisfies (elts ?D) (?g(0:=u)) ?r \<longleftrightarrow> u \<in> elts ?y" for u
       by (simp only: shift Membership_Logic.satisfies.simps satisfies_rename_formula shift_update_env fun_upd_apply nat.case
           gr cong: bex_cong) (use yd in auto)
-    have sub: "elts ?y \<subseteq> elts ?D" using Transset_Llevel yd unfolding Transset_def less_eq_V_def by blast
+    have "elts ?y \<subseteq> elts ?D" using Transset_Llevel yd unfolding Transset_def less_eq_V_def by blast
     then have "{u \<in> elts ?D. set_satisfies (elts ?D) (?g(0:=u)) ?r} = elts ?y" using eq by blast
     with described_separation[OF desc g, where v=0 and p="?r"] yd have "?y \<in> ?H" by simp
     moreover have "set_satisfies (elts ?D) (e(i:=?y)) p"
@@ -251,7 +251,7 @@ proof -
   have "?F \<subseteq> L_class" using xs(1) ds(1) ordinal_in_L L_transitive[OF ordinal_in_L[OF Ord_successors[OF o, of 9]]] by blast
   obtain A where A: "elts A=?F \<union> elts k" "A \<in> L_class" "L_lepoll A k"
     by (rule enlarge_alphabet[OF o inf _ \<open>?F\<subseteq>L_class\<close>]) (simp add: fin)
-  have big: "\<omega> \<le> A" using inf A(1) unfolding less_eq_V_def by blast
+  have "\<omega> \<le> A" using inf A(1) unfolding less_eq_V_def by blast
   interpret C: constructible_alphabet A by unfold_locales fact+
   let ?H = "C.hull_in (Llevel a)"
   have dx: "C.programs.described x" using x xs(2) A(1) unfolding C.programs.described_def by (intro conjI exI[of _ xs]) auto

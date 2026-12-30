@@ -365,7 +365,7 @@ qed
 
 lemma lex_before_turn:
   assumes "Ord x" "Ord y" "i \<in> elts x" "x \<in> elts y"
-    and same: "\<And>a. a \<in> elts (succ i) \<Longrightarrow> u a = w a" and "u i \<noteq> v i"
+    and "\<And>a. a \<in> elts (succ i) \<Longrightarrow> u a = w a" and "u i \<noteq> v i"
   shows "lex_before x u v \<noteq> lex_before y v w"
   by (rule lex_before_turn_on_prefix[where i=i]) (use assms in \<open>blast intro: Ord_trans\<close>)+
 
