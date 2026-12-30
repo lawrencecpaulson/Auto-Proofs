@@ -16,7 +16,7 @@ session No_Siegel (AFP) = Schwartz_Zippel +
     Bivariate_Resultants
     Primitive_Real_Characters
   theories
-    No_Siegel
+    Inert_Prime_Bound
   document_files
     "root.tex"
     "root.bib"

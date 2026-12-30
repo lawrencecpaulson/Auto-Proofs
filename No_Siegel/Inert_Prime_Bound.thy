@@ -1,4 +1,4 @@
-theory No_Siegel
+theory Inert_Prime_Bound
   imports Inert_Prime_Conditional Inert_Prime_Analytic
 begin
 
