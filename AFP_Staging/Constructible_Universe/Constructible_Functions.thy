@@ -7,11 +7,11 @@ begin
 lemma ordinal_in_L: "Ord a \<Longrightarrow> a \<in> L_class"
   by (simp add: ordinals_constructible)
 
-lemma VLambda_row: "\<langle>x,y\<rangle>\<in>elts (VLambda A f) \<longleftrightarrow> x\<in>elts A \<and> y=f x"
+lemma VLambda_row: "\<langle>x,y\<rangle> \<in> elts (VLambda A f) \<longleftrightarrow> x \<in> elts A \<and> y=f x"
   by (auto simp: VLambda_def)
 
 definition relation_set where
-  "relation_set A B P = ZFC_in_HOL.set {z\<in>elts (vtimes A B).
+  "relation_set A B P = ZFC_in_HOL.set {z \<in> elts (vtimes A B).
      \<exists>x y. z=\<langle>x,y\<rangle> \<and> P x y}"
 
 lemma relation_set_row [simp]:
@@ -25,7 +25,7 @@ lemma relation_set_graph:
   by (intro arg_cong[where f=ZFC_in_HOL.set]) (auto simp: elts_VSigma)
 
 lemma relation_set_cong:
-  assumes "\<And>x y. \<lbrakk>x\<in>elts A; y\<in>elts B\<rbrakk> \<Longrightarrow> P x y = Q x y"
+  assumes "\<And>x y. \<lbrakk>x \<in> elts A; y \<in> elts B\<rbrakk> \<Longrightarrow> P x y = Q x y"
   shows "relation_set A B P = relation_set A B Q"
   unfolding relation_set_def by (intro arg_cong[where f=ZFC_in_HOL.set]) (use assms in \<open>auto simp: elts_VSigma\<close>)
 
@@ -34,7 +34,7 @@ begin
 
 lemma separate_parameters:
   assumes fo: "first_order (\<lambda>M e. P M (e 0) (e \<circ> Suc))" and "A \<in> M" "range g \<subseteq> M"
-  shows "ZFC_in_HOL.set {z\<in>elts A. P M z g} \<in> M"
+  shows "ZFC_in_HOL.set {z \<in> elts A. P M z g} \<in> M"
 proof -
   let ?e = "case_nat A g"
   have env: "range ?e \<subseteq> M" using assms(2,3) by (auto simp: image_subset_iff split: nat.splits)
@@ -43,14 +43,14 @@ proof -
 qed
 
 lemma relation_set_closed:
-  assumes fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> P M x y (e \<circ> Suc))"
+  assumes fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> P M x y (e \<circ> Suc))"
     and "A \<in> M" "B \<in> M" "range g \<subseteq> M"
   shows "relation_set A B (\<lambda>x y. P M x y g) \<in> M"
 proof -
-  have "ZFC_in_HOL.set {z\<in>elts (vtimes A B). \<exists>x\<in>M. \<exists>y\<in>M. z=\<langle>x,y\<rangle> \<and> P M x y g} \<in> M"
+  have "ZFC_in_HOL.set {z \<in> elts (vtimes A B). \<exists>x \<in> M. \<exists>y \<in> M. z=\<langle>x,y\<rangle> \<and> P M x y g} \<in> M"
     by (rule separate_parameters[OF fo product_closed[OF assms(2,3)] assms(4)])
-  moreover have "{z\<in>elts (vtimes A B). \<exists>x\<in>M. \<exists>y\<in>M. z=\<langle>x,y\<rangle> \<and> P M x y g}
-     = {z\<in>elts (vtimes A B). \<exists>x y. z=\<langle>x,y\<rangle> \<and> P M x y g}"
+  moreover have "{z \<in> elts (vtimes A B). \<exists>x \<in> M. \<exists>y \<in> M. z=\<langle>x,y\<rangle> \<and> P M x y g}
+     = {z \<in> elts (vtimes A B). \<exists>x y. z=\<langle>x,y\<rangle> \<and> P M x y g}"
     using transitive[OF assms(2)] transitive[OF assms(3)] by (auto simp: elts_VSigma)
   ultimately show ?thesis unfolding relation_set_def by simp
 qed
@@ -65,12 +65,12 @@ text \<open>A partial collapse relates a point to a set exactly when the
 
 definition collapse_row where
   "collapse_row M D R F x a \<longleftrightarrow>
-   (\<forall>y\<in>M. y\<in>elts D \<and> \<langle>y,x\<rangle>\<in>elts R \<longrightarrow> (\<exists>b\<in>M. b\<in>elts a \<and> \<langle>y,b\<rangle>\<in>elts F)) \<and>
-   (\<forall>b\<in>M. b\<in>elts a \<longrightarrow> (\<exists>y\<in>M. y\<in>elts D \<and> \<langle>y,x\<rangle>\<in>elts R \<and> \<langle>y,b\<rangle>\<in>elts F))"
+   (\<forall>y \<in> M. y \<in> elts D \<and> \<langle>y,x\<rangle> \<in> elts R \<longrightarrow> (\<exists>b \<in> M. b \<in> elts a \<and> \<langle>y,b\<rangle> \<in> elts F)) \<and>
+   (\<forall>b \<in> M. b \<in> elts a \<longrightarrow> (\<exists>y \<in> M. y \<in> elts D \<and> \<langle>y,x\<rangle> \<in> elts R \<and> \<langle>y,b\<rangle> \<in> elts F))"
 
 definition partial_collapse where
-  "partial_collapse M D R F \<longleftrightarrow> (\<forall>x\<in>M. \<forall>a\<in>M.
-    \<langle>x,a\<rangle>\<in>elts F \<longrightarrow> x\<in>elts D \<and> collapse_row M D R F x a)"
+  "partial_collapse M D R F \<longleftrightarrow> (\<forall>x \<in> M. \<forall>a \<in> M.
+    \<langle>x,a\<rangle> \<in> elts F \<longrightarrow> x \<in> elts D \<and> collapse_row M D R F x a)"
 
 lemma fo_collapse_row [first_order_intros]:
   "first_order (\<lambda>M e. collapse_row M (e d) (e r) (e f) (e i) (e j))"
@@ -81,7 +81,7 @@ lemma fo_partial_collapse [first_order_intros]:
   unfolding partial_collapse_def by synthesize_formula
 
 lemma partial_collapse_insert:
-  assumes "partial_collapse M D R F" "x\<in>elts D"
+  assumes "partial_collapse M D R F" "x \<in> elts D"
     "collapse_row M D R (vinsert \<langle>x,a\<rangle> F) x a"
   shows "partial_collapse M D R (vinsert \<langle>x,a\<rangle> F)"
 proof -
@@ -101,66 +101,66 @@ begin
 abbreviation collapse where "collapse \<equiv> ordermap (elts D) (coded_rel R)"
 
 lemma collapse_elts:
-  "elts (collapse x) = collapse ` {y\<in>elts D. \<langle>y,x\<rangle> \<in> elts R}"
+  "elts (collapse x) = collapse ` {y \<in> elts D. \<langle>y,x\<rangle> \<in> elts R}"
   by (subst ordermap[OF wf]) simp
 
 lemma collapse_row_iff:
   assumes "a \<in> L_class"
   shows "collapse_row L_class D R F x a \<longleftrightarrow>
-    ((\<forall>y\<in>elts D. \<langle>y,x\<rangle>\<in>elts R \<longrightarrow> (\<exists>b\<in>elts a. \<langle>y,b\<rangle>\<in>elts F)) \<and>
-     (\<forall>b\<in>elts a. \<exists>y\<in>elts D. \<langle>y,x\<rangle>\<in>elts R \<and> \<langle>y,b\<rangle>\<in>elts F))"
+    ((\<forall>y \<in> elts D. \<langle>y,x\<rangle> \<in> elts R \<longrightarrow> (\<exists>b \<in> elts a. \<langle>y,b\<rangle> \<in> elts F)) \<and>
+     (\<forall>b \<in> elts a. \<exists>y \<in> elts D. \<langle>y,x\<rangle> \<in> elts R \<and> \<langle>y,b\<rangle> \<in> elts F))"
   using L_transitive[OF domain] L_transitive[OF assms] unfolding collapse_row_def by blast
 
 lemma partial_collapse_sound:
-  assumes "partial_collapse L_class D R F" "F \<in> L_class" "\<langle>x,a\<rangle>\<in>elts F"
+  assumes "partial_collapse L_class D R F" "F \<in> L_class" "\<langle>x,a\<rangle> \<in> elts F"
   shows "a=collapse x"
   using wf assms(3)
 proof (induction x arbitrary: a rule: wf_induct_rule)
   case (less x)
-  then have "x\<in>L_class" "a\<in>L_class"
+  then have "x \<in> L_class" "a \<in> L_class"
     using L_transitive[OF assms(2)] transitive_ZF.pair_components[OF constructible.transitive_ZF_axioms] by blast+
   with less.prems assms(1) have row: "collapse_row L_class D R F x a"
     unfolding partial_collapse_def by blast
-  have ih: "b=collapse y" if "\<langle>y,x\<rangle>\<in>elts R" "\<langle>y,b\<rangle>\<in>elts F" for y b
+  have ih: "b=collapse y" if "\<langle>y,x\<rangle> \<in> elts R" "\<langle>y,b\<rangle> \<in> elts F" for y b
     by (rule less.IH[OF _ that(2)]) (simp add: that)
-  have "elts a = collapse ` {y\<in>elts D. \<langle>y,x\<rangle>\<in>elts R}"
+  have "elts a = collapse ` {y \<in> elts D. \<langle>y,x\<rangle> \<in> elts R}"
     using row[unfolded collapse_row_iff[OF \<open>a\<in>L_class\<close>]] ih by blast
   then show ?case using collapse_elts[of x] by (metis set_of_elts)
 qed
 
 theorem collapse_graph_constructible:
-  assumes "B \<in> L_class" and bound: "\<And>x. x\<in>elts D \<Longrightarrow> collapse x \<in> elts B"
+  assumes "B \<in> L_class" and bound: "\<And>x. x \<in> elts D \<Longrightarrow> collapse x \<in> elts B"
   shows "VLambda D collapse \<in> L_class"
 proof -
-  let ?P = "\<lambda>M x a g. \<exists>F\<in>M. partial_collapse M (g 0) (g 1) F \<and> \<langle>x,a\<rangle>\<in>elts F"
+  let ?P = "\<lambda>M x a g. \<exists>F \<in> M. partial_collapse M (g 0) (g 1) F \<and> \<langle>x,a\<rangle> \<in> elts F"
   let ?g = "case_nat D (\<lambda>_. R)"
   let ?G = "relation_set D B (\<lambda>x a. ?P L_class x a ?g)"
-  have fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
+  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
     by (simp only: comp_apply; synthesize_formula)
   have closed: "?G \<in> L_class" by (rule constructible.relation_set_closed[OF fo domain assms(1)])
     (use domain relation in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
-  have sound: "a = collapse x" if "\<langle>x,a\<rangle>\<in>elts ?G" for x a
+  have sound: "a = collapse x" if "\<langle>x,a\<rangle> \<in> elts ?G" for x a
     using that partial_collapse_sound by auto
   have partial: "partial_collapse L_class D R ?G"
   proof (subst partial_collapse_def, intro ballI impI conjI)
-    fix x a assume x: "x\<in>L_class" and a: "a\<in>L_class" and row: "\<langle>x,a\<rangle>\<in>elts ?G"
-    then show "x\<in>elts D" by simp
-    from row obtain F where "F\<in>L_class" "partial_collapse L_class D R F" "\<langle>x,a\<rangle>\<in>elts F" by auto
-    then have sub: "\<langle>y,b\<rangle>\<in>elts ?G" if "\<langle>y,b\<rangle>\<in>elts F" for y b
+    fix x a assume x: "x \<in> L_class" and a: "a \<in> L_class" and row: "\<langle>x,a\<rangle> \<in> elts ?G"
+    then show "x \<in> elts D" by simp
+    from row obtain F where "F \<in> L_class" "partial_collapse L_class D R F" "\<langle>x,a\<rangle> \<in> elts F" by auto
+    then have sub: "\<langle>y,b\<rangle> \<in> elts ?G" if "\<langle>y,b\<rangle> \<in> elts F" for y b
     proof -
-      have "y\<in>L_class" "b\<in>L_class" using that L_transitive[OF \<open>F\<in>L_class\<close>] transitive_ZF.pair_components[OF constructible.transitive_ZF_axioms] by blast+
-      then have "y\<in>elts D" using \<open>partial_collapse L_class D R F\<close> that unfolding partial_collapse_def by blast
-      then have "b\<in>elts B" using bound partial_collapse_sound[OF \<open>partial_collapse L_class D R F\<close> \<open>F\<in>L_class\<close> that] by simp
+      have "y \<in> L_class" "b \<in> L_class" using that L_transitive[OF \<open>F\<in>L_class\<close>] transitive_ZF.pair_components[OF constructible.transitive_ZF_axioms] by blast+
+      then have "y \<in> elts D" using \<open>partial_collapse L_class D R F\<close> that unfolding partial_collapse_def by blast
+      then have "b \<in> elts B" using bound partial_collapse_sound[OF \<open>partial_collapse L_class D R F\<close> \<open>F\<in>L_class\<close> that] by simp
       with \<open>y\<in>elts D\<close> that \<open>F\<in>L_class\<close> \<open>partial_collapse L_class D R F\<close> show ?thesis by auto
     qed
     have "collapse_row L_class D R F x a" using \<open>partial_collapse L_class D R F\<close> \<open>\<langle>x,a\<rangle>\<in>elts F\<close> x a unfolding partial_collapse_def by blast
     then show "collapse_row L_class D R ?G x a" using sub unfolding collapse_row_def by blast
   qed
-  have total: "\<langle>x,collapse x\<rangle>\<in>elts ?G" if "x\<in>elts D" for x using wf that
+  have total: "\<langle>x,collapse x\<rangle> \<in> elts ?G" if "x \<in> elts D" for x using wf that
   proof (induction x rule: wf_induct_rule)
     case (less x)
     let ?F = "vinsert \<langle>x,collapse x\<rangle> ?G"
-    have x: "x\<in>L_class" and a: "collapse x\<in>L_class" using L_transitive[OF domain] L_transitive[OF assms(1)] bound less.prems by blast+
+    have x: "x \<in> L_class" and a: "collapse x \<in> L_class" using L_transitive[OF domain] L_transitive[OF assms(1)] bound less.prems by blast+
     have "?F \<in> L_class" by (intro constructible.vinsert_closed constructible.pair_closed x a closed)
     have rows: "collapse_row L_class D R ?F x (collapse x)"
       using less.IH L_transitive[OF domain] L_transitive[OF assms(1)] bound
@@ -172,9 +172,9 @@ proof -
   have "?G = relation_set D B (\<lambda>x a. a=collapse x)"
   proof (rule V_equalityI)
     fix z
-    have pair: "\<exists>x a. z=\<langle>x,a\<rangle>" if "z\<in>elts (relation_set D B P)" for P
+    have pair: "\<exists>x a. z=\<langle>x,a\<rangle>" if "z \<in> elts (relation_set D B P)" for P
       using that unfolding relation_set_def by auto
-    show "z\<in>elts ?G \<longleftrightarrow> z\<in>elts (relation_set D B (\<lambda>x a. a=collapse x))"
+    show "z \<in> elts ?G \<longleftrightarrow> z \<in> elts (relation_set D B (\<lambda>x a. a=collapse x))"
       by (cases "\<exists>x a. z=\<langle>x,a\<rangle>") (use sound total bound pair in \<open>fastforce simp only: relation_set_row\<close>)+
   qed
   also have "\<dots> = VLambda D collapse" by (rule relation_set_graph[OF bound])
@@ -190,7 +190,6 @@ corollary ordermap_constructible:
 
 end
 
-
 subsection \<open>Internal cardinal comparison\<close>
 
 text \<open>A relation may assign several labels to an element, with each label
@@ -200,15 +199,15 @@ text \<open>A relation may assign several labels to an element, with each label
   a unique description of that element.\<close>
 
 definition labels where
-  "labels A B P \<longleftrightarrow> (\<forall>x\<in>elts A. \<exists>i\<in>elts B. P x i) \<and>
-     (\<forall>i\<in>elts B. \<forall>x\<in>elts A. \<forall>y\<in>elts A. P x i \<and> P y i \<longrightarrow> x=y)"
+  "labels A B P \<longleftrightarrow> (\<forall>x \<in> elts A. \<exists>i \<in> elts B. P x i) \<and>
+     (\<forall>i \<in> elts B. \<forall>x \<in> elts A. \<forall>y \<in> elts A. P x i \<and> P y i \<longrightarrow> x=y)"
 
 lemma labels_unique:
-  "\<lbrakk>labels A B P; i\<in>elts B; x\<in>elts A; y\<in>elts A; P x i; P y i\<rbrakk> \<Longrightarrow> x=y"
+  "\<lbrakk>labels A B P; i \<in> elts B; x \<in> elts A; y \<in> elts A; P x i; P y i\<rbrakk> \<Longrightarrow> x=y"
   unfolding labels_def by blast
 
 definition L_lepoll where
-  "L_lepoll A B \<longleftrightarrow> (\<exists>R\<in>L_class. labels A B (\<lambda>x i. \<langle>x,i\<rangle>\<in>elts R))"
+  "L_lepoll A B \<longleftrightarrow> (\<exists>R \<in> L_class. labels A B (\<lambda>x i. \<langle>x,i\<rangle> \<in> elts R))"
 
 lemma L_lepollI:
   assumes "relation_set A B P \<in> L_class" "labels A B P"
@@ -216,10 +215,10 @@ lemma L_lepollI:
   unfolding L_lepoll_def using assms by (intro bexI[where x="relation_set A B P"]) (auto simp: labels_def)
 
 lemma L_lepoll_subset:
-  assumes "A\<in>L_class" "B\<in>L_class" "A \<le> B"
+  assumes "A \<in> L_class" "B \<in> L_class" "A \<le> B"
   shows "L_lepoll A B"
 proof (rule L_lepollI[where P="(=)"])
-  have fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> x=y)" by synthesize_formula
+  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> x=y)" by synthesize_formula
   show "relation_set A B (=) \<in> L_class"
     by (rule constructible.relation_set_closed[where P="\<lambda>_ x y _. x=y" and g="\<lambda>_. A", OF fo assms(1,2)])
        (use assms(1) in auto)
@@ -227,15 +226,15 @@ proof (rule L_lepollI[where P="(=)"])
 qed
 
 lemma L_lepoll_trans:
-  assumes "A\<in>L_class" "B\<in>L_class" "C\<in>L_class" "L_lepoll A B" "L_lepoll B C"
+  assumes "A \<in> L_class" "B \<in> L_class" "C \<in> L_class" "L_lepoll A B" "L_lepoll B C"
   shows "L_lepoll A C"
 proof -
-  obtain R S where R: "R\<in>L_class" "labels A B (\<lambda>x i. \<langle>x,i\<rangle>\<in>elts R)"
-    and S: "S\<in>L_class" "labels B C (\<lambda>x i. \<langle>x,i\<rangle>\<in>elts S)"
+  obtain R S where R: "R \<in> L_class" "labels A B (\<lambda>x i. \<langle>x,i\<rangle> \<in> elts R)"
+    and S: "S \<in> L_class" "labels B C (\<lambda>x i. \<langle>x,i\<rangle> \<in> elts S)"
     using assms(4,5) unfolding L_lepoll_def by blast
-  let ?P = "\<lambda>M x i g. \<exists>y\<in>M. y\<in>elts (g 0) \<and> \<langle>x,y\<rangle>\<in>elts (g 1) \<and> \<langle>y,i\<rangle>\<in>elts (g 2)"
+  let ?P = "\<lambda>M x i g. \<exists>y \<in> M. y \<in> elts (g 0) \<and> \<langle>x,y\<rangle> \<in> elts (g 1) \<and> \<langle>y,i\<rangle> \<in> elts (g 2)"
   let ?g = "prefix_env [B,R,S] (\<lambda>_. B)"
-  have fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
+  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
     by (simp only: comp_apply; synthesize_formula)
   have "relation_set A C (\<lambda>x i. ?P L_class x i ?g) \<in> L_class"
     by (rule constructible.relation_set_closed[OF fo assms(1,3) range_prefix_env]) (use assms R S in auto)
@@ -245,25 +244,25 @@ proof -
 qed
 
 lemma L_lepoll_iff_injection:
-  assumes "A\<in>L_class" "B\<in>L_class"
+  assumes "A \<in> L_class" "B \<in> L_class"
   shows "L_lepoll A B \<longleftrightarrow> (\<exists>f. inj_on f (elts A) \<and> f ` elts A \<subseteq> elts B \<and> VLambda A f \<in> L_class)"
 proof
   assume "L_lepoll A B"
-  then obtain R where R: "R\<in>L_class" "labels A B (\<lambda>x i. \<langle>x,i\<rangle>\<in>elts R)" unfolding L_lepoll_def by blast
-  let ?S = "\<lambda>x. {i\<in>elts B. \<langle>x,i\<rangle>\<in>elts R}"
+  then obtain R where R: "R \<in> L_class" "labels A B (\<lambda>x i. \<langle>x,i\<rangle> \<in> elts R)" unfolding L_lepoll_def by blast
+  let ?S = "\<lambda>x. {i \<in> elts B. \<langle>x,i\<rangle> \<in> elts R}"
   let ?f = "\<lambda>x. L_least (?S x)"
-  have nz: "?S x \<noteq> {}" if "x\<in>elts A" for x using R(2) that unfolding labels_def by blast
-  have selected: "?f x \<in> ?S x" if "x\<in>elts A" for x by (rule L_least(1)[OF nz[OF that]])
-  let ?P = "\<lambda>M x y g. \<langle>x,y\<rangle>\<in>elts (g 0) \<and> (\<forall>z\<in>M. z\<in>elts (g 1) \<and> \<langle>x,z\<rangle>\<in>elts (g 0) \<longrightarrow> \<not>constructible_less M z y)"
+  have nz: "?S x \<noteq> {}" if "x \<in> elts A" for x using R(2) that unfolding labels_def by blast
+  have selected: "?f x \<in> ?S x" if "x \<in> elts A" for x by (rule L_least(1)[OF nz[OF that]])
+  let ?P = "\<lambda>M x y g. \<langle>x,y\<rangle> \<in> elts (g 0) \<and> (\<forall>z \<in> M. z \<in> elts (g 1) \<and> \<langle>x,z\<rangle> \<in> elts (g 0) \<longrightarrow> \<not>constructible_less M z y)"
   let ?g = "case_nat R (\<lambda>_. B)"
-  have fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
+  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
     by (simp only: comp_apply; synthesize_formula)
   have "relation_set A B (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
     by (rule constructible.relation_set_closed[OF fo assms])
        (use R(1) assms(2) in \<open>auto simp: image_subset_iff split: nat.splits\<close>)
   moreover have "relation_set A B (\<lambda>x y. ?P L_class x y ?g) = relation_set A B (\<lambda>x y. y=?f x)"
   proof (rule relation_set_cong)
-    fix x y assume "x\<in>elts A" "y\<in>elts B"
+    fix x y assume "x \<in> elts A" "y \<in> elts B"
     have "?S x \<subseteq> L_class" using L_transitive[OF assms(2)] by blast
     from L_least_iff[OF this nz[OF \<open>x\<in>elts A\<close>], of y] L_transitive[OF assms(2)] \<open>y\<in>elts B\<close>
     show "?P L_class x y ?g = (y=?f x)" unfolding L_order_def by auto
@@ -273,7 +272,7 @@ proof
   ultimately have "VLambda A ?f \<in> L_class" by simp
   moreover have "inj_on ?f (elts A)"
   proof (rule inj_onI)
-    fix x y assume "x\<in>elts A" "y\<in>elts A" "?f x=?f y"
+    fix x y assume "x \<in> elts A" "y \<in> elts A" "?f x=?f y"
     show "x=y" by (rule labels_unique[OF R(2) _ \<open>x\<in>elts A\<close> \<open>y\<in>elts A\<close>, where i="?f x"])
       (use selected[OF \<open>x\<in>elts A\<close>] selected[OF \<open>y\<in>elts A\<close>] \<open>?f x=?f y\<close> in auto)
   qed
@@ -286,9 +285,8 @@ next
     by (intro bexI[of _ "VLambda A f"]) (auto simp: labels_def VLambda_def inj_on_def, force)
 qed
 
-
 lemma L_lepoll_imp_lepoll:
-  assumes "A\<in>L_class" "B\<in>L_class" "L_lepoll A B"
+  assumes "A \<in> L_class" "B \<in> L_class" "L_lepoll A B"
   shows "elts A \<lesssim> elts B"
   using assms L_lepoll_iff_injection unfolding lepoll_def by blast
 
@@ -296,15 +294,15 @@ lemma L_lepoll_succ:
   assumes "Ord a" "\<omega> \<le> a"
   shows "L_lepoll (succ a) a"
 proof -
-  let ?f = "\<lambda>x. if x=a then 0 else if x\<in>elts \<omega> then succ x else x"
-  have a: "a\<in>L_class" by (rule ordinal_in_L[OF assms(1)])
-  have notin: "a\<notin>elts \<omega>" using assms by (metis Ord_\<omega> OrdmemD less_le_not_le)
-  have into: "?f x \<in> elts a" if "x\<in>elts (succ a)" for x
+  let ?f = "\<lambda>x. if x=a then 0 else if x \<in> elts \<omega> then succ x else x"
+  have a: "a \<in> L_class" by (rule ordinal_in_L[OF assms(1)])
+  have notin: "a \<notin> elts \<omega>" using assms by (metis Ord_\<omega> OrdmemD less_le_not_le)
+  have into: "?f x \<in> elts a" if "x \<in> elts (succ a)" for x
     using that assms by (auto intro: vsubsetD[OF assms(2)])
   have inj: "inj_on ?f (elts (succ a))" using notin by (auto simp: inj_on_def split: if_splits)
-  let ?P = "\<lambda>M x y g. (x=g 0 \<and> y=0) \<or> (x\<noteq>g 0 \<and> ((x\<in>elts (g 1) \<and> y=succ x) \<or> (x\<notin>elts (g 1) \<and> y=x)))"
+  let ?P = "\<lambda>M x y g. (x=g 0 \<and> y=0) \<or> (x \<noteq> g 0 \<and> ((x \<in> elts (g 1) \<and> y=succ x) \<or> (x \<notin> elts (g 1) \<and> y=x)))"
   let ?g = "case_nat a (\<lambda>_. \<omega>)"
-  have fo: "first_order (\<lambda>M e. \<exists>x\<in>M. \<exists>y\<in>M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
+  have fo: "first_order (\<lambda>M e. \<exists>x \<in> M. \<exists>y \<in> M. e 0=\<langle>x,y\<rangle> \<and> ?P M x y (e \<circ> Suc))"
     by (simp only: comp_apply; synthesize_formula)
   have "relation_set (succ a) a (\<lambda>x y. ?P L_class x y ?g) \<in> L_class"
     by (rule constructible.relation_set_closed[OF fo ordinal_in_L[OF Ord_succ[OF assms(1)]] a])
@@ -345,7 +343,7 @@ proof -
 qed
 
 lemma L_lepoll_ordinal_iff:
-  assumes "Ord b" "A\<in>L_class"
+  assumes "Ord b" "A \<in> L_class"
   shows "L_lepoll b A \<longleftrightarrow> b \<in> elts (L_hartogs A)"
 proof
   assume le: "L_lepoll b A"

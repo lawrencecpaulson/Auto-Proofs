@@ -14,7 +14,6 @@ session Constructible_Universe (AFP) = Large_Cardinals +
     Finite_Iteration
     Absolute_Tuples
     Constructible_Hierarchy
-    Constructible_Cardinality
     Model_Formulas
     Absolute_Stages
     Absolute_Def
@@ -24,7 +23,6 @@ session Constructible_Universe (AFP) = Large_Cardinals +
     Elementary_Models
     Constructible_Condensation
     Constructible_Programs
-    Bounded_Descriptions
     Constructible_Descriptions
     Constructible_Wellorder
     Constructible_Choice
