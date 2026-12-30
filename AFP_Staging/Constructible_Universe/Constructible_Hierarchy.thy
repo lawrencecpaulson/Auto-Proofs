@@ -130,21 +130,17 @@ proof -
   finally show ?thesis .
 qed
 
-lemma countable_lepoll_infinite: "countable I \<Longrightarrow> infinite K \<Longrightarrow> I \<lesssim> K"
-  using countable_iff_lepoll infinite_le_lepoll lepoll_trans by blast
-
-lemma finite_parameters_lepoll:
-  assumes "infinite K" "A \<lesssim> K"
-  shows "lists A \<lesssim> K"
-  using lists_lepoll_mono[OF assms(2)] infinite_eqpoll_lists[OF assms(1)] by (rule lepoll_trans2)
-
 lemma countable_list_images_lepoll:
   fixes f :: "'i::countable \<Rightarrow> 'a list \<Rightarrow> 'b"
   assumes "infinite K" "A \<lesssim> K"
   shows "(\<Union>i. f i ` lists A) \<lesssim> K"
 proof (rule indexed_union_lepoll[OF assms(1)])
-  show "(UNIV::'i set) \<lesssim> K" by (rule countable_lepoll_infinite) (simp_all add: assms)
-  show "f i ` lists A \<lesssim> K" for i by (rule lepoll_trans[OF image_lepoll finite_parameters_lepoll[OF assms]])
+  show "(UNIV::'i set) \<lesssim> K"
+    by (rule lepoll_trans[where B="UNIV::nat set"])
+       (simp_all add: countable_iff_lepoll[symmetric] infinite_le_lepoll[symmetric] assms)
+  have "lists A \<lesssim> K"
+    by (rule lepoll_trans2[OF lists_lepoll_mono[OF assms(2)] infinite_eqpoll_lists[OF assms(1)]])
+  then show "f i ` lists A \<lesssim> K" for i by (rule lepoll_trans[OF image_lepoll])
 qed
 
 lemma Def_lepoll:

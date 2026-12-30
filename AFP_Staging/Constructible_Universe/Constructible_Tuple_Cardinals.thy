@@ -10,8 +10,7 @@ lemma elts_words: "elts (words A) = tuple_code ` lists (elts A)"
   unfolding transitive_ZF.tuple_space_def[OF constructible.transitive_ZF_axioms]
   by (auto simp: elts_tuple_power tuples_def in_lists_conv_set)
 
-lemma words_closed: "A \<in> L_class \<Longrightarrow> words A \<in> L_class"
-  by (rule transitive_ZF.tuple_space_closed[OF constructible.transitive_ZF_axioms])
+lemmas words_closed = transitive_ZF.tuple_space_closed[OF constructible.transitive_ZF_axioms]
 
 definition maps_word where
   "maps_word M F A B x y \<longleftrightarrow> (\<exists>n \<in> M. tuple_over M A n x \<and> tuple_over M B n y \<and>

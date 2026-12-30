@@ -170,13 +170,7 @@ proof -
       by (simp only: relation_set_row nat.case, intro conjI bexI[of _ ?F], simp_all)
   qed
   have "?G = relation_set D B (\<lambda>x a. a=collapse x)"
-  proof (rule V_equalityI)
-    fix z
-    have pair: "\<exists>x a. z=\<langle>x,a\<rangle>" if "z \<in> elts (relation_set D B P)" for P
-      using that unfolding relation_set_def by auto
-    show "z \<in> elts ?G \<longleftrightarrow> z \<in> elts (relation_set D B (\<lambda>x a. a=collapse x))"
-      by (cases "\<exists>x a. z=\<langle>x,a\<rangle>") (use sound total bound pair in \<open>fastforce simp only: relation_set_row\<close>)+
-  qed
+    by (rule relation_set_cong) (use sound total in \<open>fastforce simp only: relation_set_row\<close>)
   also have "\<dots> = VLambda D collapse" by (rule relation_set_graph[OF bound])
   finally have "?G = VLambda D collapse" .
   with closed show ?thesis by simp
