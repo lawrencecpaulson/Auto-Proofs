@@ -19,3 +19,4 @@ session No_Siegel (AFP) = Schwartz_Zippel +
     No_Siegel
   document_files
     "root.tex"
+    "root.bib"

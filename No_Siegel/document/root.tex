@@ -11,15 +11,17 @@
 \maketitle
 
 \begin{abstract}
-We formalise the weighted inert-prime theorem in Ben Green's note
-\emph{On Landau--Siegel zeros}. For each even integer \(C\geq 2\), a
-primitive real Dirichlet character of conductor \(q\geq 2C\) satisfies an
-explicit bound for the logarithmically weighted primes up to \(q^C\) on
-which the character equals \(-1\). The proof follows Green's determinant
-argument, using separately packaged polynomial results and an explicit
-classification of primitive real characters.
-The zero-free deduction discussed in the note is outside the scope of
-this entry.
+Green's Theorem~1.1 bounds the sum of \((\log p)/p\) over primes
+\(p\leq q^C\) with \(\chi(p)=-1\), for a primitive nonprincipal real
+Dirichlet character \(\chi\) of sufficiently large conductor \(q\) and
+a sufficiently large even integer \(C\)~\cite{Green2026}.
+We formalise the determinant proof in version~2 and obtain the explicit
+upper bound \((\tfrac12+11/C)\log(q^C)+8C+5\) for every even \(C\geq2\)
+and \(q\geq2C\).
+The proof compares an archimedean upper bound for a Gram determinant
+with lower bounds for its valuations at odd inert primes.
+The formalisation ends with the weighted prime estimate, from which Green
+cites a separate analytic deduction of the exclusion of Landau--Siegel zeros.
 \end{abstract}
 
 \section{Formal development}
@@ -36,10 +38,61 @@ of conductor \(q\geq 2C\), the main theorem
 The companion theorem \path{green_primitive_real_inert_bound_64} gives
 the bound \(43\log q+517\) at \(C=64\) for every primitive real character.
 
+The size condition used in the proof is \(q^{C/2}\geq 2C\)
+(\path{green_paper_inert_bound_uniform}). In particular, \(q\geq4\)
+suffices independently of the even exponent \(C\geq2\), since
+\(4^m\geq4m\) for \(m=C/2\geq1\). Thus \(11/C\) and \(8C+5\) give
+explicit values for Green's \(O(1/C)\) and \(O_C(1)\) error bounds.
+The coefficient of \(\log X\) is less than one as soon as \(C>22\).
+
+\paragraph{Parameters and rows.}
+With \(X=q^C\), we take \(R=X\), \(S=J=\lfloor X/C\rfloor\) and
+\(N=2q^{C/2}=2\sqrt X\), as in Green's equation~(2.1).
+The character classification supplies a fundamental discriminant \(d\)
+with \(|d|=q\) and the Legendre-symbol formula for \(\chi(p)\) at odd
+unramified primes. The \(N^2\) points are
+\((x+y\sqrt d,x-y\sqrt d)\) for \(0\leq x,y<N\) integral.
+Row \((r,s)\), with \(r<R\) and \(s<S\), consists of the ordinary
+derivatives \(\partial_z^j(z^r(z')^s)\) at these points for \(0\leq j<J\).
+For Lemma~3.1, \path{green_rows_independent} uses a finite index set of
+size \(n\), injective second coordinates, and the zero-count bound
+\(J\deg F\) for each nonzero bivariate polynomial \(F\), with total degree.
+Under \(nJ>2RS+J(R+S)\), it shows that every complex linear relation among
+the rows has all coefficients zero.
+
+\paragraph{The determinant and its prime divisors.}
+For \(\alpha=a+b\sqrt d\) and \(\beta=c+e\sqrt d\), the integer pairing
+is \(2(ac+|d|be)\). The lemma \path{green_quad_trace_pair_as_field_trace}
+identifies it with \(\operatorname{Tr}_{K/\mathbb Q}(\alpha\overline\beta)\)
+for \(K=\mathbb Q(\sqrt d)\), where the bar denotes complex conjugation.
+The coordinatewise sum gives Green's Gram matrix \(G\) and the
+archimedean estimate~(4.2). For an odd prime \(p\) with \(\chi(p)=-1\),
+the row transformation uses \(z^p-z'\) and
+\(h_{r,s}=\min(\lfloor r/p\rfloor,S-1-s)\).
+The lemma \path{green_inert_original_paper_valuation} gives
+\(v_p(\det G)\geq 2\sum_{r<R,\,s<S} h_{r,s}\), as in Lemma~5.1.
+It applies to any subset of the grid with nonzero determinant.
+Positivity supplies this hypothesis on the full grid. Green's equation~(6.1) sums
+over all inert primes. We apply the valuation bound to odd primes and use
+\path{green_inert_prime_weight_split} to restore the term \((\log 2)/2\)
+exactly when \(2\leq X\) and \(\chi(2)=-1\).
+
+\paragraph{The resultant.}
+In the prerequisite entry \emph{Bivariate Resultants},
+\path{first_resultant_poly} is \(\operatorname{Res}_z(F,\partial_z F)\)
+as a polynomial in \(z'\). The Sylvester matrix stores the shifted
+coefficient vectors in rows, giving the transpose of the matrix of Green's
+linear map in descending monomial bases and hence the same determinant.
+Lemma~A.1 is \path{first_resultant_multiplicity_irreducible}. For an
+irreducible \(F\) of positive \(z\)-degree it gives
+\(\operatorname{ord}_{z_0}F(z,z'_0)
+\leq 1+\operatorname{ord}_{z'_0}\operatorname{Res}_z(F,\partial_z F)\),
+including specialisations where the \(z\)-degree drops. The lemma
+\path{irreducible_specialize_second_nonzero} supplies the paper's
+hypothesis that \(F(z,z'_0)\) is a nonzero polynomial.
+
 \input{session}
 
-\begin{thebibliography}{1}
-\bibitem{Green2026}
-Ben Green, \emph{On Landau--Siegel zeros}, unpublished note, 2026.
-\end{thebibliography}
+\bibliographystyle{plain}
+\bibliography{root}
 \end{document}

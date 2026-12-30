@@ -11,3 +11,4 @@ session Bivariate_Resultants (AFP) = Factor_Algebraic_Polynomial +
     Bivariate_Resultant_Pairs
   document_files
     "root.tex"
+    "root.bib"
