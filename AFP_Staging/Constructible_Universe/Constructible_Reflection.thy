@@ -118,10 +118,9 @@ proof -
       "\<And>q xs. list.set xs \<subseteq> elts (Llevel a) \<Longrightarrow> ?w q xs \<in> elts (Llevel a)"
     by (rule closed_Llevel[OF assms, where f="?w"]) (use closed in auto)
   let ?D = "elts (Llevel a)"
-  have "set_satisfies ?D e p = set_satisfies L_class e p" if "range e \<subseteq> ?D" for e p
-    using that
-  proof (induction p arbitrary: e)
-    case (Exists v p)
+  have witnesses_in_level: "\<exists>y\<in>?D. set_satisfies L_class (e(v:=y)) p"
+    if env: "range e \<subseteq> ?D" and ex: "\<exists>y\<in>L_class. set_satisfies L_class (e(v:=y)) p" for e v p
+  proof -
     let ?n = "variable_bound p"
     let ?xs = "map e [0..<?n]"
     have same: "set_satisfies L_class (((!) ?xs)(v:=y)) p = set_satisfies L_class (e(v:=y)) p" for y
@@ -130,20 +129,12 @@ proof -
       then have "i < ?n" by (rule below_variable_bound)
       then show "(((!) ?xs)(v:=y)) i = (e(v:=y)) i" by (simp del: upt_Suc)
     qed
-    have in_level: "?w (v,p) ?xs \<in> ?D" by (rule witnesses) (use Exists.prems in auto)
-    have witness: "\<exists>y\<in>?D. set_satisfies L_class (e(v:=y)) p"
-      if "\<exists>y\<in>L_class. set_satisfies L_class (e(v:=y)) p"
-    proof -
-      from that same have "{y. ?P (v,p) ?xs y} \<noteq> {}" by auto
-      from witness_or_zero_mem[OF this] in_level same show ?thesis by auto
-    qed
-    have "range (e(v:=y)) \<subseteq> ?D" if "y \<in> ?D" for y using that Exists.prems by (auto simp: image_subset_iff)
-    then have point: "set_satisfies ?D (e(v:=y)) p = set_satisfies L_class (e(v:=y)) p"
-      if "y \<in> ?D" for y using Exists.IH that by blast
-    show ?case
-      unfolding Membership_Logic.satisfies.simps(5)
-      using witness Llevel_subset[OF \<open>Ord a\<close>] by (simp only: point cong: bex_cong) blast
-  qed simp_all
+    have in_level: "?w (v,p) ?xs \<in> ?D" by (rule witnesses) (use env in auto)
+    from ex same have "{y. ?P (v,p) ?xs y} \<noteq> {}" by auto
+    from witness_or_zero_mem[OF this] in_level same show ?thesis by auto
+  qed
+  have "set_satisfies ?D e p = set_satisfies L_class e p" if "range e \<subseteq> ?D" for e p
+    by (rule satisfies_Tarski_Vaught[OF Llevel_subset[OF \<open>Ord a\<close>] witnesses_in_level that])
   with \<open>Ord a\<close> have "elementary_level a" unfolding elementary_level_def by blast
   then show thesis by (rule that[OF _ \<open>X \<subseteq> elts (Llevel a)\<close>])
 qed

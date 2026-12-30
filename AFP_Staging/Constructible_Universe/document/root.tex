@@ -16,8 +16,8 @@ prove Scott's theorem that the existence of a measurable cardinal implies
 $V\ne L$. Every transitive model of ZF computes the constructible hierarchy
 correctly up to its own ordinals. If $X\prec L_\alpha$ and $L_\alpha$ satisfies ZF,
 then $X$ collapses to $L_\beta$ for $\beta=\mathrm{otp}(X\cap\alpha)$.
-The class $L$ itself satisfies
-$\mathrm{ZFC}+V=L$ and has a parameter-free definable global well-order.
+The class $L$ itself has a parameter-free definable global well-order and
+satisfies ZFC, $V=L$ and the generalized continuum hypothesis.
 A measurable cardinal $\kappa$ also yields an elementary self-embedding
 of $L$ with critical point $\kappa$ and an unbounded set of ordinal
 indiscernibles for $L$ below $\kappa$. For a fixed normal measure on
@@ -67,6 +67,17 @@ ZF, the collapse is therefore $L_{\mathrm{otp}(X\cap\alpha)}$. See
 \path{transitive_ZF.condensation_transitive_model} and \path{condensation_at_ZF_level}.
 In particular, \path{restricted_condensation} applies at the elementary levels
 $L_\alpha\prec L$ supplied by reflection.
+
+\paragraph{The generalized continuum hypothesis.}
+For each infinite ordinal $\kappa$ and each constructible $x\subseteq\kappa$,
+finite descriptions give a constructible elementary hull containing $x$
+and every member of $\kappa$. An injection witnessing its size bound belongs
+to $L$. Condensation places $x$ in a level below $(\kappa^+)^L$, the first
+ordinal admitting no injection into $\kappa$ in $L$. The internal size bound for
+$L_{(\kappa^+)^L}$ and Cantor's diagonal argument give a
+constructible bijection between $\mathcal{P}(\kappa)\cap L$ and
+$(\kappa^+)^L$. See \path{constructible_GCH_bijection} and the closed
+first-order statement \path{L_satisfies_GCH}.
 
 \paragraph{Scott's theorem and the measurable cardinal.}
 The proof of \path{Scott} follows the least measurable cardinal

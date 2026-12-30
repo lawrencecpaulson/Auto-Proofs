@@ -121,4 +121,21 @@ proof -
     unfolding \<beta>_def using condensation_at_ZF_level[OF \<open>Ord a\<close> model_ZF submodel] by blast+
 qed
 
+lemma collapse_fixes_members:
+  assumes "elts x \<subseteq> X" and "\<And>y. y \<in> elts x \<Longrightarrow> ordermap X universe_membership y = y"
+  shows "ordermap X universe_membership x = x"
+proof -
+  have "{y\<in>X. (y,x)\<in>universe_membership} = elts x" using assms(1) by auto
+  then show ?thesis by (subst ordermap[OF foundation]) (simp add: image_cong[OF refl assms(2)] cong: image_cong)
+qed
+
+lemma collapse_fixes_transitive:
+  assumes "Transset A" "elts A \<subseteq> X" "x \<in> elts A"
+  shows "ordermap X universe_membership x = x"
+  using assms(3)
+proof (induction x rule: eps_induct)
+  case (step x)
+  then have "elts x \<subseteq> elts A" using assms(1) unfolding Transset_def less_eq_V_def by auto
+  then show ?case using assms(2) step.IH by (rule_tac collapse_fixes_members) blast+
+qed
 end

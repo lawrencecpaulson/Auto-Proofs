@@ -50,4 +50,18 @@ lemma holds_renamed_fol_of:
    Membership_Logic.satisfies D r (e \<circ> f) p"
   by (simp add: swap_subst_eval holds_fol_of comp_def)
 
+lemma satisfies_Tarski_Vaught:
+  assumes sub: "X \<subseteq> D" and witnesses: "\<And>e i p. range e \<subseteq> X \<Longrightarrow> (\<exists>y\<in>D. set_satisfies D (e(i:=y)) p)
+        \<Longrightarrow> \<exists>y\<in>X. set_satisfies D (e(i:=y)) p"
+    and env: "range e \<subseteq> X"
+  shows "set_satisfies X e p = set_satisfies D e p"
+  using env
+proof (induction p arbitrary: e)
+  case (Exists i p)
+  have "set_satisfies X (e(i:=y)) p = set_satisfies D (e(i:=y)) p" if "y\<in>X" for y
+    by (rule Exists.IH) (use that Exists.prems in \<open>auto simp: image_subset_iff\<close>)
+  then show ?case using witnesses[OF Exists.prems, of i p] sub
+    by (simp only: Membership_Logic.satisfies.simps cong: bex_cong) blast
+qed simp_all
+
 end

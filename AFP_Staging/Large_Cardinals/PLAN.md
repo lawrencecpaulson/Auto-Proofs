@@ -353,10 +353,13 @@ and oracle dependencies.
    The ranks in `TC x` are exactly the ordinals below `rank x`, which gives
    Hκ ⊆ Vκ for every cardinal κ. The size bound on earlier levels gives
    `inaccessible_Hset_eq_Vset` at strongly inaccessible κ. [Proof](Inaccessible_Rank.thy)
-4. **Condensation for L and GCH in L (restricted condensation proved).**
+4. **Restricted condensation and GCH in L (complete).**
    Every transitive set model of ZF + V=L is the level of its ordinal height.
    If X ≺ Lα and Lα satisfies ZF, then X collapses to Lβ, where
    β = otp(X ∩ α) is a limit ordinal at most α. This applies in particular
-   at reflected levels Lα ≺ L. Condensation at arbitrary limit levels and
-   the internal proofs of CH and GCH remain open.
-   [Proof](../Constructible_Universe/Constructible_Condensation.thy)
+   at reflected levels Lα ≺ L. Constructible hulls at those levels give a
+   bijection in L between its powerset of each infinite ordinal κ and its
+   Hartogs ordinal for κ. The instance κ = ω gives CH, and
+   `L_satisfies_GCH` gives the closed first-order sentence. Condensation
+   for arbitrary limit levels remains open.
+   [Condensation](../Constructible_Universe/Constructible_Condensation.thy) · [GCH in L](../Constructible_Universe/Constructible_GCH.thy)

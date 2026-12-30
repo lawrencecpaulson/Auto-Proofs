@@ -4,25 +4,33 @@ theory Constructible_Model
   imports Constructible_Reflection Formula_Arguments
 begin
 
+lemma separation_table_section:
+  assumes "range e \<subseteq> elts A"
+  obtains bs t where "list.set bs \<subseteq> range e" "well_scoped (Suc (length bs)) t"
+    "ZFC_in_HOL.set {x\<in>elts A. set_satisfies (elts A) (e(v:=x)) p}
+       = table_section A (relation_table A (Suc (length bs)) t) bs"
+proof -
+  let ?bs = "map e [0..<variable_bound p]"
+  let ?f = "\<lambda>i. if i=v then 0 else Suc i"
+  let ?t = "relation_of ?f p"
+  have sc: "well_scoped (Suc (length ?bs)) ?t"
+    by (rule well_scoped_relation_of) (simp add: below_variable_bound del: upt_Suc)
+  have bs: "list.set ?bs \<subseteq> elts A" using assms by auto
+  have env: "set_satisfies (elts A) (e(v:=x)) p = set_satisfies (elts A) ((!) (x#?bs) \<circ> ?f) p" for x
+    by (rule satisfies_cong) (simp add: below_variable_bound del: upt_Suc)
+  show thesis by (rule that[OF _ sc]) (auto intro!: V_equalityI simp only: elts_table_section[OF bs] in_relation_of env
+      elts_of_set small_Collect small_elts if_True set_map image_subsetI rangeI)
+qed
+
 lemma separation_in_Def:
   assumes "range e \<subseteq> elts A"
   shows "ZFC_in_HOL.set {x\<in>elts A. set_satisfies (elts A) (e(v:=x)) p} \<in> elts (Def A)"
 proof -
-  let ?n = "variable_bound p"
-  let ?bs = "map e [0..<?n]"
-  let ?f = "\<lambda>i. if i = v then 0 else Suc i"
-  let ?t = "relation_of ?f p"
-  note bound = below_variable_bound[where p="p"]
-  have "well_scoped (Suc (length ?bs)) ?t"
-    by (rule well_scoped_relation_of) (use bound in \<open>simp del: upt_Suc\<close>)
-  moreover have params: "list.set ?bs \<subseteq> elts A" using assms by auto
-  moreover have "set_satisfies (elts A) (e(v:=x)) p =
-       set_satisfies (elts A) ((!) (x # ?bs) \<circ> ?f) p" for x
-    by (rule satisfies_cong) (simp add: bound del: upt_Suc)
-  ultimately show ?thesis unfolding Def_iff_table_section
-    by (intro exI[of _ ?bs] exI[of _ ?t])
-       (auto intro!: V_equalityI simp only: elts_table_section[OF params] in_relation_of elts_of_set
-          small_Collect small_elts if_True)
+  obtain bs t where bs: "list.set bs \<subseteq> range e" and scoped: "well_scoped (Suc (length bs)) t"
+    and eq: "ZFC_in_HOL.set {x\<in>elts A. set_satisfies (elts A) (e(v:=x)) p} =
+      table_section A (relation_table A (Suc (length bs)) t) bs" by (rule separation_table_section[OF assms])
+  show ?thesis unfolding Def_iff_table_section
+    by (rule exI[of _ bs], rule exI[of _ t]) (use bs scoped eq assms in blast)
 qed
 
 theorem constructible_comprehension:

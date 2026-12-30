@@ -293,6 +293,14 @@ definition elementary_substructure :: "V set \<Rightarrow> V set \<Rightarrow> b
   "elementary_substructure X N \<longleftrightarrow> X \<noteq> {} \<and> X \<subseteq> N \<and>
     (\<forall>p e. range e \<subseteq> X \<longrightarrow> set_satisfies X e p = set_satisfies N e p)"
 
+lemma Tarski_Vaught_membership:
+  assumes "X \<noteq> {}" "X \<subseteq> D"
+    and witnesses: "\<And>e i p. range e \<subseteq> X \<Longrightarrow> (\<exists>y\<in>D. set_satisfies D (e(i:=y)) p)
+        \<Longrightarrow> \<exists>y\<in>X. set_satisfies D (e(i:=y)) p"
+  shows "elementary_substructure X D"
+  unfolding elementary_substructure_def
+  using assms(1,2) satisfies_Tarski_Vaught[OF assms(2,3)] by blast
+
 locale elementary_ZF_submodel = N: transitive_ZF N for N +
   fixes X :: "V set"
   assumes elementary: "elementary_substructure X N"

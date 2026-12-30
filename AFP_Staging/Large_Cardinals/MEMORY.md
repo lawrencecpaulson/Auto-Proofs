@@ -99,6 +99,13 @@ The canonical Skolem functions of L now have first-order graphs, one for every m
 
 The integrated Isabelle2026 release build and session PDF passed. A separate session found empty oracle lists for 107 theorem statements, including both model absoluteness graphs, the inner-model theorem, the set-like well-order, the Skolem graphs, Scott’s theorem and the measurable-cardinal consequences. Regression checks include Def of the empty set, levels zero and ω, choice for the empty family and the unique witness to an equality.
 
+At a reflected level, finite ordinal descriptions give an elementary hull
+whose cardinal bound is witnessed inside L. Restricted condensation and
+the internal bound on the size of a level give a bijection in L from its
+powerset of κ to its own successor cardinal, for every infinite ordinal κ.
+The entry proves the closed membership sentence `L_satisfies_GCH` and the
+ambient implication `V_equals_L_imp_GCH`. [Constructible hulls](../Constructible_Universe/Constructible_Hull_Codes.thy) · [GCH](../Constructible_Universe/Constructible_GCH.thy)
+
 ## Possible sequel on zero sharp
 
 The entry concludes with Scott’s theorem and the embedding and indiscernibility consequences of measurability. A separate project on 0♯ could start by forming the Skolem hulls of the indiscernibles. Identifying the canonical real requires stability of terms and well-foundedness under stretching. The converse direction of the embedding characterisation starts with an arbitrary nontrivial elementary self-embedding of L. [Milestones](PLAN.md#8-zero-sharp-from-a-measurable-cardinal)
