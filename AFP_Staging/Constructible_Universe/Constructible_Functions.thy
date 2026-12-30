@@ -323,18 +323,23 @@ proof -
   let ?b = "csucc (vcard A)"
   have card: "Card (vcard A)" by (simp add: Card_def)
   have "Ord ?b" using Card_csucc[OF card] by (rule Card_is_Ord)
-  moreover have "\<not> L_lepoll ?b A"
+  have "\<not> L_lepoll ?b A"
   proof
     assume "L_lepoll ?b A"
     from L_lepoll_imp_lepoll[OF ordinal_in_L[OF \<open>Ord ?b\<close>] assms this]
     have "vcard ?b \<le> vcard A" by (rule lepoll_imp_Card_le)
     with Card_cardinal_eq[OF Card_csucc[OF card]] less_csucc[OF card] show False by simp
   qed
-  ultimately have ex: "\<exists>b. Ord b \<and> \<not> L_lepoll b A" by blast
   show "Ord (L_hartogs A)" unfolding L_hartogs_def
-    by (rule Ord_Least[of "?b" "\<lambda>b. \<not> L_lepoll b A"]) fact+
-  show "\<not> L_lepoll (L_hartogs A) A" unfolding L_hartogs_def by (rule Ord_LeastI_ex[OF ex])
+    by (rule Ord_Least[where k="?b"]) fact+
+  show "\<not> L_lepoll (L_hartogs A) A" unfolding L_hartogs_def
+    by (rule Ord_LeastI[where k="?b"]) fact+
 qed
+
+lemma L_hartogs_le:
+  assumes "Ord b" "\<not> L_lepoll b A"
+  shows "L_hartogs A \<le> b"
+  unfolding L_hartogs_def by (rule Ord_Least_le) (fact assms)+
 
 lemma L_lepoll_ordinal_iff:
   assumes "Ord b" "A \<in> L_class"
@@ -348,7 +353,22 @@ proof
 next
   assume "b \<in> elts (L_hartogs A)"
   then have "b < L_hartogs A" by (rule OrdmemD[OF L_hartogs(1)[OF assms(2)]])
-  then show "L_lepoll b A" unfolding L_hartogs_def using not_less_Ord_Least[where P="\<lambda>b. \<not> L_lepoll b A", OF _ assms(1)] by blast
+  then show "L_lepoll b A" using L_hartogs_le[OF assms(1), of A] by force
+qed
+
+lemma L_hartogs_eq_iff:
+  assumes "A \<in> L_class"
+  shows "h = L_hartogs A \<longleftrightarrow>
+    Ord h \<and> \<not> L_lepoll h A \<and> (\<forall>b \<in> elts h. L_lepoll b A)"
+proof
+  assume "h = L_hartogs A"
+  with L_hartogs[OF assms] L_lepoll_ordinal_iff[OF _ assms] Ord_in_Ord
+  show "Ord h \<and> \<not> L_lepoll h A \<and> (\<forall>b \<in> elts h. L_lepoll b A)" by blast
+next
+  assume "Ord h \<and> \<not> L_lepoll h A \<and> (\<forall>b \<in> elts h. L_lepoll b A)"
+  then show "h = L_hartogs A"
+    using Ord_linear[of h "L_hartogs A"] L_hartogs[OF assms]
+      L_lepoll_ordinal_iff[of h A] assms by blast
 qed
 
 end

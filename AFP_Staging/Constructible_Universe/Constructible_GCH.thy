@@ -276,28 +276,20 @@ definition hartogs_in where
 lemma fo_hartogs_in [first_order_intros]: "first_order (\<lambda>M e. hartogs_in M (e i) (e j))"
   unfolding hartogs_in_def by synthesize_formula
 
-lemma hartogs_in_L:
-  assumes \<kappa>: "\<kappa> \<in> L_class"
-  shows "hartogs_in L_class \<kappa> (L_hartogs \<kappa>)"
+lemma hartogs_in_L_iff:
+  assumes "\<kappa> \<in> L_class" "h \<in> L_class"
+  shows "hartogs_in L_class \<kappa> h \<longleftrightarrow> h = L_hartogs \<kappa>"
 proof -
-  have o: "Ord (L_hartogs \<kappa>)" by (rule L_hartogs(1)[OF \<kappa>])
-  have "cardinal_le_in L_class b \<kappa>" if "b \<in> elts (L_hartogs \<kappa>)" for b
-    using L_lepoll_ordinal_iff[OF Ord_in_Ord[OF o that] \<kappa>] cardinal_le_in_L[OF ordinal_in_L[OF Ord_in_Ord[OF o that]] \<kappa>] that by simp
-  then show ?thesis unfolding hartogs_in_def using o L_hartogs(2)[OF \<kappa>] cardinal_le_in_L[OF ordinal_in_L[OF o] \<kappa>] by blast
+  have "b \<in> L_class" if "b \<in> elts h" for b using L_transitive[OF assms(2)] that by blast
+  then show ?thesis
+    unfolding hartogs_in_def L_hartogs_eq_iff[OF assms(1)]
+    using cardinal_le_in_L[OF _ assms(1)] assms(2) by blast
 qed
 
-lemma hartogs_in_L_iff:
-  assumes \<kappa>: "\<kappa> \<in> L_class" and h: "h \<in> L_class"
-  shows "hartogs_in L_class \<kappa> h \<longleftrightarrow> h=L_hartogs \<kappa>"
-proof
-  assume H: "hartogs_in L_class \<kappa> h"
-  then have o: "Ord h" and fail: "\<not>cardinal_le_in L_class h \<kappa>" unfolding hartogs_in_def by blast+
-  have a: "Ord (L_hartogs \<kappa>)" by (rule L_hartogs(1)[OF \<kappa>])
-  have "h \<notin> elts (L_hartogs \<kappa>)" using fail cardinal_le_in_L[OF h \<kappa>] L_lepoll_ordinal_iff[OF o \<kappa>] by simp
-  moreover have "L_hartogs \<kappa> \<notin> elts h" using H L_hartogs(2)[OF \<kappa>] cardinal_le_in_L[OF ordinal_in_L[OF a] \<kappa>]
-    ordinal_in_L[OF a] unfolding hartogs_in_def by blast
-  ultimately show "h=L_hartogs \<kappa>" using Ord_linear[OF o a] by blast
-qed (simp add: hartogs_in_L[OF \<kappa>])
+corollary hartogs_in_L:
+  assumes "\<kappa> \<in> L_class"
+  shows "hartogs_in L_class \<kappa> (L_hartogs \<kappa>)"
+  by (simp add: hartogs_in_L_iff[OF assms ordinal_in_L[OF L_hartogs(1)[OF assms]]])
 
 definition GCH_at where
   "GCH_at M \<kappa> \<longleftrightarrow> ((Ord \<kappa> \<and> (\<exists>w \<in> M. w=\<omega> \<and> w \<le> \<kappa>)) \<longrightarrow>
