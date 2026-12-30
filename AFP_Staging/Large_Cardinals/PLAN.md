@@ -334,3 +334,26 @@ measure and Mahloness need the embedding and can be developed independently
 of L. Build each milestone against AFP release, review duplicated proof
 arguments, and check the final headline theorems for unfinished proofs
 and oracle dependencies.
+
+## Further textbook results
+
+1. **Weak compactness implies Mahloness (complete).** The tree property lifts
+   regressive injections on bounded initial segments to the whole set. A club
+   avoiding regular cardinals would contain a club on which such an injection
+   exists, contradicting closure under its inverse. Applying
+   `mahlo_iff_stationary_regular` gives `weakly_compact_imp_mahlo`.
+   [Proof](Weak_Compactness_Mahlo.thy)
+2. **The full partition characterisation (complete).** For every uncountable
+   cardinal κ, `weakly_compact_iff_partition_pairs_uncountable` proves that
+   weak compactness is equivalent to κ → (κ)²₂. A colouring by bounded
+   pieces gives regularity, and the Sierpiński colouring gives the
+   strong-limit property. [Proof](Cardinal_Partitions.thy)
+3. **Hereditary size at an inaccessible cardinal (complete).** `Hset κ`
+   consists of the sets whose transitive closures have cardinality below κ.
+   The ranks in `TC x` are exactly the ordinals below `rank x`, which gives
+   Hκ ⊆ Vκ for every cardinal κ. The size bound on earlier levels gives
+   `inaccessible_Hset_eq_Vset` at strongly inaccessible κ. [Proof](Inaccessible_Rank.thy)
+4. **Condensation for L and GCH in L.** For limit α, identify the transitive
+   collapse of an elementary substructure of Lα with some Lβ. Use the
+   constructible Skolem functions and absoluteness of levels, then derive
+   CH and the generalised continuum hypothesis internally in L.

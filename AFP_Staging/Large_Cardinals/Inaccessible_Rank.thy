@@ -34,6 +34,58 @@ proof -
   ultimately show ?thesis unfolding in_Vset_iff_subset_level by blast
 qed
 
+subsection \<open>Sets of hereditary cardinality below a cardinal\<close>
+
+definition Hset :: "V \<Rightarrow> V" where
+  "Hset \<kappa> = ZFC_in_HOL.set {x. elts (TC x) \<prec> elts \<kappa>}"
+
+text \<open>Every ordinal below the rank of a set occurs as the rank of a
+  member of its transitive closure.\<close>
+
+lemma rank_image_TC: "rank ` elts (TC x) = elts (rank x)"
+proof (induction x rule: eps_induct)
+  case (step x)
+  have "rank ` elts (TC x) = rank ` elts x \<union> (\<Union>y\<in>elts x. rank ` elts (TC y))"
+    by (subst TC) auto
+  also have "\<dots> = (\<Union>y\<in>elts x. elts (succ (rank y)))" using step.IH by auto
+  also have "\<dots> = elts (rank x)" by (subst rank_Sup) auto
+  finally show ?case .
+qed
+
+lemma rank_lt_of_small_TC:
+  assumes "elts (TC x) \<prec> elts \<kappa>"
+  shows "rank x < vcard \<kappa>"
+proof (rule ccontr)
+  assume "\<not> rank x < vcard \<kappa>"
+  then have "vcard \<kappa> \<le> rank x" by (simp add: Ord_not_less)
+  then have "elts \<kappa> \<lesssim> elts (rank x)"
+    using cardinal_eqpoll[of \<kappa>] unfolding less_eq_V_def by (meson eqpoll_sym lepoll_trans1 subset_imp_lepoll)
+  also have "\<dots> \<lesssim> elts (TC x)" using image_lepoll[of rank "elts (TC x)"] by (simp add: rank_image_TC)
+  finally have "elts \<kappa> \<lesssim> elts (TC x)" .
+  with assms show False using lesspoll_trans1 lesspoll_not_refl by blast
+qed
+
+lemma
+  shows elts_Hset: "elts (Hset \<kappa>) = {x. elts (TC x) \<prec> elts \<kappa>}"
+    and Hset_subset_Vset: "Card \<kappa> \<Longrightarrow> Hset \<kappa> \<le> Vset \<kappa>"
+proof -
+  have bound: "{x. elts (TC x) \<prec> elts \<kappa>} \<subseteq> elts (Vset (vcard \<kappa>))"
+    by (blast intro: Ord_VsetI rank_lt_of_small_TC)
+  then show "elts (Hset \<kappa>) = {x. elts (TC x) \<prec> elts \<kappa>}"
+    unfolding Hset_def by (simp add: down)
+  with bound show "Card \<kappa> \<Longrightarrow> Hset \<kappa> \<le> Vset \<kappa>"
+    by (simp add: less_eq_V_def Card_cardinal_eq)
+qed
+
+lemma in_Hset_iff:
+  "Card \<kappa> \<Longrightarrow> x \<in> elts (Hset \<kappa>) \<longleftrightarrow> vcard (TC x) < \<kappa>"
+  by (simp add: elts_Hset vcard_less_iff_lesspoll)
+
+lemma TC_in_Vset_iff: "TC x \<in> elts (Vset i) \<longleftrightarrow> x \<in> elts (Vset i)"
+  unfolding in_Vset_iff_subset_level by (meson TC_least Transset_Vset arg_subset_TC order_trans)
+
+subsection \<open>The inaccessible rank as a model of ZFC\<close>
+
 locale inaccessible_rank = inaccessible_cardinal
 begin
 
@@ -116,6 +168,16 @@ proof
 qed
 
 end
+
+theorem inaccessible_Hset_eq_Vset:
+  assumes "strongly_inaccessible \<kappa>"
+  shows "Hset \<kappa> = Vset \<kappa>"
+proof -
+  interpret inaccessible_rank \<kappa> by unfold_locales (rule assms)
+  have "Vset \<kappa> \<le> Hset \<kappa>"
+    unfolding less_eq_V_def elts_Hset using member_cardinality TC_in_Vset_iff by blast
+  with Hset_subset_Vset[OF cardinal] show ?thesis by (rule antisym)
+qed
 
 theorem inaccessible_rank_ZFC: "strongly_inaccessible \<kappa> \<Longrightarrow> transitive_ZFC (elts (Vset \<kappa>))"
 proof -

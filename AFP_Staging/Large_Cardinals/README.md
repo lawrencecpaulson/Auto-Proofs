@@ -12,8 +12,9 @@ assumed locally.
 - `Clubs_and_Stationary_Sets` proves closure of clubs under small and
   diagonal intersections, Fodor's pressing-down lemma, and the
   characterisation of Mahloness by stationary regular cardinals.
-- `Inaccessible_Rank` proves that the rank at every strongly inaccessible
-  cardinal is a transitive model of ZFC, including Replacement and Choice.
+- `Inaccessible_Rank` proves that Hκ = Vκ at every strongly inaccessible
+  cardinal κ and that this set is a transitive model of ZFC, including
+  Replacement and Choice.
 - `Aronszajn_Tree` constructs a tree at the first uncountable ordinal
   with countable levels and no cofinal branch. Its nodes are finite
   modifications of a coherent family of finite-to-one maps.
@@ -41,8 +42,8 @@ assumed locally.
   Regressive values on tuples stabilise after a fixed finite prefix.
 - `Cardinal_Partitions` proves that every finite colouring of unordered
   pairs from a weakly compact κ has a homogeneous set of order type κ.
-  The two-colour relation implies the tree property at every infinite
-  regular cardinal and characterises it at strongly inaccessible cardinals.
+  For every uncountable cardinal, the two-colour relation is equivalent
+  to weak compactness.
   The Aronszajn tree gives the negative relation ω₁ ↛ (ω₁)²₂.
   For measurable cardinals the resulting theorem has the statement
   `measurable_cardinal κ ⟹ partn_lst_VWF κ [κ, κ] 2`.

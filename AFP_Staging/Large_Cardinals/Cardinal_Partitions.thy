@@ -4,6 +4,84 @@ theory Cardinal_Partitions
   imports Aronszajn_Tree Measurable_Tree_Property Ordinal_Partitions.Partitions
 begin
 
+subsection \<open>The partition relation implies regularity\<close>
+
+text \<open>A binary colouring of ordered pairs can be read as a colouring of
+  two-element sets by taking their elements in increasing order.\<close>
+
+lemma partition_homogeneous_relation:
+  assumes "partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
+  fixes R :: "V \<Rightarrow> V \<Rightarrow> bool"
+  obtains H e where "H \<subseteq> elts \<kappa>" "tp H = \<kappa>"
+    "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> R x y = e"
+proof -
+  let ?c = "\<lambda>P. if (\<exists>x y. P = {x,y} \<and> x \<in> elts y \<and> R x y) then 1::nat else 0"
+  have colour: "?c {x,y} = (if R x y then 1 else 0)" if "x \<in> elts y" for x y
+    using that mem_not_sym by (auto simp: Set.doubleton_eq_iff)
+  have "?c \<in> nsets (elts \<kappa>) 2 \<rightarrow> {..<length [\<kappa>,\<kappa>]}" by auto
+  from partn_lst_E[OF assms this refl]
+  obtain t H where "t < length [\<kappa>,\<kappa>]" "H \<subseteq> elts \<kappa>"
+    "tp H = [\<kappa>,\<kappa>]!t" and homogeneous: "?c ` nsets H 2 \<subseteq> {t}" .
+  then have "tp H = \<kappa>" by (cases t) auto
+  moreover have "R x y = (t = 1)" if "x \<in> H" "y \<in> H" "x \<in> elts y" for x y
+  proof -
+    have "{x,y} \<in> nsets H 2" using that by auto
+    then have "?c {x,y} = t" using homogeneous by blast
+    then show ?thesis by (simp add: colour[OF \<open>x \<in> elts y\<close>] split: if_splits)
+  qed
+  ultimately show thesis using that \<open>H \<subseteq> elts \<kappa>\<close> by blast
+qed
+
+text \<open>A partition into fewer than @{term \<kappa>} bounded pieces colours a
+  pair according to whether its points lie in the same piece. A homogeneous
+  set either lies in one piece or injects into the set of pieces.\<close>
+
+lemma partition_pairs_regular:
+  assumes "InfCard \<kappa>" and part: "partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
+  shows "regular_cardinal \<kappa>"
+proof -
+  have "Card \<kappa>" "\<omega> \<le> \<kappa>" using assms(1) unfolding InfCard_def by blast+
+  have "Ord \<kappa>" by (rule Card_is_Ord[OF \<open>Card \<kappa>\<close>])
+  have "Limit \<kappa>" by (rule InfCard_is_Limit[OF assms(1)])
+  have "\<exists>b\<in>elts \<kappa>. A \<subseteq> elts b" if "A \<subseteq> elts \<kappa>" "A \<prec> elts \<kappa>" for A
+  proof (rule ccontr)
+    assume "\<not> (\<exists>b\<in>elts \<kappa>. A \<subseteq> elts b)"
+    then have "\<forall>x\<in>elts \<kappa>. \<exists>a. a \<in> A \<and> x \<in> elts (succ a)"
+      using Ord_linear_elts[OF \<open>Ord \<kappa>\<close>] \<open>A \<subseteq> elts \<kappa>\<close> by fastforce
+    from bchoice[OF this] obtain f where "\<forall>x\<in>elts \<kappa>. f x \<in> A \<and> x \<in> elts (succ (f x))" ..
+    note piece = this[rule_format]
+    obtain H e where "H \<subseteq> elts \<kappa>" "tp H = \<kappa>"
+      and same: "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> (f x = f y) = e"
+      by (rule partition_homogeneous_relation[OF part, where R="\<lambda>x y. f x = f y"]) blast
+    have size: "elts \<kappa> \<approx> H" using ordertype_eqpoll[OF down[OF \<open>H \<subseteq> elts \<kappa>\<close>]] \<open>tp H = \<kappa>\<close> by simp
+    have dichotomy: "(f x = f y) = e" if "x \<in> H" "y \<in> H" "x \<noteq> y" for x y
+    proof -
+      have "x \<in> elts y \<or> y \<in> elts x"
+        using Ord_linear_elts[OF \<open>Ord \<kappa>\<close>, of x y] that \<open>H \<subseteq> elts \<kappa>\<close> by blast
+      then show ?thesis using same[OF that(1,2)] same[OF that(2,1)] by auto
+    qed
+    have "H \<prec> elts \<kappa>"
+    proof (cases e)
+      case True
+      have "H \<noteq> {}" using size \<open>Limit \<kappa>\<close> by (auto simp: Limit_def)
+      then obtain x where "x \<in> H" by blast
+      have "f y = f x" if "y \<in> H" for y using dichotomy[OF that \<open>x \<in> H\<close>] True by auto
+      then have "H \<subseteq> elts (succ (f x))" using piece \<open>H \<subseteq> elts \<kappa>\<close> by fastforce
+      moreover have "succ (f x) \<in> elts \<kappa>"
+        using \<open>x \<in> H\<close> \<open>H \<subseteq> elts \<kappa>\<close> piece \<open>A \<subseteq> elts \<kappa>\<close> succ_in_Limit_iff[OF \<open>Limit \<kappa>\<close>] by blast
+      ultimately show ?thesis by (blast intro: lesspoll_trans1 subset_imp_lepoll mem_Card_imp_lesspoll[OF _ \<open>Card \<kappa>\<close>])
+    next
+      case False
+      then have "inj_on f H" using dichotomy unfolding inj_on_def by blast
+      moreover have "f ` H \<subseteq> A" using piece \<open>H \<subseteq> elts \<kappa>\<close> by blast
+      ultimately have "H \<lesssim> A" unfolding lepoll_def by blast
+      then show ?thesis by (rule lesspoll_trans1[OF _ \<open>A \<prec> elts \<kappa>\<close>])
+    qed
+    with size show False using eq_lesspoll_trans lesspoll_not_refl by blast
+  qed
+  with \<open>Card \<kappa>\<close> \<open>\<omega> \<le> \<kappa>\<close> show ?thesis unfolding regular_cardinal_def by blast
+qed
+
 subsection \<open>Unbounded sets\<close>
 
 context regular_infinite_cardinal
@@ -190,31 +268,16 @@ proof -
   ultimately show thesis using \<open>d \<in> {..<n}\<close> \<open>?H \<subseteq> elts \<kappa>\<close> that by blast
 qed
 
-text \<open>A binary colouring of ordered pairs can be read as a colouring of
-  two-element sets by taking their elements in increasing order.\<close>
-
 lemma homogeneous_relation:
   assumes "partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
   fixes R :: "V \<Rightarrow> V \<Rightarrow> bool"
   obtains H e where "H \<subseteq> elts \<kappa>" "unbounded_in \<kappa> H"
     "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> R x y = e"
 proof -
-  let ?c = "\<lambda>P. if (\<exists>x y. P = {x,y} \<and> x \<in> elts y \<and> R x y) then 1::nat else 0"
-  have colour: "?c {x,y} = (if R x y then 1 else 0)" if "x \<in> elts y" for x y
-    using that mem_not_sym by (auto simp: Set.doubleton_eq_iff)
-  have "?c \<in> nsets (elts \<kappa>) 2 \<rightarrow> {..<length [\<kappa>,\<kappa>]}" by auto
-  from partn_lst_E[OF assms this refl]
-  obtain t H where "t < length [\<kappa>,\<kappa>]" "H \<subseteq> elts \<kappa>"
-    "tp H = [\<kappa>,\<kappa>]!t" and homogeneous: "?c ` nsets H 2 \<subseteq> {t}" .
-  then have "tp H = \<kappa>" by (cases t) auto
-  then have "unbounded_in \<kappa> H" using unbounded_ordertype[OF \<open>H \<subseteq> elts \<kappa>\<close>] by blast
-  moreover have "R x y = (t = 1)" if "x \<in> H" "y \<in> H" "x \<in> elts y" for x y
-  proof -
-    have "{x,y} \<in> nsets H 2" using that by auto
-    then have "?c {x,y} = t" using homogeneous by blast
-    then show ?thesis by (simp add: colour[OF \<open>x \<in> elts y\<close>] split: if_splits)
-  qed
-  ultimately show thesis using that \<open>H \<subseteq> elts \<kappa>\<close> by blast
+  obtain H e where "H \<subseteq> elts \<kappa>" "tp H = \<kappa>"
+    "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> R x y = e"
+    by (rule partition_homogeneous_relation[OF assms, where R=R]) blast
+  then show thesis using unbounded_ordertype[OF \<open>H \<subseteq> elts \<kappa>\<close>] that by blast
 qed
 
 lemma cofinal_upper_pair:
@@ -225,6 +288,26 @@ proof -
     using two_below_limit[OF limit \<open>x \<in> elts \<kappa>\<close> \<open>y \<in> elts \<kappa>\<close>] by blast
   then show thesis using \<open>unbounded_in \<kappa> H\<close> \<open>H \<subseteq> elts \<kappa>\<close> that below_ordinal Ord_trans
     unfolding unbounded_in_def by blast
+qed
+
+text \<open>An unbounded set contains two points on opposite sides of any
+  sufficiently late point of @{term H}. This turns an interval property
+  into a property of a whole tail.\<close>
+
+lemma cofinal_intervals_tail:
+  assumes "unbounded_in \<kappa> A" "H \<subseteq> elts \<kappa>" "s \<in> elts \<kappa>"
+    and interval: "\<And>x y z. x \<in> A \<Longrightarrow> y \<in> H \<Longrightarrow> z \<in> A \<Longrightarrow>
+      s \<in> elts x \<Longrightarrow> x \<in> elts y \<Longrightarrow> y \<in> elts z \<Longrightarrow> P y"
+  obtains x where "x \<in> A" "s \<in> elts x" "\<forall>y\<in>H. x \<in> elts y \<longrightarrow> P y"
+proof -
+  obtain x where "x \<in> A" "s \<in> elts x" using assms(1,3) unfolding unbounded_in_def by blast
+  moreover have "P y" if "y \<in> H" "x \<in> elts y" for y
+  proof -
+    obtain z where "z \<in> A" "y \<in> elts z" using \<open>unbounded_in \<kappa> A\<close> \<open>H \<subseteq> elts \<kappa>\<close> \<open>y \<in> H\<close>
+      unfolding unbounded_in_def by blast
+    then show ?thesis using interval \<open>x \<in> A\<close> \<open>s \<in> elts x\<close> that by blast
+  qed
+  ultimately show thesis using that by blast
 qed
 
 end
@@ -253,8 +336,8 @@ text \<open>If the first and third paths have the same prefix through level
   @{term i}, a middle path with a different prefix makes the two
   lexicographic comparisons point in opposite directions.\<close>
 
-lemma lex_before_turn:
-  assumes "Ord x" "Ord y" "i \<in> elts x" "x \<in> elts y"
+lemma lex_before_turn_on_prefix:
+  assumes "Ord x" "Ord y" "i \<in> elts x" "i \<in> elts y"
     and same: "\<And>a. a \<in> elts (succ i) \<Longrightarrow> u a = w a" and "u i \<noteq> v i"
   shows "lex_before x u v \<noteq> lex_before y v w"
 proof -
@@ -268,7 +351,7 @@ proof -
   have prefix: "u a = v a" if "a \<in> elts d" for a
     using that below minimal[of a] by blast
   have "d \<in> elts x" using \<open>d \<in> ?D\<close> \<open>i \<in> elts x\<close> \<open>Ord x\<close> Ord_trans by auto
-  then have "d \<in> elts y" using \<open>x \<in> elts y\<close> \<open>Ord y\<close> by (rule Ord_trans)
+  have "d \<in> elts y" using \<open>d \<in> ?D\<close> \<open>i \<in> elts y\<close> \<open>Ord y\<close> Ord_trans by auto
   have "u d \<noteq> v d" "w d = u d" using \<open>d \<in> ?D\<close> same by auto
   have "lex_before x u v \<longleftrightarrow> (u d,v d) \<in> VWF"
     by (rule lex_before_at_difference) fact+
@@ -279,6 +362,12 @@ proof -
     using total_VWF \<open>u d \<noteq> v d\<close> unfolding total_on_def by blast
   ultimately show ?thesis using \<open>w d = u d\<close> VWF_asym by metis
 qed
+
+lemma lex_before_turn:
+  assumes "Ord x" "Ord y" "i \<in> elts x" "x \<in> elts y"
+    and same: "\<And>a. a \<in> elts (succ i) \<Longrightarrow> u a = w a" and "u i \<noteq> v i"
+  shows "lex_before x u v \<noteq> lex_before y v w"
+  by (rule lex_before_turn_on_prefix[where i=i]) (use assms in \<open>blast intro: Ord_trans\<close>)+
 
 lemma (in cardinal_tree) common_ancestor_prefix:
   assumes "x \<in> elts \<kappa>" "z \<in> elts \<kappa>" "i \<in> elts x" "i \<in> elts z"
@@ -337,18 +426,14 @@ proof (intro allI impI)
     ultimately obtain v where "v \<in> T i"
       and often: "unbounded_in \<kappa> {x\<in>?S. ?path x i = v}"
       by (rule unbounded_fibre[OF _ _ t.width[OF \<open>i \<in> elts \<kappa>\<close>]])
-    with \<open>i \<in> elts \<kappa>\<close> obtain r where "r \<in> ?S" "?path r i = v"
-      unfolding unbounded_in_def by blast
-    have "?path y i = v" if "y \<in> H" "r \<in> elts y" for y
-    proof -
-      obtain z where "z \<in> ?S" "y \<in> elts z" "?path z i = v"
-        using often \<open>H \<subseteq> elts \<kappa>\<close> \<open>y \<in> H\<close> unfolding unbounded_in_def by blast
-      have "?path y i = ?path r i"
-        by (rule convex[where z=z]) (use \<open>r \<in> ?S\<close> \<open>z \<in> ?S\<close> \<open>y \<in> elts z\<close>
-              \<open>?path r i = v\<close> \<open>?path z i = v\<close> that in auto)
-      with \<open>?path r i = v\<close> show ?thesis by simp
+    obtain r where "r \<in> {x\<in>?S. ?path x i = v}" "i \<in> elts r"
+      "\<forall>y\<in>H. r \<in> elts y \<longrightarrow> ?path y i = v"
+    proof (rule cofinal_intervals_tail[OF often \<open>H \<subseteq> elts \<kappa>\<close> \<open>i \<in> elts \<kappa>\<close>])
+      show "?path y i = v" if "x \<in> {x\<in>?S. ?path x i = v}" "y \<in> H" "z \<in> {x\<in>?S. ?path x i = v}"
+        "i \<in> elts x" "x \<in> elts y" "y \<in> elts z" for x y z
+        using convex[of x y z i] that by auto
     qed
-    with \<open>v \<in> T i\<close> \<open>r \<in> ?S\<close> show "\<exists>v. v \<in> T i \<and> ?stable i v" by blast
+    with \<open>v \<in> T i\<close> show "\<exists>v. v \<in> T i \<and> ?stable i v" by blast
   qed
   from bchoice[OF this]
   obtain b where stable: "\<forall>i\<in>elts \<kappa>. b i \<in> T i \<and> ?stable i (b i)" by blast
@@ -373,6 +458,107 @@ proof (intro allI impI)
   qed
   with stable show "\<exists>b. tree_branch \<kappa> T p b" unfolding tree_branch_def by blast
 qed
+
+subsection \<open>The strong-limit property\<close>
+
+context regular_infinite_cardinal
+begin
+
+text \<open>On a lexicographically monotone family of short rows, each coordinate
+  eventually stabilises. Regularity bounds the stabilisation stages of all
+  earlier coordinates. Beyond that bound, two rows agreeing at the current
+  coordinate force every intervening row to agree there too.\<close>
+
+lemma lex_homogeneous_tail:
+  assumes "i \<in> elts \<kappa>" "H \<subseteq> elts \<kappa>" "unbounded_in \<kappa> H" "D \<prec> elts \<kappa>"
+    and alphabet: "\<And>x d. x \<in> H \<Longrightarrow> d \<in> elts i \<Longrightarrow> f x d \<in> D"
+    and monotone: "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> lex_before i (f x) (f y) = e"
+  obtains r b where "r \<in> elts \<kappa>" "\<And>x d. x \<in> H \<Longrightarrow> r \<in> elts x \<Longrightarrow> d \<in> elts i \<Longrightarrow> f x d = b d"
+proof -
+  have "Ord i" by (rule below_ordinal[OF \<open>i \<in> elts \<kappa>\<close>])
+  let ?often = "\<lambda>d v. unbounded_in \<kappa> {x\<in>H. f x d = v}"
+  have "\<exists>v. ?often d v" if "d \<in> elts i" for d
+    by (rule unbounded_fibre[OF assms(3,2,4), where f="\<lambda>x. f x d"]) (use alphabet that in blast)+
+  then have "\<forall>d\<in>elts i. \<exists>v. ?often d v" by blast
+  from bchoice[OF this] obtain b where "\<forall>d\<in>elts i. ?often d (b d)" ..
+  note often = this[rule_format]
+  let ?tail = "\<lambda>r d. \<forall>x\<in>H. r \<in> elts x \<longrightarrow> f x d = b d"
+  have common: "\<exists>r\<in>elts \<kappa>. \<forall>d\<in>elts j. ?tail r d"
+    if "j \<in> elts \<kappa>" "\<And>d. d \<in> elts j \<Longrightarrow> \<exists>r\<in>elts \<kappa>. ?tail r d" for j
+  proof -
+    have "\<forall>d\<in>elts j. \<exists>r. r \<in> elts \<kappa> \<and> ?tail r d" using that(2) by blast
+    from bchoice[OF this] obtain h where h: "\<forall>d\<in>elts j. h d \<in> elts \<kappa> \<and> ?tail (h d) d" ..
+    obtain r where "r \<in> elts \<kappa>" "h ` elts j \<subseteq> elts r"
+      by (rule bounded_image[OF below_smaller[OF \<open>j \<in> elts \<kappa>\<close>]]) (use h in blast)
+    have "?tail r d" if "d \<in> elts j" for d
+      using bspec[OF h that] \<open>h ` elts j \<subseteq> elts r\<close> that \<open>H \<subseteq> elts \<kappa>\<close>
+      by (blast intro: Ord_trans below_ordinal)
+    with \<open>r \<in> elts \<kappa>\<close> show ?thesis by blast
+  qed
+  have stabilises: "\<exists>r\<in>elts \<kappa>. ?tail r d" if "d \<in> elts i" for d using that
+  proof (induction d rule: eps_induct)
+    case (step d)
+    have "d \<in> elts \<kappa>" using step.prems \<open>i \<in> elts \<kappa>\<close> ordinal by (rule Ord_trans)
+    obtain s where "s \<in> elts \<kappa>" and prefix: "\<forall>k\<in>elts d. ?tail s k"
+      using common[OF \<open>d \<in> elts \<kappa>\<close>] step.IH step.prems \<open>Ord i\<close> by (blast intro: Ord_trans)
+    let ?A = "{x\<in>H. f x d = b d}"
+    obtain r where "r \<in> ?A" "?tail r d"
+    proof (rule cofinal_intervals_tail[OF often[OF step.prems] \<open>H \<subseteq> elts \<kappa>\<close> \<open>s \<in> elts \<kappa>\<close>])
+      fix x y z assume "x \<in> ?A" "y \<in> H" "z \<in> ?A" "s \<in> elts x" "x \<in> elts y" "y \<in> elts z"
+      have "Ord z" using \<open>z \<in> ?A\<close> \<open>H \<subseteq> elts \<kappa>\<close> by (blast intro: below_ordinal)
+      have "x \<in> elts z" by (rule Ord_trans[OF \<open>x \<in> elts y\<close> \<open>y \<in> elts z\<close> \<open>Ord z\<close>])
+      with \<open>s \<in> elts x\<close> have "s \<in> elts z" using \<open>Ord z\<close> by (blast intro: Ord_trans)
+      have same: "f x k = f z k" if "k \<in> elts (succ d)" for k
+        using that prefix \<open>s \<in> elts x\<close> \<open>s \<in> elts z\<close> \<open>x \<in> ?A\<close> \<open>z \<in> ?A\<close> by auto
+      show "f y d = b d"
+      proof (rule ccontr)
+        assume "f y d \<noteq> b d"
+        with \<open>x \<in> ?A\<close> have "f x d \<noteq> f y d" by simp
+        from lex_before_turn_on_prefix[where u="f x" and v="f y" and w="f z",
+            OF \<open>Ord i\<close> \<open>Ord i\<close> step.prems step.prems same this]
+        show False using monotone[of x y] monotone[of y z] \<open>x \<in> ?A\<close> \<open>y \<in> H\<close> \<open>z \<in> ?A\<close>
+          \<open>x \<in> elts y\<close> \<open>y \<in> elts z\<close> by simp
+      qed
+    qed blast
+    then show ?case using \<open>H \<subseteq> elts \<kappa>\<close> by blast
+  qed
+  from common[OF \<open>i \<in> elts \<kappa>\<close> stabilises] show thesis using that by blast
+qed
+
+lemma partition_pairs_strong_limit:
+  assumes part: "partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
+  shows "strong_limit_cardinal \<kappa>"
+proof (rule strong_limit_of_power_closure[OF ordinal], rule ccontr)
+  fix i assume "i \<in> elts \<kappa>" "vcard (VPow i) \<notin> elts \<kappa>"
+  then have "\<kappa> \<le> vcard (VPow i)" using ordinal Ord_cardinal
+    by (metis Ord_linear OrdmemD less_imp_le order_refl)
+  then have "elts \<kappa> \<lesssim> elts (VPow i)"
+    using subset_imp_lepoll cardinal_eqpoll by (meson lepoll_trans2 less_eq_V_def)
+  then obtain F where "inj_on F (elts \<kappa>)" and maps: "F ` elts \<kappa> \<subseteq> elts (VPow i)"
+    unfolding lepoll_def by blast
+  let ?row = "\<lambda>x d. if d \<in> elts (F x) then 1::V else 0"
+  obtain H e where "H \<subseteq> elts \<kappa>" "unbounded_in \<kappa> H"
+    and comparison: "\<And>x y. x \<in> H \<Longrightarrow> y \<in> H \<Longrightarrow> x \<in> elts y \<Longrightarrow> lex_before i (?row x) (?row y) = e"
+    by (rule homogeneous_relation[OF part, where R="\<lambda>x y. lex_before i (?row x) (?row y)"]) blast
+  have "{0,1::V} \<prec> elts \<kappa>" using infinite_cardinal by (simp add: InfCard_iff finite_lesspoll_infinite)
+  obtain r b where "r \<in> elts \<kappa>"
+    and tail: "\<And>x d. x \<in> H \<Longrightarrow> r \<in> elts x \<Longrightarrow> d \<in> elts i \<Longrightarrow> ?row x d = b d"
+    by (rule lex_homogeneous_tail[OF \<open>i \<in> elts \<kappa>\<close> \<open>H \<subseteq> elts \<kappa>\<close> \<open>unbounded_in \<kappa> H\<close>
+          \<open>{0,1::V} \<prec> elts \<kappa>\<close> _ comparison]) auto
+  obtain x where "x \<in> H" "r \<in> elts x" using \<open>unbounded_in \<kappa> H\<close> \<open>r \<in> elts \<kappa>\<close>
+    unfolding unbounded_in_def by blast
+  then obtain y where "y \<in> H" "x \<in> elts y" using \<open>H \<subseteq> elts \<kappa>\<close> \<open>unbounded_in \<kappa> H\<close>
+    unfolding unbounded_in_def by blast
+  then have "r \<in> elts y" using \<open>r \<in> elts x\<close> \<open>H \<subseteq> elts \<kappa>\<close> by (blast intro: Ord_trans below_ordinal)
+  have "F x \<le> i" "F y \<le> i" using maps \<open>x \<in> H\<close> \<open>y \<in> H\<close> \<open>H \<subseteq> elts \<kappa>\<close> by auto
+  moreover have "(d \<in> elts (F x)) = (d \<in> elts (F y))" if "d \<in> elts i" for d
+    using tail[OF \<open>x \<in> H\<close> \<open>r \<in> elts x\<close> that] tail[OF \<open>y \<in> H\<close> \<open>r \<in> elts y\<close> that] by (auto split: if_splits)
+  ultimately have "F x = F y" unfolding less_eq_V_def by blast
+  then have "x = y" using \<open>inj_on F (elts \<kappa>)\<close> \<open>H \<subseteq> elts \<kappa>\<close> \<open>x \<in> H\<close> \<open>y \<in> H\<close> by (blast dest: inj_onD)
+  with \<open>x \<in> elts y\<close> show False by simp
+qed
+
+end
 
 subsection \<open>Partition relations at particular cardinals\<close>
 
@@ -405,6 +591,22 @@ next
     using partition_pairs_tree_property[OF \<open>partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2\<close>] assms
     by (simp add: weakly_compact_cardinal_def)
 qed
+
+theorem partition_pairs_imp_strongly_inaccessible:
+  assumes "Card \<kappa>" "\<omega> < \<kappa>" and part: "partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
+  shows "strongly_inaccessible \<kappa>"
+proof -
+  have "InfCard \<kappa>" using assms(1,2) by (simp add: InfCard_def less_imp_le)
+  interpret regular_infinite_cardinal \<kappa> by unfold_locales (rule partition_pairs_regular[OF \<open>InfCard \<kappa>\<close> part])
+  show ?thesis using \<open>\<omega> < \<kappa>\<close> regular partition_pairs_strong_limit[OF part]
+    by (simp add: strongly_inaccessible_def)
+qed
+
+theorem weakly_compact_iff_partition_pairs_uncountable:
+  assumes "Card \<kappa>" "\<omega> < \<kappa>"
+  shows "weakly_compact_cardinal \<kappa> \<longleftrightarrow> partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"
+  using weakly_compact_iff_partition_pairs[of \<kappa>]
+    partition_pairs_imp_strongly_inaccessible[OF assms] unfolding weakly_compact_cardinal_def by blast
 
 corollary measurable_partition_pairs:
   "measurable_cardinal \<kappa> \<Longrightarrow> partn_lst_VWF \<kappa> [\<kappa>,\<kappa>] 2"

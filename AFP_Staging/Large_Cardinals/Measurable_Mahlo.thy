@@ -4,21 +4,6 @@ theory Measurable_Mahlo
   imports Normal_Measure Clubs_and_Stationary_Sets
 begin
 
-lemma short_unbounded_sequence:
-  assumes "Card a" "\<omega> \<le> a" "\<not> regular_cardinal a"
-  obtains d g where "d \<in> elts a" "g ` elts d \<subseteq> elts a" "\<And>b. b \<in> elts a \<Longrightarrow> \<not> g ` elts d \<subseteq> elts b"
-proof -
-  obtain A where "A \<subseteq> elts a" "A \<prec> elts a" and unbounded: "\<forall>b\<in>elts a. \<not> A \<subseteq> elts b"
-    using assms unfolding regular_cardinal_def by blast
-  then have small: "small A" by (blast intro: down)
-  let ?d = "vcard (ZFC_in_HOL.set A)"
-  have "?d < a" using \<open>A \<prec> elts a\<close> small by (simp add: vcard_less_iff_lesspoll[OF assms(1)])
-  then have "?d \<in> elts a" using Card_is_Ord[OF assms(1)] by (simp add: Ord_mem_iff_lt)
-  moreover obtain g where "g ` elts ?d = A"
-    using cardinal_eqpoll[of "ZFC_in_HOL.set A"] small unfolding eqpoll_def bij_betw_def by auto
-  ultimately show thesis using \<open>A \<subseteq> elts a\<close> unbounded by (intro that[of ?d g]) auto
-qed
-
 context normal_measure
 begin
 

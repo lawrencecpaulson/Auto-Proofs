@@ -8,6 +8,7 @@ session Large_Cardinals (AFP) = ZFC_in_HOL +
     Large_Cardinals
     Clubs_and_Stationary_Sets
     Cardinal_Trees
+    Weak_Compactness_Mahlo
     Aronszajn_Tree
     Measurable_Tree_Property
     Membership_Logic
