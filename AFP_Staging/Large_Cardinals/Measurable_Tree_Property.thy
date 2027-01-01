@@ -1,7 +1,7 @@
 section \<open>Branches selected by a measure\<close>
 
 theory Measurable_Tree_Property
-  imports Cardinal_Trees
+  imports Cardinal_Trees (*FIXME combine with parent theory?*)
 begin
 
 context cardinal_measure
@@ -27,7 +27,7 @@ proof -
     by (simp add: InfCard_is_Limit succ_in_Limit_iff)
   then have "elts \<kappa> - elts (succ i) \<in> U"
     using ordinal cardinal
-    by (intro complement_small) (blast intro: Ord_trans mem_Card_imp_lesspoll)+
+    by (blast intro: complement_small Ord_trans mem_Card_imp_lesspoll)
   moreover have "elts \<kappa> - elts (succ i) = ordinal_tail \<kappa> i"
     using Ord_linear_elts[OF ordinal _ assms] mem_not_sym by auto
   ultimately show ?thesis by simp
@@ -54,7 +54,7 @@ proof (rule ccontr)
   assume "\<not> thesis"
   with that have "?F x \<notin> U" if "x \<in> D" for x using \<open>x \<in> D\<close> by blast
   then have "elts \<kappa> - ?F x \<in> U" if "x \<in> D" for x
-    using subsets[OF \<open>B \<in> U\<close>] that by (intro decides) blast+
+    using subsets[OF \<open>B \<in> U\<close>] that by (blast intro: decides) 
   then obtain i where "i \<in> B" "\<And>x. x \<in> D \<Longrightarrow> i \<in> elts \<kappa> - ?F x"
     using common_point[OF \<open>B \<in> U\<close> \<open>D \<prec> elts \<kappa>\<close>, of "\<lambda>x. elts \<kappa> - ?F x"] by blast
   with \<open>f ` B \<subseteq> D\<close> show False by blast
@@ -67,7 +67,7 @@ proof -
     assume "\<not> vcard (VPow x) < \<kappa>"
     then have "\<kappa> \<le> vcard (VPow x)" using ordinal by (simp add: Ord_not_less)
     then have "elts \<kappa> \<lesssim> elts (vcard (VPow x))"
-      using cardinal_le_lepoll[of \<kappa>] Card_cardinal_eq[OF cardinal] by simp
+      by (simp add: Card_cardinal_eq cardinal cardinal_le_lepoll)
     also have "elts (vcard (VPow x)) \<approx> elts (VPow x)" by (rule cardinal_eqpoll)
     finally obtain h where "inj_on h (elts \<kappa>)" and range: "h ` elts \<kappa> \<subseteq> elts (VPow x)"
       unfolding lepoll_def by blast
@@ -75,13 +75,15 @@ proof -
     let ?F = "\<lambda>a. if ?A a \<in> U then ?A a else elts \<kappa> - ?A a"
     let ?C = "{i\<in>elts \<kappa>. \<forall>a\<in>elts x. i \<in> ?F a}"
     have "elts x \<prec> elts \<kappa>" using that by (simp only: vcard_less_iff_lesspoll[OF cardinal])
-    moreover have "?F a \<in> U" for a by (simp add: decides)
-    ultimately have "?C \<in> U" by (rule indexed_intersection)
-    then have "?C \<noteq> {}" using proper by metis
+    then have "?C \<in> U" by (simp add: decides indexed_intersection)
+    then have "?C \<noteq> {}" 
+      using proper by metis
     then obtain i where "i \<in> ?C" by blast
-    have "elts \<kappa> - {i} \<in> U" using \<open>i \<in> ?C\<close> nonprincipal by (intro decides) auto
+    have "elts \<kappa> - {i} \<in> U"
+      using \<open>i \<in> ?C\<close> nonprincipal by (intro decides) auto
     from measure_intersects[OF \<open>?C \<in> U\<close> this] obtain j where "j \<in> ?C" "i \<noteq> j" by blast
-    have "h i \<le> x" "h j \<le> x" using range \<open>i \<in> ?C\<close> \<open>j \<in> ?C\<close> by auto
+    have "h i \<le> x" "h j \<le> x" 
+      using range \<open>i \<in> ?C\<close> \<open>j \<in> ?C\<close> by auto
     moreover have "a \<in> elts (h i) \<longleftrightarrow> a \<in> elts (h j)" if "a \<in> elts x" for a
     proof -
       have "i \<in> ?F a" "j \<in> ?F a" using \<open>i \<in> ?C\<close> \<open>j \<in> ?C\<close> that by blast+
@@ -103,14 +105,15 @@ proof (intro allI impI)
     using bchoice[of "elts \<kappa>" "\<lambda>i u. u \<in> T i"] t.inhabited by blast
   let ?cell = "\<lambda>i x. {j \<in> ordinal_tail \<kappa> i. p i j (a j) = x}"
   have "\<forall>i\<in>elts \<kappa>. \<exists>x. x \<in> T i \<and> ?cell i x \<in> U"
-  proof (intro ballI)
+  proof
     fix i assume "i \<in> elts \<kappa>"
     have "(\<lambda>j. p i j (a j)) ` ordinal_tail \<kappa> i \<subseteq> T i" using node t.ancestor by blast
     with large_fibre[OF tail_in_measure[OF \<open>i \<in> elts \<kappa>\<close>] t.width[OF \<open>i \<in> elts \<kappa>\<close>]]
     show "\<exists>x. x \<in> T i \<and> ?cell i x \<in> U" by blast
   qed
-  from bchoice[OF this] obtain b where level: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> b i \<in> T i"
-    and cell: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> ?cell i (b i) \<in> U" by blast
+  then obtain b where level: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> b i \<in> T i"
+    and cell: "\<And>i. i \<in> elts \<kappa> \<Longrightarrow> ?cell i (b i) \<in> U"
+    by meson 
   have "p i j (b j) = b i" if "j \<in> elts \<kappa>" "i \<in> elts j" for i j
   proof -
     have "i \<in> elts \<kappa>" using that ordinal Ord_trans by blast

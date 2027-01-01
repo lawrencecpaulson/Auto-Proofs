@@ -91,21 +91,23 @@ proof (rule ccontr)
   assume "?D \<notin> U"
   then have "elts \<kappa> - ?D \<in> U" by (intro decides) auto
   have witnesses: "\<exists>b. b \<in> elts a \<and> a \<notin> A b" if "a \<in> elts \<kappa> - ?D" for a using that by auto
-  let ?f = "\<lambda>a. SOME b. b \<in> elts a \<and> a \<notin> A b"
-  have bad: "?f a \<in> elts a \<and> a \<notin> A (?f a)" if "a \<in> elts \<kappa> - ?D" for a
-    by (rule someI_ex[OF witnesses[OF that]])
-  obtain b where "b \<in> elts \<kappa>" and "{a\<in>elts \<kappa> - ?D. ?f a = b} \<in> U"
-    using normal[OF \<open>elts \<kappa> - ?D \<in> U\<close>, where f="?f"] bad by blast
-  with measure_intersects[OF assms[OF \<open>b \<in> elts \<kappa>\<close>] \<open>{a\<in>elts \<kappa> - ?D. ?f a = b} \<in> U\<close>] bad
-  show False by blast
+  then obtain f where f: "f a \<in> elts a \<and> a \<notin> A (f a)" if "a \<in> elts \<kappa> - ?D" for a
+    using that by meson 
+  then obtain b where "b \<in> elts \<kappa>" and "{a\<in>elts \<kappa> - ?D. f a = b} \<in> U"
+    using normal[OF \<open>elts \<kappa> - ?D \<in> U\<close>, where f="f"] by blast
+  with measure_intersects[OF assms[OF \<open>b \<in> elts \<kappa>\<close>] \<open>{a\<in>elts \<kappa> - ?D. f a = b} \<in> U\<close>] 
+  show False 
+    by auto
 qed
 
 lemma closure_points:
   assumes "\<And>b. b \<in> elts \<kappa> \<Longrightarrow> f b \<in> elts \<kappa>"
   shows "{a\<in>elts \<kappa>. \<forall>b\<in>elts a. f b \<in> elts a} \<in> U"
 proof -
-  have "ordinal_tail \<kappa> (f b) \<in> U" if "b \<in> elts \<kappa>" for b by (rule tail_in_measure[OF assms[OF that]])
-  from diagonal_intersection[OF this] show ?thesis by (rule upward) auto
+  have "ordinal_tail \<kappa> (f b) \<in> U" if "b \<in> elts \<kappa>" for b 
+    by (rule tail_in_measure[OF assms[OF that]])
+  with diagonal_intersection show ?thesis
+    by (auto intro: upward)
 qed
 
 lemma above_omega: "ordinal_tail \<kappa> \<omega> \<in> U"
@@ -120,7 +122,7 @@ proof -
   have closed: "{a\<in>elts \<kappa>. \<forall>b\<in>elts a. f b \<in> elts a} \<in> U"
     by (rule closure_points) (use sub above in blast)
   show "C \<in> U"
-  proof (rule upward[OF measure_Int[OF above_omega closed] _ sub], clarify)
+  proof (rule upward[OF measure_Int[OF above_omega closed] _ sub], clarify) (*FIXME: complex methods not allowed*)
     fix a assume "a \<in> elts \<kappa>" "\<omega> \<in> elts a" and cl: "\<forall>b\<in>elts a. f b \<in> elts a"
     have ord: "Ord a" by (rule Ord_in_Ord[OF ordinal \<open>a \<in> elts \<kappa>\<close>])
     have "unbounded_in a (C \<inter> elts a)" unfolding unbounded_in_def

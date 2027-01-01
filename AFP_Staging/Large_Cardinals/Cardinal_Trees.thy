@@ -19,14 +19,13 @@ locale cardinal_tree =
                    p i j (p j k x) = p i k x"
 
 definition tree_branch where
-  "tree_branch \<kappa> T p b \<longleftrightarrow> (\<forall>i\<in>elts \<kappa>. b i \<in> T i) \<and>
-     (\<forall>j\<in>elts \<kappa>. \<forall>i\<in>elts j. p i j (b j) = b i)"
+  "tree_branch \<kappa> T p b \<equiv> (\<forall>i\<in>elts \<kappa>. b i \<in> T i) \<and> (\<forall>j\<in>elts \<kappa>. \<forall>i\<in>elts j. p i j (b j) = b i)"
 
 definition aronszajn_tree where
-  "aronszajn_tree \<kappa> T p \<longleftrightarrow> cardinal_tree \<kappa> T p \<and> \<not> (\<exists>b. tree_branch \<kappa> T p b)"
+  "aronszajn_tree \<kappa> T p \<equiv> cardinal_tree \<kappa> T p \<and> \<not> (\<exists>b. tree_branch \<kappa> T p b)"
 
 definition tree_property where
-  "tree_property \<kappa> \<longleftrightarrow> (\<forall>T p. cardinal_tree \<kappa> T p \<longrightarrow> (\<exists>b. tree_branch \<kappa> T p b))"
+  "tree_property \<kappa> \<equiv> (\<forall>T p. cardinal_tree \<kappa> T p \<longrightarrow> (\<exists>b. tree_branch \<kappa> T p b))"
 
 lemma tree_property_iff_no_aronszajn:
   "tree_property \<kappa> \<longleftrightarrow> \<not> (\<exists>T p. aronszajn_tree \<kappa> T p)"
@@ -36,12 +35,12 @@ text \<open>We use the tree characterisation of weak compactness
   at an inaccessible cardinal.\<close>
 
 definition weakly_compact_cardinal where
-  "weakly_compact_cardinal \<kappa> \<longleftrightarrow> strongly_inaccessible \<kappa> \<and> tree_property \<kappa>"
+  "weakly_compact_cardinal \<kappa> \<equiv> strongly_inaccessible \<kappa> \<and> tree_property \<kappa>"
 
 subsection \<open>Trees of partial functions\<close>
 
 definition ancestor_restriction :: "V \<Rightarrow> V \<Rightarrow> V \<Rightarrow> V" where
-  "ancestor_restriction i j t = VLambda i (app t)"
+  "ancestor_restriction i j t \<equiv> VLambda i (app t)"
 
 lemma VLambda_cong_on:
   "(\<And>x. x \<in> elts i \<Longrightarrow> f x = g x) \<Longrightarrow> VLambda i f = VLambda i g"
@@ -62,12 +61,13 @@ qed (simp_all add: assms ancestor_restriction_def)
 lemma branch_union:
   assumes "Limit \<kappa>" "tree_branch \<kappa> T ancestor_restriction b"
   obtains f where "\<And>i x. i \<in> elts \<kappa> \<Longrightarrow> x \<in> elts i \<Longrightarrow> f x = app (b i) x"
-proof (rule that[of "\<lambda>x. app (b (succ x)) x"])
+proof 
   fix i x assume "i \<in> elts \<kappa>" "x \<in> elts i"
   show "app (b (succ x)) x = app (b i) x"
   proof (cases "succ x = i")
     case False
-    have "Ord i" using \<open>Limit \<kappa>\<close> \<open>i \<in> elts \<kappa>\<close> by (blast intro: Ord_in_Ord Limit_is_Ord)
+    have "Ord i" using \<open>Limit \<kappa>\<close> \<open>i \<in> elts \<kappa>\<close> 
+      by (blast intro: Ord_in_Ord Limit_is_Ord)
     with False \<open>x \<in> elts i\<close> have "succ x \<in> elts i"
       by (metis Ord_in_Ord Ord_linear Ord_succ elts_succ insert_iff mem_not_sym)
     with assms \<open>i \<in> elts \<kappa>\<close> have "VLambda (succ x) (app (b i)) = b (succ x)"

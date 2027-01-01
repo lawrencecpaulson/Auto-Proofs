@@ -8,18 +8,17 @@ text \<open>We regard cardinals as initial ordinals. An infinite cardinal @{term
   is regular if every subset of smaller cardinality is bounded below @{term \<kappa>}.\<close>
 
 definition regular_cardinal :: "V \<Rightarrow> bool" where
-  "regular_cardinal \<kappa> \<longleftrightarrow> Card \<kappa> \<and> \<omega> \<le> \<kappa> \<and>
-     (\<forall>A\<subseteq>elts \<kappa>. A \<prec> elts \<kappa> \<longrightarrow> (\<exists>\<alpha>\<in>elts \<kappa>. A \<subseteq> elts \<alpha>))"
+  "regular_cardinal \<kappa> \<equiv> Card \<kappa> \<and> \<omega> \<le> \<kappa> \<and> (\<forall>A\<subseteq>elts \<kappa>. A \<prec> elts \<kappa> \<longrightarrow> (\<exists>\<alpha>\<in>elts \<kappa>. A \<subseteq> elts \<alpha>))"
 
 definition weakly_inaccessible :: "V \<Rightarrow> bool" where
-  "weakly_inaccessible \<kappa> \<longleftrightarrow> \<omega> < \<kappa> \<and> regular_cardinal \<kappa> \<and>
+  "weakly_inaccessible \<kappa> \<equiv> \<omega> < \<kappa> \<and> regular_cardinal \<kappa> \<and>
      (\<forall>\<mu>. Card \<mu> \<and> \<mu> < \<kappa> \<longrightarrow> (\<exists>\<nu>. Card \<nu> \<and> \<mu> < \<nu> \<and> \<nu> < \<kappa>))"
 
 definition strong_limit_cardinal :: "V \<Rightarrow> bool" where
-  "strong_limit_cardinal \<kappa> \<longleftrightarrow> Card \<kappa> \<and> (\<forall>x. vcard x < \<kappa> \<longrightarrow> vcard (VPow x) < \<kappa>)"
+  "strong_limit_cardinal \<kappa> \<equiv> Card \<kappa> \<and> (\<forall>x. vcard x < \<kappa> \<longrightarrow> vcard (VPow x) < \<kappa>)"
 
 definition strongly_inaccessible :: "V \<Rightarrow> bool" where
-  "strongly_inaccessible \<kappa> \<longleftrightarrow> \<omega> < \<kappa> \<and> regular_cardinal \<kappa> \<and> strong_limit_cardinal \<kappa>"
+  "strongly_inaccessible \<kappa> \<equiv> \<omega> < \<kappa> \<and> regular_cardinal \<kappa> \<and> strong_limit_cardinal \<kappa>"
 
 theorem strongly_imp_weakly_inaccessible:
   assumes "strongly_inaccessible \<kappa>"
@@ -28,9 +27,8 @@ proof -
   have "\<mu> < vcard (VPow \<mu>) \<and> vcard (VPow \<mu>) < \<kappa>" if "Card \<mu>" "\<mu> < \<kappa>" for \<mu>
     using assms that greater_Card[OF \<open>Card \<mu>\<close>]
     by (simp add: strongly_inaccessible_def strong_limit_cardinal_def Card_cardinal_eq)
-  with assms show ?thesis
-    unfolding weakly_inaccessible_def strongly_inaccessible_def
-    by (metis Card_def cardinal_idem)
+  then show ?thesis
+    using Card_def strongly_inaccessible_def weakly_inaccessible_def assms by fastforce
 qed
 
 lemma Ord_linear_elts:
@@ -43,17 +41,19 @@ lemma mem_Card_imp_lesspoll: "i \<in> elts \<kappa> \<Longrightarrow> Card \<kap
 lemma vcard_less_iff_lesspoll:
   assumes "Card \<kappa>"
   shows "vcard x < \<kappa> \<longleftrightarrow> elts x \<prec> elts \<kappa>"
-  using assms by (metis Card_cardinal_eq Ord_cardinal cardinal_eqpoll eqpoll_sym
-        eq_lesspoll_trans lt_Card_imp_lesspoll lesspoll_imp_Card_less)
+  using assms by (metis Card_def cardinal_cong cardinal_le_lepoll less_V_def 
+      lesspoll_def lesspoll_imp_Card_less)
 
 lemma vcard_VPow_cong:
   assumes "elts x \<approx> elts y"
   shows "vcard (VPow x) = vcard (VPow y)"
 proof -
   have inj: "inj_on ZFC_in_HOL.set (Pow (elts a))" for a
-    by (rule inj_on_subset[OF inj_on_set]) (auto intro: down)
-  have "Pow (elts x) \<approx> Pow (elts y)" using assms unfolding eqpoll_def by (blast intro: bij_betw_Pow)
-  then show ?thesis by (intro cardinal_cong) (simp add: elts_VPow inj)
+    by (metis Pow_iff down elts_of_set inj_onI)
+  have "Pow (elts x) \<approx> Pow (elts y)"
+    using assms unfolding eqpoll_def by (blast intro: bij_betw_Pow)
+  then show ?thesis
+    by (simp add: cardinal_cong elts_VPow inj) 
 qed
 
 lemma strong_limit_of_power_closure:
@@ -64,10 +64,13 @@ proof -
   proof (rule ccontr)
     assume "\<not> Card a"
     moreover have "vcard a \<le> a" by (rule lepoll_cardinal_le[OF lepoll_refl \<open>Ord a\<close>])
-    ultimately have "vcard a \<in> elts a" using \<open>Ord a\<close> by (auto simp: Card_def Ord_mem_iff_lt less_le)
-    from OrdmemD[OF \<open>Ord a\<close> closed[OF this]] have "vcard (VPow (vcard a)) \<le> a" by (rule less_imp_le)
-    then have "elts (vcard (VPow (vcard a))) \<subseteq> elts a" unfolding less_eq_V_def .
-    from lepoll_imp_Card_le[OF subset_imp_lepoll[OF this]] have "vcard (VPow (vcard a)) \<le> vcard a" by simp
+    ultimately have "vcard a \<in> elts a" 
+      using \<open>Ord a\<close> by (auto simp: Card_def Ord_mem_iff_lt less_le)
+    then have "elts (vcard (VPow (vcard a))) \<subseteq> elts a" 
+      unfolding less_eq_V_def
+      using Ord_trans assms(1) closed by blast 
+    then have "vcard (VPow (vcard a)) \<le> vcard a"
+      using cardinal_le_lepoll lepoll_imp_Card_le less_eq_V_def by auto 
     with less_vcard_VPow[of "vcard a"] show False by simp
   qed
   moreover have "vcard (VPow x) < a" if "vcard x < a" for x
@@ -80,10 +83,14 @@ lemma strong_limit_power_below:
   assumes "strong_limit_cardinal k" "b \<in> elts k"
   shows "vcard (VPow b) \<in> elts k"
 proof -
-  have ord: "Ord k" using assms(1) unfolding strong_limit_cardinal_def by (blast intro: Card_is_Ord)
-  have "vcard b \<le> b" by (rule lepoll_cardinal_le[OF lepoll_refl Ord_in_Ord[OF ord assms(2)]])
-  then have "vcard b < k" using OrdmemD[OF ord assms(2)] by (rule le_less_trans)
-  with assms(1) ord show ?thesis unfolding strong_limit_cardinal_def by (simp add: Ord_mem_iff_lt)
+  have ord: "Ord k" 
+    using assms(1) unfolding strong_limit_cardinal_def by (blast intro: Card_is_Ord)
+  have "vcard b \<le> b"
+    using Ord_in_Ord assms(2) lepoll_cardinal_le ord by blast 
+  then have "vcard b < k" 
+    using OrdmemD[OF ord assms(2)] by (rule le_less_trans)
+  with assms(1) ord show ?thesis 
+    unfolding strong_limit_cardinal_def by (simp add: Ord_mem_iff_lt)
 qed
 
 text \<open>The function space between any two ordinals below an inaccessible
@@ -99,15 +106,17 @@ proof -
   have "Card \<kappa>" "strong_limit_cardinal \<kappa>" using \<open>strongly_inaccessible \<kappa>\<close>
     by (auto simp: strongly_inaccessible_def regular_cardinal_def)
   then have "Ord \<kappa>" by (simp add: Card_is_Ord)
-  then have "Ord i" "Ord j" "i < \<kappa>" "j < \<kappa>" using \<open>i \<in> elts \<kappa>\<close> \<open>j \<in> elts \<kappa>\<close>
-    by (auto intro: Ord_in_Ord OrdmemD)
+  then have "Ord i" "Ord j" "i < \<kappa>" "j < \<kappa>" 
+    using \<open>i \<in> elts \<kappa>\<close> \<open>j \<in> elts \<kappa>\<close> by (auto intro: Ord_in_Ord OrdmemD)
   then have "?a < \<kappa>" by simp
   moreover have "vcard ?a \<le> ?a"
     by (intro lepoll_cardinal_le lepoll_refl Ord_sup \<open>Ord i\<close> \<open>Ord j\<close>)
-  ultimately have "vcard ?a < \<kappa>" by (meson le_less_trans)
+  ultimately have "vcard ?a < \<kappa>" 
+    by (meson le_less_trans)
   with \<open>strong_limit_cardinal \<kappa>\<close> have "vcard ?P < \<kappa>"
     unfolding strong_limit_cardinal_def by blast
-  then have width: "elts ?P \<prec> elts \<kappa>" by (simp only: vcard_less_iff_lesspoll[OF \<open>Card \<kappa>\<close>])
+  then have width: "elts ?P \<prec> elts \<kappa>" 
+    by (simp only: vcard_less_iff_lesspoll[OF \<open>Card \<kappa>\<close>])
   have "elts (VPi i (\<lambda>_. j)) \<subseteq> elts (VPow (vtimes i j))"
     unfolding VPi_def by (simp only: elts_of_set) (auto split: if_splits)
   also have "... \<subseteq> elts ?P"
@@ -132,20 +141,20 @@ proof -
 qed
 
 definition unbounded_in :: "V \<Rightarrow> V set \<Rightarrow> bool" where
-  "unbounded_in \<kappa> C \<longleftrightarrow> (\<forall>\<alpha>\<in>elts \<kappa>. \<exists>\<beta>\<in>C. \<alpha> \<in> elts \<beta>)"
+  "unbounded_in \<kappa> C \<equiv> (\<forall>\<alpha>\<in>elts \<kappa>. \<exists>\<beta>\<in>C. \<alpha> \<in> elts \<beta>)"
 
 lemma unbounded_in_mono: "unbounded_in \<kappa> C \<Longrightarrow> C \<subseteq> D \<Longrightarrow> unbounded_in \<kappa> D"
   unfolding unbounded_in_def by blast
 
 definition club_in :: "V \<Rightarrow> V set \<Rightarrow> bool" where
-  "club_in \<kappa> C \<longleftrightarrow> C \<subseteq> elts \<kappa> \<and> unbounded_in \<kappa> C \<and>
+  "club_in \<kappa> C \<equiv> C \<subseteq> elts \<kappa> \<and> unbounded_in \<kappa> C \<and>
      (\<forall>\<delta>\<in>elts \<kappa>. Limit \<delta> \<and> unbounded_in \<delta> (C \<inter> elts \<delta>) \<longrightarrow> \<delta> \<in> C)"
 
 definition stationary_in :: "V \<Rightarrow> V set \<Rightarrow> bool" where
-  "stationary_in \<kappa> S \<longleftrightarrow> S \<subseteq> elts \<kappa> \<and> (\<forall>C. club_in \<kappa> C \<longrightarrow> S \<inter> C \<noteq> {})"
+  "stationary_in \<kappa> S \<equiv> S \<subseteq> elts \<kappa> \<and> (\<forall>C. club_in \<kappa> C \<longrightarrow> S \<inter> C \<noteq> {})"
 
 definition mahlo_cardinal :: "V \<Rightarrow> bool" where
-  "mahlo_cardinal \<kappa> \<longleftrightarrow> strongly_inaccessible \<kappa> \<and>
+  "mahlo_cardinal \<kappa> \<equiv> strongly_inaccessible \<kappa> \<and>
      stationary_in \<kappa> {\<alpha>\<in>elts \<kappa>. strongly_inaccessible \<alpha>}"
 
 lemma mahlo_imp_strongly_inaccessible: "mahlo_cardinal \<kappa> \<Longrightarrow> strongly_inaccessible \<kappa>"
@@ -234,8 +243,10 @@ lemma indexed_intersection:
   shows "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U"
 proof -
   have "F ` D \<subseteq> U" using assms by blast
-  moreover have "F ` D \<prec> elts \<kappa>" by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
-  ultimately have "{i\<in>elts \<kappa>. \<forall>A\<in>F ` D. i \<in> A} \<in> U" by (rule complete)
+  moreover have "F ` D \<prec> elts \<kappa>" 
+    by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
+  ultimately have "{i\<in>elts \<kappa>. \<forall>A\<in>F ` D. i \<in> A} \<in> U" 
+    by (rule complete)
   then show ?thesis by simp
 qed
 
@@ -243,14 +254,15 @@ lemma common_point:
   assumes "B \<in> U" "D \<prec> elts \<kappa>" "\<And>x. x \<in> D \<Longrightarrow> F x \<in> U"
   obtains i where "i \<in> B" "\<And>x. x \<in> D \<Longrightarrow> i \<in> F x"
 proof -
-  have "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U" by (rule indexed_intersection) fact+
-  from measure_intersects[OF \<open>B \<in> U\<close> this] that show thesis by blast
+  have "{i\<in>elts \<kappa>. \<forall>x\<in>D. i \<in> F x} \<in> U"
+    by (simp add: assms indexed_intersection) 
+  with measure_intersects[OF \<open>B \<in> U\<close>] that show thesis by blast
 qed
 
 end
 
 definition measurable_cardinal :: "V \<Rightarrow> bool" where
-  "measurable_cardinal \<kappa> \<longleftrightarrow> (\<exists>U. cardinal_measure \<kappa> U)"
+  "measurable_cardinal \<kappa> \<equiv> (\<exists>U. cardinal_measure \<kappa> U)"
 
 subsection \<open>Bounds at a regular cardinal\<close>
 
@@ -276,10 +288,8 @@ lemmas below_smaller = mem_Card_imp_lesspoll[OF _ cardinal]
 lemma bounded_image:
   assumes "D \<prec> elts \<kappa>" "f ` D \<subseteq> elts \<kappa>"
   obtains i where "i \<in> elts \<kappa>" "f ` D \<subseteq> elts i"
-proof -
-  have "f ` D \<prec> elts \<kappa>" by (rule lesspoll_trans1[OF image_lepoll \<open>D \<prec> elts \<kappa>\<close>])
-  with \<open>f ` D \<subseteq> elts \<kappa>\<close> regular that show thesis unfolding regular_cardinal_def by meson
-qed
+  using assms regular 
+  by (meson image_lepoll lesspoll_trans1 regular_cardinal_def)
 
 lemma small_image_Sup_below:
   assumes "I \<prec> elts \<kappa>" "f ` I \<subseteq> elts \<kappa>"
@@ -288,7 +298,8 @@ proof -
   obtain b where "b \<in> elts \<kappa>" "f ` I \<subseteq> elts b" by (rule bounded_image[OF assms])
   then have "Sup (f ` I) \<le> b"
     by (intro ZFC_in_HOL.Sup_least) (meson below_ordinal OrdmemD less_imp_le subsetD)
-  moreover have "Ord (Sup (f ` I))" using assms(2) by (intro Ord_Sup) (blast intro: below_ordinal)
+  moreover have "Ord (Sup (f ` I))" using assms(2) 
+    by (intro Ord_Sup) (blast intro: below_ordinal)
   ultimately show ?thesis using \<open>b \<in> elts \<kappa>\<close> ordinal
     by (meson Ord_mem_iff_lt OrdmemD le_less_trans)
 qed
@@ -303,16 +314,16 @@ proof -
     using family by (simp add: vcard_less_iff_lesspoll[OF cardinal])
   let ?s = "Sup (vcard ` U)"
   let ?m = "\<omega> \<squnion> vcard (ZFC_in_HOL.set U) \<squnion> ?s"
-  have "vcard ` U \<subseteq> elts \<kappa>" using sizes ordinal by (simp add: Ord_mem_iff_lt image_subset_iff)
+  have "vcard ` U \<subseteq> elts \<kappa>" 
+    using sizes ordinal by (simp add: Ord_mem_iff_lt image_subset_iff)
   then have "?s \<in> elts \<kappa>" by (rule small_image_Sup_below[OF family])
   then have "?s < \<kappa>" by (rule OrdmemD[OF ordinal])
   moreover have "Card ?s" by (rule Card_Union) (auto simp: Card_def)
   ultimately have "?m < \<kappa>" using assms(1) index_size by (simp add: Ord_sup Card_is_Ord)
-  have "Card (vcard (ZFC_in_HOL.set U))" by (simp add: Card_def)
-  then have "InfCard ?m" using \<open>Card ?s\<close> by (auto simp: InfCard_def intro: le_supI1)
+  have "InfCard ?m" using \<open>Card ?s\<close>
+    using Card_Un Card_\<omega> Card_def InfCard_def by force 
   have "vcard (Sup U) \<le> vcard (ZFC_in_HOL.set U) \<otimes> ?m"
-    by (rule vcard_Sup_le_cmult[OF \<open>small U\<close>])
-       (meson ZFC_in_HOL.Sup_upper imageI le_supI2 replacement \<open>small U\<close>)
+    by (simp add: ZFC_in_HOL.Sup_upper \<open>small U\<close> sup.coboundedI2 vcard_Sup_le_cmult)
   also have "\<dots> \<le> ?m" by (rule cmult_InfCard_le[OF _ _ \<open>InfCard ?m\<close>]) (auto intro: le_supI1)
   finally show ?thesis using \<open>?m < \<kappa>\<close> by (rule le_less_trans)
 qed

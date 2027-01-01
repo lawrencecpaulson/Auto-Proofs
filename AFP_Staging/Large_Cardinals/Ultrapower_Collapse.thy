@@ -25,8 +25,8 @@ proof -
   have "{Y \<in> classes. (Y,X) \<in> ultrapower_mem} \<subseteq> ?class ` elts ?B"
   proof
     fix Y assume "Y \<in> {Y \<in> classes. (Y,X) \<in> ultrapower_mem}"
-    then obtain g where Y: "Y = ultra_class measure_filter g" and
-      mem: "eventually (\<lambda>i. g i \<in> elts (f i)) measure_filter" unfolding X
+    then obtain g where Y: "Y = ultra_class measure_filter g" 
+         and mem: "eventually (\<lambda>i. g i \<in> elts (f i)) measure_filter" unfolding X
       by (auto simp: ultrapower_rel_iff)
     let ?h = "\<lambda>i. if g i \<in> elts (f i) then g i else 0"
     have code: "VLambda \<kappa> ?h \<in> elts ?B" by (rule VPi_I) simp
@@ -35,7 +35,8 @@ proof -
     then have "Y = ?class (VLambda \<kappa> ?h)" by (simp add: Y ultra_class_eq_iff)
     with code show "Y \<in> ?class ` elts ?B" by blast
   qed
-  then show ?thesis by (rule smaller_than_small[rotated]) simp
+  then show ?thesis
+    by (meson replacement small_elts smaller_than_small) 
 qed
 
 lemma ultrapower_extensional:
@@ -56,12 +57,16 @@ proof -
 qed
 
 sublocale quotient: set_like_collapse classes ultrapower_mem
-  by unfold_locales (rule measure.wf_ultrapower[OF foundation], rule small_ultrapower_predecessors, assumption,
-      rule ultrapower_extensional, assumption+)
+proof
+  show "wf (ultrapower_rel measure_filter universe_membership)"
+    by (simp add: foundation measure.wf_ultrapower)
+qed (use small_ultrapower_predecessors ultrapower_extensional in auto)
+    
+definition ultrapower_target :: "V set" where 
+  "ultrapower_target \<equiv> quotient.collapse ` classes"
 
-definition ultrapower_target :: "V set" where "ultrapower_target = quotient.collapse ` classes"
 definition ultrapower_embedding :: "V \<Rightarrow> V" where
-  "ultrapower_embedding x = quotient.collapse (diagonal measure_filter x)"
+  "ultrapower_embedding x \<equiv> quotient.collapse (diagonal measure_filter x)"
 
 abbreviation ultra_value where "ultra_value f \<equiv> quotient.collapse (ultra_class measure_filter f)"
 
@@ -75,7 +80,7 @@ lemma ultra_value_mem:
 lemma ultra_value_eq:
   "ultra_value f = ultra_value g \<longleftrightarrow> eventually (\<lambda>i. f i = g i) measure_filter"
   unfolding ultra_class_eq_iff[symmetric]
-  by (intro iffI quotient.collapse_injective[OF rangeI rangeI]) simp_all
+  using quotient.collapse_injective by (metis (lifting) UNIV_I image_eqI)
 
 theorem collapsed_Los:
   "set_satisfies ultrapower_target (\<lambda>x. ultra_value (e x)) p
@@ -83,11 +88,11 @@ theorem collapsed_Los:
 proof -
   let ?g = "\<lambda>x. ultra_class measure_filter (e x)"
   have "range ?g \<subseteq> classes" by blast
-  from quotient.collapse_satisfies[OF this, of p] measure.Los[where e=e and p=p and r=universe_membership]
+  from quotient.collapse_satisfies[OF this] measure.Los
   show ?thesis unfolding ultrapower_target_def by (simp add: comp_def)
 qed
 
-lemma embedding_in_target [intro]: "ultrapower_embedding x \<in> ultrapower_target"
+lemma embedding_in_target [iff]: "ultrapower_embedding x \<in> ultrapower_target"
   unfolding ultrapower_target_def ultrapower_embedding_def by blast
 
 lemma target_transitive: "x \<in> ultrapower_target \<Longrightarrow> elts x \<subseteq> ultrapower_target"
@@ -129,13 +134,11 @@ proof (induction a rule: Ord_induct)
   then show ?case by (rule vsubsetI)
 qed
 
-theorem target_contains_ordinals: "Ord a \<Longrightarrow> a \<in> ultrapower_target"
-proof -
-  assume "Ord a"
-  then have "succ a \<le> ultrapower_embedding (succ a)" using embedding_increasing Ord_succ by blast
-  then have "a \<in> elts (ultrapower_embedding (succ a))" by (rule vsubsetD) simp
-  with target_transitive[OF embedding_in_target] show ?thesis by blast
-qed
+theorem target_contains_ordinals:
+  assumes "Ord a"
+  shows "a \<in> ultrapower_target"
+    using assms elts_succ embedding_increasing
+          target_transitive[OF embedding_in_target] by blast
 
 subsection \<open>The critical point\<close>
 
@@ -151,18 +154,17 @@ proof
       unfolding ultrapower_embedding_def quotient.elts_collapse[OF rangeI] by blast
     let ?B = "{i\<in>elts \<kappa>. g i \<in> elts a}"
     have "?B \<in> U" using pred by (simp add: ultrapower_rel_iff eventually_measure)
-    moreover have "g ` ?B \<subseteq> elts a" by blast
-    ultimately obtain x where "x \<in> elts a" and fibre: "{i \<in> ?B. g i = x} \<in> U"
-      by (rule large_fibre[OF _ assms])
+    then obtain x where "x \<in> elts a" and fibre: "{i \<in> ?B. g i = x} \<in> U"
+      by (blast intro: large_fibre[OF _ assms])
     have "{i \<in> elts \<kappa>. g i = x} \<in> U" by (rule upward[OF fibre]) auto
     then have "ultra_class measure_filter g = diagonal measure_filter x"
       by (simp add: ultra_class_eq_iff eventually_measure)
     with y \<open>x \<in> elts a\<close> show "y \<in> ultrapower_embedding ` elts a"
-      unfolding ultrapower_embedding_def by (intro image_eqI[where x=x]) simp_all
+      by (simp add: ultrapower_embedding_def)
   qed
 qed auto
 
-theorem embedding_fixes_below:
+theorem embedding_fixes_below [simp]:
   assumes "a \<in> elts \<kappa>"
   shows "ultrapower_embedding a = a"
   using Ord_in_Ord[OF ordinal assms] assms
@@ -170,10 +172,9 @@ proof (induction a rule: Ord_induct)
   case (step a)
   have "elts a \<prec> elts \<kappa>" by (rule mem_Card_imp_lesspoll[OF step.prems cardinal])
   moreover have "ultrapower_embedding y = y" if "y \<in> elts a" for y
-    by (rule step.IH[OF that]) (rule Ord_trans[OF that step.prems ordinal])
-  then have "ultrapower_embedding ` elts a = elts a" by (simp cong: image_cong)
-  ultimately have "elts (ultrapower_embedding a) = elts a" using embedding_small_set by simp
-  then show ?case by (rule ZFC_in_HOL.ext)
+    using Ord_trans ordinal step.IH step.prems that by blast
+  ultimately show ?case
+    by (simp add: ZFC_in_HOL.ext embedding_small_set cong: image_cong) 
 qed
 
 theorem embedding_moves_measure: "\<kappa> < ultrapower_embedding \<kappa>"
@@ -184,9 +185,9 @@ proof -
   have "?id \<notin> elts \<kappa>"
   proof
     assume "?id \<in> elts \<kappa>"
-    then have "?id = ultrapower_embedding ?id" by (simp add: embedding_fixes_below)
     then have "ultra_class measure_filter id = diagonal measure_filter ?id"
-      unfolding ultrapower_embedding_def by (rule quotient.collapse_injective[OF rangeI rangeI])
+      using embedding_fixes_below identity_class_not_diagonal ultra_class_eq_iff 
+      by (fastforce simp: ultrapower_embedding_def ultra_value_eq)
     with identity_class_not_diagonal show False by blast
   qed
   with id_mem embedding_increasing[OF ordinal] show ?thesis by (auto simp: less_le)
@@ -203,7 +204,8 @@ theorem measurable_transitive_embedding:
 proof -
   obtain U where "cardinal_measure \<kappa> U" using assms unfolding measurable_cardinal_def by blast
   then interpret cardinal_measure \<kappa> U .
-  show thesis by (rule that[OF target_transitive target_contains_ordinals _ embedding_elementary
+  show thesis 
+    by (rule that[OF target_transitive target_contains_ordinals _ embedding_elementary
                                embedding_fixes_below embedding_moves_measure]) auto
 qed
 
