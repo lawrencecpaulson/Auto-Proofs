@@ -1,0 +1,22 @@
+chapter AFP
+
+session No_Siegel (AFP) = Schwartz_Zippel +
+  options [timeout = 9000]
+  sessions
+    "HOL-Decision_Procs"
+    Diophantine_Universal_Pairs
+    Dirichlet_L
+    Continued_Fractions
+    Gauss_Sums
+    Probabilistic_Prime_Tests
+    Jordan_Normal_Form
+    Smith_Normal_Form
+    LLL_Basis_Reduction
+    Prime_Number_Theorem
+    Bivariate_Resultants
+    Primitive_Real_Characters
+  theories
+    Inert_Prime_Bound
+  document_files
+    "root.tex"
+    "root.bib"
